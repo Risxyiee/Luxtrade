@@ -34,8 +34,11 @@
  *  public/8bf5bbcf9fff3cf1e5751f1aeced152c.txt). */
 export const IDXNOW_KEY = '8bf5bbcf9fff3cf1e5751f1aeced152c'
 
-/** Jenis artefak yang layak diterbitkan ke blog (urut prioritas). */
-const PUBLISHABLE_KINDS = ['seo-article', 'content', 'seo-audit']
+/** Jenis artefak yang layak diterbitkan ke blog (urut prioritas).
+ * 'seo-audit' SENGAJA tidak ada di sini: laporan audit SEO teknis Raka
+ * bersifat internal (Bos, 29 Nov 2026) — audit tetap jalan tiap Kamis,
+ * tapi tidak diterbitkan ke blog. */
+const PUBLISHABLE_KINDS = ['seo-article', 'content']
 
 /** Maks percobaan insert per artefak sebelum menyerah. */
 const MAX_ATTEMPTS = 3
@@ -325,12 +328,16 @@ export async function unpublishBySlug(input: PublishInput, slug: string): Promis
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), 15_000)
   try {
+    /* status 'archived' TIDAK valid: CHECK blog_posts hanya izinkan
+     * 'draft'/'published' (migrasi 015) — 'archived' ditolak Supabase
+     * HTTP 400. Pakai 'draft': artikel hilang dari blog publik karena
+     * API blog hanya menyajikan status='published'. */
     const res = await fetch(
       `${input.sbUrl}/rest/v1/blog_posts?slug=eq.${encodeURIComponent(slug)}`,
-      { method: 'PATCH', headers: sbHeaders(input.sbService), body: JSON.stringify({ status: 'archived' }), signal: ctrl.signal },
+      { method: 'PATCH', headers: sbHeaders(input.sbService), body: JSON.stringify({ status: 'draft' }), signal: ctrl.signal },
     )
     if (!res.ok) return { error: `HTTP ${res.status}` }
-    return { published: false, slug, skipped: 'diarsipkan (status=archived)' }
+    return { published: false, slug, skipped: 'diarsipkan (status=draft)' }
   } catch (x: unknown) {
     return { error: String((x as Error)?.message || x).slice(0, 160) }
   } finally { clearTimeout(t) }
