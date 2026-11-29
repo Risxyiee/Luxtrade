@@ -179,6 +179,43 @@ export default function PineLabPage() {
     }
   }, [])
 
+  /* ── Toggle AKTIF langsung dari kartu (Bos 29-11: klik "aktifin"
+   * tidak kesimpan — toggle lama hanya ada di editor & kalau belum ada
+   * script dipilih dia cuma ganti state lokal + minta tekan Simpan.
+   * Sekarang: satu tap tombol di kartu → PATCH langsung → tersimpan. */
+  const [togglingId, setTogglingId] = useState<string | null>(null)
+  const [toggleFeedback, setToggleFeedback] = useState<{ id: string; ok: boolean; text: string } | null>(null)
+  const toggleCardActive = async (s: ScriptRow) => {
+    if (togglingId) return
+    setTogglingId(s.id)
+    try {
+      const r = await fetch(`/api/pine-lab/scripts/${s.id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        // TANPA source — toggle tidak boleh menyentuh isi script
+        body: JSON.stringify({ active: !s.active }),
+      })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) {
+        setToggleFeedback({ id: s.id, ok: false, text: j.error ?? 'Gagal mengubah status.' })
+        setTimeout(() => setToggleFeedback((f) => (f?.id === s.id ? null : f)), 4500)
+        return
+      }
+      await loadScripts()
+      setToggleFeedback({
+        id: s.id,
+        ok: true,
+        text: !s.active
+          ? 'Script AKTIF — sinyal baru otomatis dipush ke HP.'
+          : 'Script dimatikan — push baru dihentikan.',
+      })
+      setTimeout(() => setToggleFeedback((f) => (f?.id === s.id ? null : f)), 3000)
+    } finally {
+      setTogglingId(null)
+    }
+  }
+
   // ── Gate check ──
   useEffect(() => {
     fetch('/api/pine-lab/access', { credentials: 'include' })
@@ -334,7 +371,9 @@ export default function PineLabPage() {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ active: !active, source }),
+        // TANPA source — source editor bisa belum termuat; kirim '' akan
+        // MENIMPA source script di DB dengan kosong (bug senyap).
+        body: JSON.stringify({ active: !active }),
       })
       const j = await r.json().catch(() => ({}))
       if (!r.ok) setMsg({ kind: 'err', text: j.error ?? 'Gagal mengubah status.' })
@@ -543,10 +582,26 @@ export default function PineLabPage() {
                       onKeyDown={(e) => { if (e.key === 'Enter') pick(s) }}
                     >
                       <div className="flex items-center gap-2">
-                        {s.active
-                          ? <Power className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                          : <Power className="w-3.5 h-3.5 text-white/25 shrink-0" />}
                         <span className="text-[13px] font-semibold truncate flex-1">{s.name}</span>
+                        {/* Tombol AKTIF/NONAKTIF langsung di kartu — satu tap,
+                         * tanpa perlu pilih script dulu (fix klik Bos tidak kesimpan) */}
+                        <button
+                          type="button"
+                          aria-label={s.active ? `Matikan script ${s.name}` : `Aktifkan script ${s.name}`}
+                          title={s.active ? 'Klik untuk NONAKTIFKAN' : 'Klik untuk AKTIFKAN'}
+                          disabled={togglingId === s.id}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] font-bold transition-colors disabled:opacity-50 ${
+                            s.active
+                              ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                              : 'border-white/10 bg-white/5 text-white/50 hover:bg-white/10'
+                          }`}
+                          onClick={(e) => { e.stopPropagation(); void toggleCardActive(s) }}
+                        >
+                          {togglingId === s.id
+                            ? <Loader2 className="w-3 h-3 animate-spin" />
+                            : <Power className="w-3 h-3" />}
+                          {s.active ? 'AKTIF' : 'NONAKTIF'}
+                        </button>
                         <button
                           type="button"
                           aria-label={`Hapus ${s.name}`}
@@ -576,6 +631,12 @@ export default function PineLabPage() {
                           {copiedId === s.id ? 'ID tersalin ke clipboard!' : s.id}
                         </span>
                       </button>
+                      {/* Feedback toggle AKTIF (sukses/gagal) di kartu itu sendiri */}
+                      {toggleFeedback?.id === s.id && (
+                        <p className={`mt-1 text-[10px] leading-snug ${toggleFeedback.ok ? 'text-emerald-400' : 'text-amber-400'}`} role="status">
+                          {toggleFeedback.text}
+                        </p>
+                      )}
                     </div>
                   </li>
                 ))}
