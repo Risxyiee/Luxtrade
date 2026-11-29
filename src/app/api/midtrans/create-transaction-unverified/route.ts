@@ -47,9 +47,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
-    if (!['PRO_30_DAYS', 'PRO_ANNUAL', 'PRO_LIFETIME', 'PRO_180_DAYS'].includes(plan)) {
+    if (!['PRO_30_DAYS', 'PRO_ANNUAL', 'PRO_LIFETIME', 'PRO_180_DAYS', 'BACKTEST_EXTRA'].includes(plan)) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 })
     }
+
+    // BACKTEST_EXTRA = one-off 1 tes backtest (Rp75.000), bukan langganan.
+    const isBacktestExtra = plan === 'BACKTEST_EXTRA'
 
     // Verify user exists in Supabase profiles
     const adminClient = getSupabaseAdmin()
@@ -80,7 +83,7 @@ export async function POST(request: NextRequest) {
 
     // Use canonical isUserPro() which checks is_pro + expiry (subscription_until || pro_expiry)
     const alreadyPro = await isUserPro(userId)
-    if (alreadyPro) {
+    if (alreadyPro && !isBacktestExtra) {
       return NextResponse.json({ error: 'Akun kamu sudah PRO aktif.' }, { status: 400 })
     }
 
@@ -90,7 +93,7 @@ export async function POST(request: NextRequest) {
     }
 
     let grossAmount = getPlanPrice(plan)
-    let durationMonths = plan === 'PRO_LIFETIME' ? 60 : plan === 'PRO_ANNUAL' ? 12 : plan === 'PRO_180_DAYS' ? 6 : 1
+    let durationMonths = isBacktestExtra ? 0 : plan === 'PRO_LIFETIME' ? 60 : plan === 'PRO_ANNUAL' ? 12 : plan === 'PRO_180_DAYS' ? 6 : 1
     if (grossAmount < 1) grossAmount = 1
 
     const orderId = `LUX-${plan}-${Date.now()}-${edgeCrypto.randomBytesHex(4).toUpperCase()}`
@@ -101,6 +104,7 @@ export async function POST(request: NextRequest) {
       PRO_ANNUAL: 'LuxTradee PRO Annual',
       PRO_180_DAYS: 'LuxTradee PRO 180 Hari',
       PRO_LIFETIME: 'LuxTradee Lifetime',
+      BACKTEST_EXTRA: 'Uji Strategi — Tes Backtest Tambahan',
     }
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://luxtradee.web.id'
@@ -116,7 +120,7 @@ export async function POST(request: NextRequest) {
           price: grossAmount,
           quantity: 1,
           name: planLabel[plan] || plan,
-          category: 'Subscription',
+          category: isBacktestExtra ? 'Backtest' : 'Subscription',
           merchant_name: 'LuxTradee',
         },
       ],
@@ -166,7 +170,7 @@ export async function POST(request: NextRequest) {
         user_id: userId,
         invoice_number: orderId,
         amount: grossAmount,
-        plan: plan === 'PRO_LIFETIME' ? 'LIFETIME' : 'PRO',
+        plan: plan === 'PRO_LIFETIME' ? 'LIFETIME' : isBacktestExtra ? 'BACKTEST_EXTRA' : 'PRO',
         duration_months: durationMonths,
         status: 'PENDING',
         customer_name: customerName,

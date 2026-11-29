@@ -13,6 +13,11 @@ export const PRICING = {
   PRO_ANNUAL: 390000,     // Rp390.000 / Tahun (hemat ~5 bulan vs bulanan baru)
   PRO_LIFETIME: 299000,    // Rp299.000 (Lifetime - Founding Member, 30 slot)
 
+  // Uji Strategi — produk one-off (bukan langganan): 1 tes backtest tambahan
+  // di luar jatah 2 tes/bulan member PRO. Dibayar sekali via Midtrans,
+  // TIDAK memperpanjang PRO dan TIDAK kena komisi affiliate.
+  BACKTEST_EXTRA: 75000,   // Rp75.000 / tes tambahan
+
   // Legacy pricing — CATATAN SEJARAH harga lama (tidak dipakai lagi utk tagihan baru)
   LEGACY: {
     PRO_30_DAYS: 25000,
@@ -23,7 +28,7 @@ export const PRICING = {
   },
 } as const
 
-export type PricingPlan = 'PRO_30_DAYS' | 'PRO_ANNUAL' | 'PRO_LIFETIME' | 'LIFETIME_ULTRA' | 'PRO_180_DAYS'
+export type PricingPlan = 'PRO_30_DAYS' | 'PRO_ANNUAL' | 'PRO_LIFETIME' | 'LIFETIME_ULTRA' | 'PRO_180_DAYS' | 'BACKTEST_EXTRA'
 
 /**
  * Get duration in days for a pricing plan
@@ -40,6 +45,8 @@ export function getPlanDuration(plan: PricingPlan): number {
       return 365 * 50 // 50 years for lifetime
     case 'PRO_180_DAYS':
       return 180
+    case 'BACKTEST_EXTRA':
+      return 0 // one-off, bukan langganan — tidak ada durasi
   }
 }
 

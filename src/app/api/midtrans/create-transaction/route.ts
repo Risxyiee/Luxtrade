@@ -55,9 +55,15 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { plan, promoCode } = body as { plan: PricingPlan; promoCode?: string }
 
-    if (!plan || !['PRO_30_DAYS', 'PRO_ANNUAL', 'PRO_LIFETIME', 'PRO_180_DAYS'].includes(plan)) {
+    if (!plan || !['PRO_30_DAYS', 'PRO_ANNUAL', 'PRO_LIFETIME', 'PRO_180_DAYS', 'BACKTEST_EXTRA'].includes(plan)) {
       return NextResponse.json({ error: 'Invalid plan' }, { status: 400 })
     }
+
+    // BACKTEST_EXTRA = one-off 1 tes backtest (Rp75.000). Member PRO yang
+    // sudah pakai jatah 2 tes/bulan boleh beli; user non-PRO juga boleh
+    // (bayar 1 tes, dapat 1 tes). Bukan langganan — jadi tidak dicek
+    // "sudah PRO" dan tidak kena promo/komisi.
+    const isBacktestExtra = plan === 'BACKTEST_EXTRA'
 
     // ── 4. Check if user already PRO ───────────────────────────
     let profile: any = null
@@ -72,18 +78,18 @@ export async function POST(request: NextRequest) {
     }
     // Use canonical isUserPro() which checks is_pro + expiry (subscription_until || pro_expiry)
     const alreadyPro = await isUserPro(user.id)
-    if (alreadyPro) {
+    if (alreadyPro && !isBacktestExtra) {
       return NextResponse.json({ error: 'Akun kamu sudah PRO aktif.' }, { status: 400 })
     }
 
     // ── 5. Calculate price & duration ──────────────────────────
     let grossAmount = getPlanPrice(plan)
-    let durationMonths = plan === 'PRO_LIFETIME' ? 60 : plan === 'PRO_ANNUAL' ? 12 : plan === 'PRO_180_DAYS' ? 6 : 1
+    let durationMonths = isBacktestExtra ? 0 : plan === 'PRO_LIFETIME' ? 60 : plan === 'PRO_ANNUAL' ? 12 : plan === 'PRO_180_DAYS' ? 6 : 1
     let discountPercent = 0
 
     // ── 6. Validate promo code (TRADERCEPAT etc.) ──────────────
-    // Uses Supabase directly — no Prisma (avoids fs.readdir on CF Workers)
-    if (promoCode) {
+    // Promo hanya untuk langganan PRO — tidak berlaku untuk tes one-off.
+    if (promoCode && !isBacktestExtra) {
       try {
         const normalizedCode = promoCode.trim().toUpperCase()
         let promoResults: any[] = []
@@ -131,6 +137,7 @@ export async function POST(request: NextRequest) {
       PRO_ANNUAL: 'LuxTradee PRO Annual',
       PRO_180_DAYS: 'LuxTradee PRO 180 Hari',
       PRO_LIFETIME: 'LuxTradee Lifetime',
+      BACKTEST_EXTRA: 'Uji Strategi — Tes Backtest Tambahan',
     }
 
     interface ItemDetail {
@@ -148,7 +155,7 @@ export async function POST(request: NextRequest) {
         price: grossAmount,
         quantity: 1,
         name: planLabel[plan] || plan,
-        category: 'Subscription',
+        category: isBacktestExtra ? 'Backtest' : 'Subscription',
         merchant_name: 'LuxTradee',
       },
     ]
@@ -238,7 +245,7 @@ export async function POST(request: NextRequest) {
           user_id: user.id,
           invoice_number: orderId,
           amount: grossAmount,
-          plan: plan === 'PRO_LIFETIME' ? 'LIFETIME' : 'PRO',
+          plan: plan === 'PRO_LIFETIME' ? 'LIFETIME' : isBacktestExtra ? 'BACKTEST_EXTRA' : 'PRO',
           duration_months: durationMonths,
           status: 'PENDING',
           customer_name: customerName,

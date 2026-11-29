@@ -75,6 +75,14 @@ export default function LandingNavbar({ language, t, onSidebarOpen }: LandingNav
                 {language === 'id' ? item.label : item.en}
               </a>
             ))}
+            {/* Jasa backtest — halaman terpisah (bukan anchor landing) */}
+            <Link
+              href="/uji-strategi"
+              prefetch={false}
+              className="text-[13px] font-medium text-[#8892b0] hover:text-[#f0f2ff] transition-colors duration-200"
+            >
+              {language === 'id' ? 'Uji Strategi' : 'Backtest Service'}
+            </Link>
           </div>
 
           <div className="flex items-center gap-2">

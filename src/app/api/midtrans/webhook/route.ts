@@ -171,7 +171,13 @@ export async function POST(request: NextRequest) {
     }
 
     // ── 7. Upgrade user to PRO on successful payment ───────────
-    if (shouldUpgrade) {
+    // BACKTEST_EXTRA = one-off tes backtest (Rp75.000): order sudah SUCCESS
+    // (langkah 6), tapi TIDAK aktivasi PRO, TIDAK perpanjang langganan,
+    // TIDAK ada komisi affiliate. Fulfillment manual: cek payment_orders
+    // plan=BACKTEST_EXTRA + status SUCCESS, lalu kerjakan tesnya.
+    if (shouldUpgrade && paymentOrder.plan === 'BACKTEST_EXTRA') {
+      console.log(`✅ [Midtrans Webhook] BACKTEST_EXTRA lunas: ${orderId} (user ${paymentOrder.user_id}) — tanpa aktivasi PRO`)
+    } else if (shouldUpgrade) {
       const userId = paymentOrder.user_id
       if (!userId) {
         console.error('❌ [Midtrans Webhook] Order SUCCESS tanpa user_id:', orderId)

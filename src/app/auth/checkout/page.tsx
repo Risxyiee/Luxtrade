@@ -58,7 +58,8 @@ function CheckoutContent() {
 
   // Plan info
   const planPrice = getPlanPrice(planParam) || PRICING.PRO_30_DAYS
-  const planLabel = planParam === 'PRO_LIFETIME' ? 'Lifetime Ultra' : planParam === 'PRO_ANNUAL' ? 'Pro Annual 1 Tahun' : planParam === 'PRO_180_DAYS' ? 'Elite Pro 6 Bulan' : 'Elite Pro 1 Bulan'
+  const planLabel = planParam === 'BACKTEST_EXTRA' ? 'Tes Backtest Tambahan' : planParam === 'PRO_LIFETIME' ? 'Lifetime Ultra' : planParam === 'PRO_ANNUAL' ? 'Pro Annual 1 Tahun' : planParam === 'PRO_180_DAYS' ? 'Elite Pro 6 Bulan' : 'Elite Pro 1 Bulan'
+  const isBacktestExtra = planParam === 'BACKTEST_EXTRA'
 
   // Load Midtrans Snap.js
   useEffect(() => {
@@ -235,7 +236,7 @@ function CheckoutContent() {
 
       ;(window as any).snap.pay(data.token, {
         onSuccess: () => {
-          toast.success('Pembayaran berhasil! Akun PRO sedang diaktivasi...')
+          toast.success(isBacktestExtra ? 'Pembayaran berhasil! Kirim rules strategimu via WhatsApp.' : 'Pembayaran berhasil! Akun PRO sedang diaktivasi...')
           setStep('success')
         },
         onPending: () => { toast.info('Menunggu pembayaran...') },
@@ -462,7 +463,7 @@ function CheckoutContent() {
 
               <p className="text-white/25 text-xs mt-4 flex items-center justify-center gap-1.5">
                 <ShieldCheck className="w-3 h-3" />
-                Pembayaran aman via Midtrans — Email & PRO otomatis aktif setelah bayar
+                {isBacktestExtra ? 'Pembayaran aman via Midtrans — kirim rules strategimu via WhatsApp setelah bayar' : 'Pembayaran aman via Midtrans — Email & PRO otomatis aktif setelah bayar'}
               </p>
             </motion.div>
           )}
@@ -481,10 +482,14 @@ function CheckoutContent() {
               </div>
               <h2 className="text-2xl font-bold text-white mb-2">Pembayaran Berhasil! 🎉</h2>
               <p className="text-white/60 text-sm mb-2">
-                Paket <strong className="text-amber-400">{planLabel}</strong> sudah aktif.
+                {isBacktestExtra ? (
+                  <>Tes backtest tambahan sudah dibayar. <strong className="text-amber-400">Kirim rules strategimu via WhatsApp</strong> — laporan lengkap sampai 3–5 hari kerja.</>
+                ) : (
+                  <>Paket <strong className="text-amber-400">{planLabel}</strong> sudah aktif.</>
+                )}
               </p>
               <p className="text-white/40 text-xs mb-6">
-                Email kamu sudah otomatis terverifikasi. Silakan login dengan akun yang baru didaftarkan.
+                {isBacktestExtra ? 'Nomor WhatsApp: +62 857-1205-4394' : 'Email kamu sudah otomatis terverifikasi. Silakan login dengan akun yang baru didaftarkan.'}
               </p>
 
               <Button
