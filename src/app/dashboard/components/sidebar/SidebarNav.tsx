@@ -1,11 +1,29 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import {
   BarChart3, Activity, Calendar, BookOpen, Eye,
   Newspaper, CalendarDays, Trophy, Target, Grid3X3, PieChart,
   Brain, FileText, Flame, Heart, Lock, Users, CreditCard, CandlestickChart,
-  Rocket, Shield, Gift
+  Rocket, Shield, Gift, ChevronDown
 } from 'lucide-react'
+
+/** Preferensi grup terbuka/tutup — disimpan di browser (localStorage). */
+const STORAGE_KEY = 'luxtradee_sidebar_groups'
+
+const CATEGORIES = ['utama', 'pasar', 'alat', 'lanjutan'] as const
+
+/** Default: hanya grup yang berisi tab aktif yang terbuka (biar sidebar
+ *  tidak kepanjangan); grup lain tertutup tapi bisa dibuka. */
+function defaultOpen(activeTab: string): Record<string, boolean> {
+  const activeCat = menuItems.find(i => i.id === activeTab)?.category || 'utama'
+  return {
+    utama: activeCat === 'utama',
+    pasar: activeCat === 'pasar',
+    alat: activeCat === 'alat',
+    lanjutan: activeCat === 'lanjutan',
+  }
+}
 
 const menuCategories: Record<string, { label: string; proType?: string }> = {
   utama: { label: 'UTAMA' },
@@ -68,16 +86,66 @@ export default function SidebarNav({
 }: SidebarNavProps) {
   const isOpen = sidebarOpen || mobileSidebarOpen
 
+  /* ── Grup dropdown (accordion): tiap kategori (UTAMA/PASAR/ALAT/LANJUTAN)
+     bisa dibuka-tutup biar sidebar tidak kepanjangan. Default: hanya grup
+     tab aktif yang terbuka. Preferensi tersimpan di localStorage. ── */
+  const [openCats, setOpenCats] = useState<Record<string, boolean>>(() => {
+    const base = defaultOpen(activeTab)
+    if (typeof window === 'undefined') return base
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed && typeof parsed === 'object') return { ...base, ...parsed }
+      }
+    } catch {
+      /* abaikan */
+    }
+    return base
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(openCats))
+    } catch {
+      /* abaikan */
+    }
+  }, [openCats])
+
+  /* Grup tab aktif selalu terbuka (biar user lihat posisinya), mis. saat
+     navigasi dari onboarding / deep link. */
+  useEffect(() => {
+    const cat = menuItems.find(i => i.id === activeTab)?.category
+    if (cat) setOpenCats(prev => (prev[cat] ? prev : { ...prev, [cat]: true }))
+  }, [activeTab])
+
+  const toggleCat = (cat: string) => setOpenCats(prev => ({ ...prev, [cat]: !prev[cat] }))
+
   return (
     <nav className="px-2.5 py-2 space-y-3 relative">
-      {(['utama', 'pasar', 'alat', 'lanjutan'] as const).map((category) => {
+      {CATEGORIES.map((category) => {
         const categoryItems = menuItems.filter(item => item.category === category)
         const catInfo = menuCategories[category]
+        const isCatOpen = !!openCats[category]
+        /* Mode ikon (sidebar ciut): semua item tetap tampil sebagai ikon —
+           accordion hanya berlaku saat sidebar terbuka. */
+        const showItems = isCatOpen || !isOpen
 
         return (
           <div key={category} className="space-y-0.5">
             {isOpen && (
-              <div className="flex items-center gap-2 px-3 pt-2 pb-1">
+              <button
+                type="button"
+                onClick={() => toggleCat(category)}
+                aria-expanded={isCatOpen}
+                className="w-full flex items-center gap-2 px-3 pt-2 pb-1 cursor-pointer"
+              >
+                <ChevronDown
+                  className={[
+                    'w-3.5 h-3.5 flex-shrink-0 text-blue-400/70 transition-transform duration-200',
+                    isCatOpen ? '' : '-rotate-90',
+                  ].join(' ')}
+                />
                 <span className={[
                   'text-[9px] font-semibold tracking-[0.15em]',
                   category === 'utama'
@@ -92,10 +160,10 @@ export default function SidebarNav({
                   </span>
                 )}
                 <div className="flex-1 h-px bg-white/[0.04]" />
-              </div>
+              </button>
             )}
 
-            {categoryItems.map((item: any) => {
+            {showItems && categoryItems.map((item: any) => {
               const isLocked = item.proOnly && !isPro
               const isActive = activeTab === item.id
               const Icon = item.icon
