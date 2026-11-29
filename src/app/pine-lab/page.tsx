@@ -22,7 +22,7 @@ import Link from 'next/link'
 import {
   FlaskConical, Play, Save, Trash2, Loader2, ShieldAlert,
   Database, FileText, Plus, Power, CheckCircle2, XCircle, ArrowLeft,
-  BellRing, Smartphone,
+  BellRing, Smartphone, Copy, Check,
 } from 'lucide-react'
 import SignalChart, { type ChartMarker } from '@/components/pine-lab/SignalChart'
 
@@ -153,6 +153,31 @@ export default function PineLabPage() {
   }
   const [notifTesting, setNotifTesting] = useState(false)
   const [notifResult, setNotifResult] = useState<NotifTestResp | null>(null)
+
+  /* ── Copy UUID script (permintaan Bos: butuh script_id utk dipakai
+   * di watcher VPS / payload webhook). Sekali tap → ID penuh tersalin. */
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const copyId = useCallback((id: string) => {
+    const done = () => {
+      setCopiedId(id)
+      setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1600)
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(id).then(done).catch(() => {})
+    } else {
+      try {
+        const ta = document.createElement('textarea')
+        ta.value = id
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        document.execCommand('copy')
+        document.body.removeChild(ta)
+        done()
+      } catch {}
+    }
+  }, [])
 
   // ── Gate check ──
   useEffect(() => {
@@ -536,6 +561,21 @@ export default function PineLabPage() {
                         {s.last_run_ms !== null && <span>{s.last_run_ms} ms</span>}
                         {s.last_error && <span className="text-amber-400/80 truncate max-w-[120px]">{s.last_error}</span>}
                       </div>
+                      {/* UUID script — tap untuk copy (dipakai di watcher/webhook) */}
+                      <button
+                        type="button"
+                        aria-label={`Copy ID script ${s.name}`}
+                        title={copiedId === s.id ? 'ID tersalin!' : `Tap untuk copy: ${s.id}`}
+                        className="mt-1 flex w-full items-center gap-1.5 text-left text-[10px] text-white/30 hover:text-cyan-300 transition-colors"
+                        onClick={(e) => { e.stopPropagation(); copyId(s.id) }}
+                      >
+                        {copiedId === s.id
+                          ? <Check className="w-3 h-3 text-emerald-400 shrink-0" />
+                          : <Copy className="w-3 h-3 shrink-0" />}
+                        <span className="font-mono truncate">
+                          {copiedId === s.id ? 'ID tersalin ke clipboard!' : s.id}
+                        </span>
+                      </button>
                     </div>
                   </li>
                 ))}
