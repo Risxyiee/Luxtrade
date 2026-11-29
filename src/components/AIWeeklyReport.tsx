@@ -657,11 +657,10 @@ export default function AIWeeklyReport({
 
   // ── Generate handler ─────────────────────────────────────────────────
   const handleGenerate = async () => {
-    if (!isPro) {
-      onUpgrade()
-      return
-    }
-
+    /* Preview untuk user gratis: laporan dihitung lokal dari data trade
+       (matematika deterministik, tanpa biaya LLM) supaya user bisa
+       melihat isi laporan. Bagian lengkapnya tetap terkunci di belakang
+       paywall di bawah. */
     setIsGenerating(true)
 
     // Simulate AI processing delay for UX
@@ -728,7 +727,7 @@ export default function AIWeeklyReport({
           </div>
 
           <div className="flex items-center gap-2">
-            {report && (
+            {report && isPro && (
               <motion.div
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -811,32 +810,6 @@ export default function AIWeeklyReport({
             className="overflow-hidden"
           >
             <div className="relative z-10 space-y-6 px-6 pb-6">
-              {/* ── Pro Upgrade Overlay ──────────────────────────────── */}
-              {!isPro && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-4 rounded-xl bg-[#080b12]/90 backdrop-blur-md"
-                >
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500/30 to-blue-600/20 border border-blue-500/30">
-                    <Sparkles className="h-7 w-7 text-cyan-400" />
-                  </div>
-                  <div className="text-center">
-                    <h3 className="text-lg font-bold text-white">Fitur Pro</h3>
-                    <p className="mt-1 max-w-xs text-sm text-slate-400">
-                      Buka laporan mingguan bertenaga AI berisi insight dan rekomendasi personal.
-                    </p>
-                  </div>
-                  <Button
-                    onClick={onUpgrade}
-                    className="mt-2 bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-500/25 hover:from-blue-500 hover:to-cyan-400"
-                  >
-                    <Sparkles className="mr-2 h-4 w-4" />
-                    Upgrade ke Pro
-                  </Button>
-                </motion.div>
-              )}
-
               {/* ── No Trades Message ────────────────────────────────── */}
               {hasNoTrades && (
                 <div className="flex flex-col items-center gap-3 py-8 text-center">
@@ -872,6 +845,32 @@ export default function AIWeeklyReport({
                       ))}
                     </div>
                   </div>
+
+                  {/* ── Bagian lengkap (PRO) — preview blur + paywall
+                       untuk user gratis: ringkasan & metrik kunci di atas
+                       tetap terlihat, sisanya terkunci. ─────────────── */}
+                  <div className="relative">
+                    {!isPro && (
+                      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-xl bg-[#080b12]/70 backdrop-blur-md p-4 text-center">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500/30 to-blue-600/20 border border-blue-500/30">
+                          <Sparkles className="h-6 w-6 text-cyan-400" />
+                        </div>
+                        <div>
+                          <h3 className="text-base font-bold text-white">Laporan Lengkap — Fitur Pro</h3>
+                          <p className="mt-1 max-w-xs text-sm text-slate-400">
+                            Rekomendasi AI, analisis sesi, dan target minggu depan terbuka setelah upgrade.
+                          </p>
+                        </div>
+                        <Button
+                          onClick={onUpgrade}
+                          className="mt-1 bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-500/25 hover:from-blue-500 hover:to-cyan-400"
+                        >
+                          <Sparkles className="mr-2 h-4 w-4" />
+                          Upgrade ke Pro — Rp49rb/bln
+                        </Button>
+                      </div>
+                    )}
+                    <div className={['space-y-6', !isPro ? 'blur-sm pointer-events-none select-none' : ''].join(' ')}>
 
                   {/* ── Best & Worst Trades ──────────────────────────── */}
                   {(report.bestTrade || report.worstTrade) && (
@@ -1019,6 +1018,8 @@ export default function AIWeeklyReport({
                       </Button>
                     </div>
                   </motion.div>
+                    </div>
+                  </div>
                 </>
               )}
             </div>

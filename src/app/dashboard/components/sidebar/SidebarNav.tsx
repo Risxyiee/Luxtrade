@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import {
   BarChart3, Activity, Calendar, BookOpen, Eye,
   Newspaper, CalendarDays, Trophy, Target, Grid3X3, PieChart,
-  Brain, FileText, Flame, Heart, Lock, Users, CreditCard, CandlestickChart,
+  Brain, FileText, Flame, Heart, Users, CreditCard, CandlestickChart,
   Rocket, Shield, Gift, ChevronDown
 } from 'lucide-react'
 
@@ -25,11 +25,11 @@ function defaultOpen(activeTab: string): Record<string, boolean> {
   }
 }
 
-const menuCategories: Record<string, { label: string; proType?: string }> = {
+const menuCategories: Record<string, { label: string }> = {
   utama: { label: 'UTAMA' },
   pasar: { label: 'PASAR' },
-  alat: { label: 'ALAT', proType: 'gold' },
-  lanjutan: { label: 'LANJUTAN', proType: 'cyan' },
+  alat: { label: 'ALAT' },
+  lanjutan: { label: 'LANJUTAN' },
 }
 
 const menuItems = [
@@ -51,9 +51,9 @@ const menuItems = [
   { id: 'analytics', label: 'Analytics', labelId: 'Analitik', icon: PieChart, category: 'alat', proOnly: false },
   { id: 'targets', label: 'Targets', labelId: 'Target', icon: Target, category: 'alat', proOnly: false },
 
-  { id: 'ai', label: 'AI Insights', labelId: 'Insight AI', icon: Brain, category: 'lanjutan', proOnly: true, proType: 'cyan' },
+  { id: 'ai', label: 'AI Insights', labelId: 'Insight AI', icon: Brain, category: 'lanjutan', proOnly: true },
   { id: 'score', label: 'Trading Score', labelId: 'Skor Trading', icon: Trophy, category: 'lanjutan', proOnly: false },
-  { id: 'report', label: 'Weekly Report', labelId: 'Laporan Mingguan', icon: FileText, category: 'lanjutan', proOnly: true, proType: 'cyan' },
+  { id: 'report', label: 'Weekly Report', labelId: 'Laporan Mingguan', icon: FileText, category: 'lanjutan', proOnly: true },
   { id: 'streaks', label: 'Streaks', labelId: 'Streak', icon: Flame, category: 'lanjutan', proOnly: false },
   { id: 'psychology', label: 'Psychology', labelId: 'Psikologi', icon: Heart, category: 'lanjutan', proOnly: false },
   { id: 'achievements', label: 'Achievements', labelId: 'Pencapaian', icon: Trophy, category: 'lanjutan', proOnly: false },
@@ -66,9 +66,7 @@ interface SidebarNavProps {
   mobileSidebarOpen: boolean
   activeTab: string
   setActiveTab: (tab: string) => void
-  isPro: boolean
   language: 'id' | 'en'
-  setPlanSelectionModalOpen: (open: boolean) => void
   setMobileSidebarOpen: (open: boolean) => void
 }
 
@@ -79,9 +77,7 @@ export default function SidebarNav({
   mobileSidebarOpen,
   activeTab,
   setActiveTab,
-  isPro,
   language,
-  setPlanSelectionModalOpen,
   setMobileSidebarOpen
 }: SidebarNavProps) {
   const isOpen = sidebarOpen || mobileSidebarOpen
@@ -154,45 +150,33 @@ export default function SidebarNav({
                 ].join(' ')}>
                   {catInfo.label}
                 </span>
-                {catInfo.proType && (
-                  <span className="text-[6px] font-black px-1 py-px rounded bg-gradient-to-r from-blue-500/80 to-cyan-500/80 text-white/90">
-                    PRO
-                  </span>
-                )}
                 <div className="flex-1 h-px bg-white/[0.04]" />
               </button>
             )}
 
             {showItems && categoryItems.map((item: any) => {
-              const isLocked = item.proOnly && !isPro
               const isActive = activeTab === item.id
               const Icon = item.icon
               const isCollapsed = !isOpen
 
               const iconColor = isActive
                 ? 'text-blue-400'
-                : isLocked
-                  ? ''
-                  : 'group-hover:text-blue-400'
+                : 'group-hover:text-blue-400'
 
               const btnBase = 'w-full flex items-center gap-3 rounded-xl transition-all duration-150 relative group'
               const btnSize = isCollapsed ? 'justify-center px-0 py-2.5' : 'px-3 py-2'
               const btnState = isActive
                 ? 'bg-blue-500/15 text-white dark:text-white'
-                : isLocked
-                  ? 'text-lux-text-muted/40 dark:text-gray-600/40 hover:text-lux-text-muted dark:hover:text-gray-400'
-                  : 'text-lux-text-muted dark:text-gray-500 hover:text-white dark:hover:text-white hover:bg-white/[0.04]'
+                : 'text-lux-text-muted dark:text-gray-500 hover:text-white dark:hover:text-white hover:bg-white/[0.04]'
 
               return (
                 <button
                   key={item.id}
                   onClick={() => {
-                    if (isLocked) {
-                      setPlanSelectionModalOpen(true)
-                    } else {
-                      setActiveTab(item.id)
-                      setMobileSidebarOpen(false)
-                    }
+                    /* Fitur PRO bisa dibuka semua orang — paywall-nya di
+                       dalam tab, pas user mau memakai fiturnya. */
+                    setActiveTab(item.id)
+                    setMobileSidebarOpen(false)
                     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
                       navigator.vibrate(5)
                     }
@@ -215,13 +199,6 @@ export default function SidebarNav({
                     ].join(' ')}>
                       {language === 'id' ? item.labelId : item.label}
                     </span>
-                  )}
-
-                  {isOpen && item.proOnly && (
-                    <Lock className={[
-                      'w-3 h-3 flex-shrink-0',
-                      item.proType === 'gold' ? 'text-blue-500/50' : 'text-cyan-500/50'
-                    ].join(' ')} />
                   )}
                 </button>
               )

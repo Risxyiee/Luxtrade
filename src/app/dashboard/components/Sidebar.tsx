@@ -118,9 +118,7 @@ const Sidebar = memo(function Sidebar({
               mobileSidebarOpen={false}
               activeTab={activeTab}
               setActiveTab={setActiveTab}
-              isPro={isPro}
               language={language}
-              setPlanSelectionModalOpen={setPlanSelectionModalOpen}
               setMobileSidebarOpen={setMobileSidebarOpen}
             />
           </div>
@@ -166,9 +164,7 @@ const Sidebar = memo(function Sidebar({
               mobileSidebarOpen={mobileSidebarOpen}
               activeTab={activeTab}
               setActiveTab={setActiveTab}
-              isPro={isPro}
               language={language}
-              setPlanSelectionModalOpen={setPlanSelectionModalOpen}
               setMobileSidebarOpen={setMobileSidebarOpen}
             />
 
