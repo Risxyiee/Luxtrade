@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import dynamic from 'next/dynamic'
+import Link from 'next/link'
 import { useLanguage } from '@/contexts/LanguageContext'
 import type { LegalPageTab } from '@/components/LegalPagesModal'
 import LandingNavbar from '@/components/landing/LandingNavbar'
@@ -209,11 +210,13 @@ export default function LuxTradeLanding() {
         {/* LiveActivityFeed removed — fake data */}
         <CSBotWidget language={language} />
 
-        {/* Mobile Sticky CTA */}
+        {/* Mobile Sticky CTA — FIX (29 Nov): tombol "Daftar Gratis"
+            dulu membuka modal checkout PRO (handleProUpgrade). Sekarang
+            jujur ke signup gratis; PRO tetap lewat seksi Pricing. */}
         <div ref={mobileCtaRef} id="mobile-cta" className="md:hidden fixed bottom-0 left-0 w-full p-4 bg-[#050507]/90 backdrop-blur-xl border-t border-white/10 z-40">
-          <button onClick={handleProUpgrade} className="block w-full py-3.5 bg-gradient-to-r from-blue-500 to-blue-400 text-white text-center font-semibold rounded-xl glow-bg-luxury text-sm cursor-pointer">
+          <Link href="/auth/signup" prefetch={false} className="block w-full py-3.5 bg-gradient-to-r from-blue-500 to-blue-400 text-white text-center font-semibold rounded-xl glow-bg-luxury text-sm cursor-pointer">
             {language === 'en' ? 'Sign Up Free Now' : 'Daftar Gratis Sekarang'}
-          </button>
+          </Link>
         </div>
 
         <LegalPagesModal isOpen={showLegalModal} onClose={() => setShowLegalModal(false)} initialTab={legalModalTab} />

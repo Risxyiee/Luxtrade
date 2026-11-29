@@ -15,6 +15,7 @@ function VerifyForm() {
   const token = searchParams.get('token')
 
   const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'expired'>('loading')
+  const [verifiedEmail, setVerifiedEmail] = useState('')
   const [resendEmail, setResendEmail] = useState('')
   const [resendLoading, setResendLoading] = useState(false)
   const [resendResult, setResendResult] = useState<string | null>(null)
@@ -28,6 +29,18 @@ function VerifyForm() {
     verifyToken(token)
   }, [token])
 
+  /* FIX (29 Nov): habis verifikasi, user tidak perlu klik "Login Sekarang"
+     lalu ketik email lagi — otomatis dialihkan ke login dengan email
+     sudah terisi + banner sukses. */
+  useEffect(() => {
+    if (status !== 'success') return
+    const q = verifiedEmail
+      ? `/auth/login?email=${encodeURIComponent(verifiedEmail)}&verified=1`
+      : '/auth/login?verified=1'
+    const t = setTimeout(() => router.push(q), 2000)
+    return () => clearTimeout(t)
+  }, [status, verifiedEmail, router])
+
   const verifyToken = async (t: string) => {
     try {
       const res = await fetch('/api/auth/verify-email', {
@@ -39,6 +52,7 @@ function VerifyForm() {
       const data = await res.json()
 
       if (res.ok && data.success) {
+        if (data.email) setVerifiedEmail(String(data.email))
         setStatus('success')
       } else if (res.status === 410) {
         setStatus('expired')
@@ -125,12 +139,15 @@ function VerifyForm() {
               <p className="text-emerald-400/80 text-xs">
                 🎉 Selamat! Kamu sekarang bisa login dan mulai menggunakan semua fitur LuxTradee.
               </p>
+              <p className="text-white/40 text-xs mt-1">
+                Otomatis dialihkan ke login — email kamu sudah terisi.
+              </p>
             </div>
             <Button
-              onClick={() => router.push('/auth/login')}
+              onClick={() => router.push(verifiedEmail ? `/auth/login?email=${encodeURIComponent(verifiedEmail)}&verified=1` : '/auth/login?verified=1')}
               className="w-full h-12 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold"
             >
-              Login Sekarang
+              Lanjut ke Login
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </motion.div>

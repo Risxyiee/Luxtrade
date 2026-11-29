@@ -11,7 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
  * GET/POST /api/cron/re-engage
- * Cron job: drips re-engagement emails (FASE 5B) — DUA langkah:
+ * Cron job: drips re-engagement emails (FASE 5B) — EMPAT langkah:
  *
  *   STEP D+1 (24-48 jam setelah daftar, belum pernah balik):
  *     - no_trade: user has 0 trades → "upload 1 trade, get 1 day PRO free"
@@ -19,6 +19,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  *   STEP D+7 (daftar 7-8 hari lalu, MASIH 0 trade):
  *     - day7_autoimport → pitch "cara otomatis" (screenshot AI /
  *       auto-import FXBlue/MyFxBook) — dulu user ini hilang selamanya.
+ *   STEP D+14 (daftar 14-15 hari lalu, MASIH 0 trade) — baru 29 Nov:
+ *     - day14_autoimport → pengingat kedua cara otomatis.
+ *   STEP D+30 (daftar 30-31 hari lalu, MASIH 0 trade) — baru 29 Nov:
+ *     - day30_final → sentuhan terakhir sebelum diam selamanya.
  *
  * Tracking: re_engagement_emails unik per (user_id, email_type) — SQL 036.
  * Satu user bisa terima maksimal 1 email per langkah.
@@ -37,9 +41,9 @@ interface TargetUser {
   created_at: string
   last_sign_in_at: string | null
   trade_count: number
-  email_type: 'no_trade' | 'has_trade' | 'day7_autoimport'
-  /** langkah drip asal kandidat: d1 = 24-48 jam, d7 = 7-8 hari */
-  step: 'd1' | 'd7'
+  email_type: 'no_trade' | 'has_trade' | 'day7_autoimport' | 'day14_autoimport' | 'day30_final'
+  /** langkah drip asal kandidat: d1 = 24-48 jam, d7 = 7-8 hari, d14 = 14-15 hari, d30 = 30-31 hari */
+  step: 'd1' | 'd7' | 'd14' | 'd30'
 }
 
 /**
@@ -58,6 +62,12 @@ async function getTargetUsers(admin: SupabaseClient, force: boolean): Promise<Ta
   // yang jadi syarat adalah jurnal masih NOL trade, dicek di bawah)
   const weekStart = new Date(now - 8 * 86400_000)
   const weekEnd = new Date(now - 7 * 86400_000)
+  // STEP D+14: daftar 14-15 hari lalu (masih 0 trade) — pengingat kedua
+  const d14Start = new Date(now - 15 * 86400_000)
+  const d14End = new Date(now - 14 * 86400_000)
+  // STEP D+30: daftar 30-31 hari lalu (masih 0 trade) — sentuhan terakhir
+  const d30Start = new Date(now - 31 * 86400_000)
+  const d30End = new Date(now - 30 * 86400_000)
 
   // 1. List all auth users (paginated, 200/page)
   const candidates: TargetUser[] = []
@@ -93,6 +103,12 @@ async function getTargetUsers(admin: SupabaseClient, force: boolean): Promise<Ta
       if (createdAt >= weekStart && createdAt <= weekEnd) {
         candidates.push({ ...base, email_type: 'day7_autoimport', step: 'd7' })
       }
+      if (createdAt >= d14Start && createdAt <= d14End) {
+        candidates.push({ ...base, email_type: 'day14_autoimport', step: 'd14' })
+      }
+      if (createdAt >= d30Start && createdAt <= d30End) {
+        candidates.push({ ...base, email_type: 'day30_final', step: 'd30' })
+      }
     }
     if (users.length < perPage) break
   }
@@ -119,17 +135,17 @@ async function getTargetUsers(admin: SupabaseClient, force: boolean): Promise<Ta
     rows.forEach((r: any) => tradeCounts.set(r.user_id, (tradeCounts.get(r.user_id) || 0) + 1))
   }
 
-  // 4. Final: D+1 → no_trade/has_trade; D+7 → HANYA yang masih 0 trade
+  // 4. Final: D+1 → no_trade/has_trade; D+7/D+14/D+30 → HANYA yang masih 0 trade
   return candidates
-    .filter(c => c.step !== 'd7' || (tradeCounts.get(c.user_id) || 0) === 0)
+    .filter(c => c.step === 'd1' || (tradeCounts.get(c.user_id) || 0) === 0)
     .map(c => ({
       ...c,
       trade_count: tradeCounts.get(c.user_id) || 0,
-      email_type: c.step === 'd7'
-        ? ('day7_autoimport' as const)
-        : (tradeCounts.get(c.user_id) || 0) > 0
+      email_type: c.step === 'd1'
+        ? ((tradeCounts.get(c.user_id) || 0) > 0
           ? ('has_trade' as const)
-          : ('no_trade' as const),
+          : ('no_trade' as const))
+        : c.email_type,
     }))
     .filter(c => !emailedSet.has(`${c.user_id}|${c.email_type}`))
 }
@@ -148,6 +164,15 @@ async function sendReEngagementEmail(user: TargetUser): Promise<boolean> {
   } else if (user.email_type === 'day7_autoimport') {
     html = getReEngagementDay7Html(name, ctaUrl, unsubUrl)
     subject = `Jurnal masih kosong? Coba cara otomatisnya 📸 — LuxTradee`
+  } else if (user.email_type === 'day14_autoimport') {
+    // Isi sama dengan D+7 (pitch cara otomatis) — subjek beda biar tidak
+    // terasa seperti kiriman ulang.
+    html = getReEngagementDay7Html(name, ctaUrl, unsubUrl)
+    subject = `2 minggu berlalu — jurnal masih kosong? Coba cara otomatisnya 📸 — LuxTradee`
+  } else if (user.email_type === 'day30_final') {
+    // Sentuhan terakhir (D+30) — isi tetap pitch cara otomatis.
+    html = getReEngagementDay7Html(name, ctaUrl, unsubUrl)
+    subject = `Sebulan lalu kamu daftar — 1 menit buat mulai 📸 — LuxTradee`
   } else {
     html = getReEngagementNoTradeHtml(name, ctaUrl, unsubUrl)
     subject = `Yuk Coba LuxTradee! 👑 — Upload 1 trade, dapat 1 hari PRO gratis`

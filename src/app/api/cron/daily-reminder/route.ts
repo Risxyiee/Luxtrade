@@ -13,6 +13,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  *   - Logged in within the last 14 days (active users)
  *   - Haven't unsubscribed
  *   - Haven't received a reminder today yet
+ *   PLUS (baru 29 Nov — perbaikan retensi): user 0-trade yang daftar
+ *   ≤30 hari & login ≤14 hari ikut dapat email, tapi tiap 3 hari saja
+ *   (bukan tiap hari, biar tidak spam; drip re-engage jalan di
+ *   D+1/D+7/D+14/D+30). Sebelumnya mereka TIDAK PERNAH dapat email.
  *
  * Shows: streak count, best streak, weekly trades + PnL
  * Subject changes based on streak level for variety.
@@ -34,6 +38,8 @@ interface TargetUser {
   full_name: string | null
   streak_count: number
   best_streak: number
+  /** false = user daftar tapi belum pernah trade (cohort retensi baru) */
+  hasTrade: boolean
 }
 
 function getDayName(): string {
@@ -118,7 +124,7 @@ async function getTargetUsers(admin: SupabaseClient, targetUid?: string): Promis
   // 1. All profiles with an email
   const profiles = await fetchAllRows<any>((from, to) =>
     admin.from('profiles')
-      .select('id, email, full_name, streak_count, best_streak, last_login_at')
+      .select('id, email, full_name, streak_count, best_streak, last_login_at, created_at')
       .not('email', 'is', null)
       .order('streak_count', { ascending: false })
       .range(from, to)
@@ -163,16 +169,55 @@ async function getTargetUsers(admin: SupabaseClient, targetUid?: string): Promis
     if (!isMissingTableError(err)) console.warn('[daily-reminder] unsubscribed query failed:', err.message)
   }
 
+  // 5. Cohort 0-trade (baru 29 Nov): daftar ≤30 hari, login ≤14 hari,
+  //    belum pernah trade. Kirim email tiap 3 hari (bukan tiap hari —
+  //    biar tidak spam; drip re-engage sudah jalan di D+1/D+7/D+14/D+30).
+  const regCutoff = new Date(Date.now() - 30 * 24 * 3600 * 1000)
+  const zeroTradeIds = profiles
+    .filter((p: any) => {
+      if (!p.email) return false
+      const hasTrade = recentTradeSet.has(p.id) || anyTradeSet.has(p.id)
+      if (hasTrade) return false
+      if (new Date(p.created_at || 0).getTime() < regCutoff.getTime()) return false
+      const lastLogin = p.last_login_at ? new Date(p.last_login_at).getTime() : 0
+      const createdAt = new Date(p.created_at || 0).getTime()
+      // aktif: login ≤14 hari ATAU baru daftar ≤14 hari (belum sempat login)
+      return lastLogin >= new Date(cutoff).getTime() || createdAt >= new Date(cutoff).getTime()
+    })
+    .map((p: any) => p.id)
+  const zeroTradeSet = new Set(zeroTradeIds)
+  // Cooldown 3 hari untuk cohort 0-trade (baca log terakhir per user)
+  const zeroLastSent = new Map<string, string>()
+  for (const c of chunk(zeroTradeIds, 100)) {
+    try {
+      const rows = await fetchAllRows<any>((from, to) =>
+        admin.from('daily_reminder_logs').select('user_id, sent_date').in('user_id', c).range(from, to)
+      )
+      rows.forEach((r: any) => {
+        const prev = zeroLastSent.get(r.user_id)
+        if (!prev || (r.sent_date || '') > prev) zeroLastSent.set(r.user_id, r.sent_date)
+      })
+    } catch (err: any) {
+      if (!isMissingTableError(err)) console.warn('[daily-reminder] 0-trade log query failed:', err.message)
+    }
+  }
+  const zeroCooldownCutoff = new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+
   return profiles
     .filter((p: any) => {
       if (targetUid && p.id !== targetUid) return false
       if (!p.email) return false
-      const hasTrade = recentTradeSet.has(p.id) || anyTradeSet.has(p.id)
-      if (!hasTrade) return false
-      const isActive = recentTradeSet.has(p.id) ||
-        (p.last_login_at && new Date(p.last_login_at).getTime() >= new Date(cutoff).getTime())
-      if (!isActive) return false
       if (sentSet.has(p.id) || unsubSet.has(p.id)) return false
+      const hasTrade = recentTradeSet.has(p.id) || anyTradeSet.has(p.id)
+      if (hasTrade) {
+        const isActive = recentTradeSet.has(p.id) ||
+          (p.last_login_at && new Date(p.last_login_at).getTime() >= new Date(cutoff).getTime())
+        return isActive
+      }
+      // 0-trade: hanya cohort baru (≤30 hari) + cooldown 3 hari
+      if (!zeroTradeSet.has(p.id)) return false
+      const last = zeroLastSent.get(p.id)
+      if (last && last >= zeroCooldownCutoff) return false
       return true
     })
     .map((p: any) => ({
@@ -181,6 +226,7 @@ async function getTargetUsers(admin: SupabaseClient, targetUid?: string): Promis
       full_name: p.full_name || p.email?.split('@')[0] || 'Trader',
       streak_count: p.streak_count || 0,
       best_streak: p.best_streak || 0,
+      hasTrade: recentTradeSet.has(p.id) || anyTradeSet.has(p.id),
     }))
 }
 
@@ -250,9 +296,11 @@ async function sendDailyReminder(
     news,
   })
 
-  // Dynamic subject based on streak
+  // Dynamic subject based on streak — 0-trade users get a "first trade" nudge
   let subject: string
-  if (user.streak_count === 0) {
+  if (!user.hasTrade) {
+    subject = `📝 Jurnalmu masih kosong — catat trade pertamamu, 30 detik — LuxTradee`
+  } else if (user.streak_count === 0) {
     subject = `💪 Mulai streak barumu hari ini! — LuxTradee`
   } else if (user.streak_count < 7) {
     subject = `🔥 Streak ${user.streak_count} hari! Jangan putus — LuxTradee`
@@ -476,7 +524,7 @@ async function handleRequest(request: NextRequest) {
           if (pushRes.sent > 0) {
             onboardingNudged++
             await logSentEmail(
-              { user_id: p.id, email: p.email, full_name: p.full_name || 'Trader', streak_count: 0, best_streak: 0 },
+              { user_id: p.id, email: p.email, full_name: p.full_name || 'Trader', streak_count: 0, best_streak: 0, hasTrade: false },
               true
             )
             console.log(`🔔 [daily-reminder] Onboarding nudge → ${p.email}`)

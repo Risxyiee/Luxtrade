@@ -807,6 +807,17 @@ function LuxTradeDashboardContent() {
     }
   }, [])
 
+  // Event listener: jurnal tamu berhasil dimigrasi ke akun → refresh trade
+  // (GuestJournalMigrator dispatch event ini setelah POST /api/trades/bulk)
+  useEffect(() => {
+    const handleGuestMigrated = () => fetchData(true)
+    window.addEventListener('luxtrade:guest-journal-migrated', handleGuestMigrated)
+
+    return () => {
+      window.removeEventListener('luxtrade:guest-journal-migrated', handleGuestMigrated)
+    }
+  }, [fetchData])
+
   // Track tab yang pernah dibuka — buat auto-checklist Onboarding (step
   // "Jelajahi Fitur" nyala sendiri begitu user benar-benar buka tabnya,
   // laporan Bos: "onboarding kurang interactive").

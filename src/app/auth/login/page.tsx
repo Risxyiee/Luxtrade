@@ -126,6 +126,14 @@ function AuthPage() {
     isTouch.current = 'ontouchstart' in window || navigator.maxTouchPoints > 0
     const ref = searchParams.get('ref')
     if (ref) { setReferralCode(ref.toUpperCase()); setView('register') }
+    /* FIX (29 Nov): habis verifikasi email, user dialihkan ke sini dengan
+       email sudah terisi + banner sukses — tidak perlu ketik email lagi. */
+    const verifiedEmail = searchParams.get('email')
+    if (verifiedEmail) setEmail(verifiedEmail)
+    if (searchParams.get('verified') === '1') {
+      setView('login')
+      setLoginSuccess('Email terverifikasi! Silakan login dengan password kamu.')
+    }
   }, [searchParams])
 
   // 3D tilt handler

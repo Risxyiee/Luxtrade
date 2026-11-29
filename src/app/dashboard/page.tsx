@@ -2,6 +2,7 @@
 
 // Force rebuild hash v3 - Wallet icon tree-shaking fix
 import dynamicImport from 'next/dynamic'
+import GuestJournalMigrator from '@/components/GuestJournalMigrator'
 
 // Dynamically import the dashboard component to avoid hoisting issues
 const LuxTradeDashboard = dynamicImport(() => import('./LuxTradeDashboard'), {
@@ -16,4 +17,12 @@ const LuxTradeDashboard = dynamicImport(() => import('./LuxTradeDashboard'), {
   )
 })
 
-export default LuxTradeDashboard
+export default function DashboardPage() {
+  return (
+    <>
+      {/* Migrasi jurnal tamu (localStorage) ke akun — sekali saat dashboard dibuka */}
+      <GuestJournalMigrator />
+      <LuxTradeDashboard />
+    </>
+  )
+}
