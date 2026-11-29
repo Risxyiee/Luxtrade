@@ -46,6 +46,7 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-alt'
 import { pushToUser } from '@/lib/push-notify'
 import { runOneScript, makeEventId } from '@/lib/pine-lab/runner'
 import { PINE_LAB_CONFIG } from '@/lib/pine-lab/config'
+import { getSecret } from '@/lib/supabase/admin'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -56,8 +57,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Jarak minimum antar-run per script (dtk) — cocok untuk cron per-menit. */
 const MIN_INTERVAL_S = 45
 
-function isAuthorized(request: NextRequest): boolean {
-  const secret = String(process.env.PINE_WEBHOOK_SECRET || '').trim()
+async function isAuthorized(request: NextRequest): Promise<boolean> {
+  /* FIX (27-11): jangan cuma process.env — di CF Workers secret dari
+   * dashboard sering HANYA ada di CF ctx.env (pola getSecret di
+   * supabase/admin.ts). Dulu pine-signal selalu 500 "kosong" walau
+   * Bos sudah ngeset secret di Cloudflare — penyebab chain VPS mati. */
+  const secret = (await getSecret('PINE_WEBHOOK_SECRET') ?? '').trim()
   if (!secret) return false
   const provided = String(request.headers.get('x-webhook-secret') || '').trim()
   return provided.length > 0 && provided === secret
@@ -79,13 +84,14 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   // ── 0) Secret belum diset di Cloudflare = salah konfigurasi ──
-  if (!String(process.env.PINE_WEBHOOK_SECRET || '').trim()) {
+  const configuredSecret = (await getSecret('PINE_WEBHOOK_SECRET') ?? '').trim()
+  if (!configuredSecret) {
     return NextResponse.json(
       { error: 'Webhook belum dikonfigurasi (PINE_WEBHOOK_SECRET kosong)' },
       { status: 500 },
     )
   }
-  if (!isAuthorized(request)) {
+  if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

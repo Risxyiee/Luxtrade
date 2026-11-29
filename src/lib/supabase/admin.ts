@@ -11,7 +11,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js'
  * context before delegating to OpenNext. Without this, SUPABASE_SERVICE_ROLE_KEY
  * is not found, admin client is null, and RLS blocks PATCH/DELETE operations.
  */
-async function getSecret(key: string): Promise<string | undefined> {
+export async function getSecret(key: string): Promise<string | undefined> {
   // 0. Try direct globalThis access FIRST (most reliable in CF Workers production)
   //    worker-entry.ts sets globalThis[Symbol.for('__cloudflare-context__')] = { env, cf, ctx }
   //    before delegating to OpenNext. This is the most direct path to secrets.
