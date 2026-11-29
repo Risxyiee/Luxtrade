@@ -80,7 +80,7 @@ function toGeminiContents(u: LLMUserInput): Array<{ role: 'user' | 'model'; part
   return merged
 }
 
-const GROQ_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile'
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b'
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash'
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-lightning:free'
 /* Mortera Cloud — kuda beban prioritas (deposit Rupiah Bos). Default:
@@ -97,7 +97,10 @@ const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-li
 const MORTERA_MODEL = process.env.MORTERA_MODEL || 'claude-sonnet-5-5'
 const MORTERA_FALLBACKS = ['claude-haiku-5-5', 'gpt-6.1-terra']
 /** Model cadangan kalau model utama sudah dimatikan provider (HTTP 404/400). */
-const GROQ_FALLBACKS = ['llama-3.1-8b-instant']
+/* Groq free tier 2026: Llama 3.3 70B + 3.1 8B DIMATIKAN buat Free/Developer
+   16 Agu 2026 (sekarang Enterprise only) — default kini GPT-OSS 120B
+   (30 RPM, 1.000 RPD, 8.000 TPM, 200rb TPD, tanpa kartu). */
+const GROQ_FALLBACKS = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b']
 const GEMINI_FALLBACKS = ['gemini-flash-latest', 'gemini-2.5-flash']
 const OPENROUTER_FALLBACKS = ['nvidia/nemotron-3-ultra-550b-a55b:free', 'deepseek/deepseek-chat-v3-0324:free', 'google/gemma-4-26b-a4b-it:free']
 
