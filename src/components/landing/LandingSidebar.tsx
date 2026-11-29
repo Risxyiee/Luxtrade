@@ -61,6 +61,7 @@ export default function LandingSidebar({ isOpen, onClose, language, t, openLegal
                   { href: '#how-it-works', label: language === 'id' ? 'Cara Kerja' : 'How It Works' },
                   { href: '#features', label: language === 'id' ? 'Fitur' : 'Features' },
                   { href: '#pricing', label: language === 'id' ? 'Harga' : 'Pricing' },
+                  { href: '/uji-strategi', label: language === 'id' ? 'Uji Strategi' : 'Strategy Backtest' },
                   { href: '#demo', label: t('hero.cta.secondary') },
                   { href: '#faq', label: 'FAQ' },
                 ].map((link) => (

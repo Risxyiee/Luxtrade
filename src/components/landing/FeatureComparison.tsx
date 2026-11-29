@@ -102,6 +102,11 @@ const features: FeatureRow[] = [
     pro: { type: 'check' },
   },
   {
+    name: { id: 'Backtest Strategi (Uji Strategi)', en: 'Strategy Backtest' },
+    free: { type: 'text', value: '1x Lite' },
+    pro: { type: 'text', value: '2x/bulan' },
+  },
+  {
     name: { id: 'Chart Resmi TradingView', en: 'Official TradingView Chart' },
     free: { type: 'text', value: 'XAU, forex, crypto' },
     pro: { type: 'unlimited', label: 'Unlimited' },

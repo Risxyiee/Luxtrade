@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getSupabaseAdmin } from '@/lib/supabase-admin-alt'
+import { getSupabaseAdminAsync } from '@/lib/supabase-admin-alt'
+import { edgeCrypto } from '@/lib/edge-crypto'
 import { requireAdmin } from '@/lib/admin-auth'
 
 /**
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(cache.data)
     }
 
-    const admin = getSupabaseAdmin()
+    const admin = await getSupabaseAdminAsync()
     if (!admin) {
       return NextResponse.json({ error: 'Supabase admin not configured' }, { status: 500 })
     }
@@ -43,6 +44,14 @@ export async function GET(request: NextRequest) {
 
     if (promoErr) {
       console.error('[pro-promo-log] promo_codes query failed:', promoErr.message)
+    }
+
+    // Tabel belum ada (mis. db-sync belum dijalankan) → beri tahu halaman
+    // supaya tombol "Sync Database" muncul. Sebelumnya missingTables tidak
+    // pernah diisi — peringatan itu kode mati.
+    const missingTables: string[] = []
+    if (promoErr && /42P01|does not exist/i.test(`${promoErr.code || ''} ${promoErr.message || ''}`)) {
+      missingTables.push('promo_codes')
     }
 
     const promoList = (promoRows || []).map((p: any) => ({
@@ -159,6 +168,7 @@ export async function GET(request: NextRequest) {
     } catch {}
 
     const data = {
+      missingTables,
       promoCodes: promoList,
       promoUsage,
       totalProUsers,
@@ -204,7 +214,7 @@ export async function POST(request: NextRequest) {
     const { error: authError } = await requireAdmin(request)
     if (authError) return authError
 
-    const admin = getSupabaseAdmin()
+    const admin = await getSupabaseAdminAsync()
     if (!admin) {
       return NextResponse.json({ error: 'Supabase admin not configured' }, { status: 500 })
     }
@@ -239,6 +249,11 @@ export async function POST(request: NextRequest) {
     const { error: insertError } = await admin
       .from('promo_codes')
       .insert({
+        // id WAJIB eksplisit: kolom id TEXT NOT NULL tanpa DEFAULT kalau
+        // tabel dibuat db-sync (bukan Prisma) — tanpa ini insert selalu
+        // gagal "null value in column id". Pola sama seperti
+        // /api/promo/create.
+        id: edgeCrypto.randomUUID(),
         code,
         description,
         discount_percent: discountPercent,
@@ -281,7 +296,7 @@ export async function PUT(request: NextRequest) {
     const { error: authError } = await requireAdmin(request)
     if (authError) return authError
 
-    const admin = getSupabaseAdmin()
+    const admin = await getSupabaseAdminAsync()
     if (!admin) {
       return NextResponse.json({ error: 'Supabase admin not configured' }, { status: 500 })
     }
@@ -419,7 +434,7 @@ export async function DELETE(request: NextRequest) {
     const { error: authError } = await requireAdmin(request)
     if (authError) return authError
 
-    const admin = getSupabaseAdmin()
+    const admin = await getSupabaseAdminAsync()
     if (!admin) {
       return NextResponse.json({ error: 'Supabase admin not configured' }, { status: 500 })
     }

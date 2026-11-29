@@ -403,7 +403,7 @@ export default function PromoCodesPage() {
         setNewCode('')
         fetchData()
       } else {
-        toast.error(json.error || 'Gagal membuat promo')
+        toast.error(json.details ? `${json.error || 'Gagal membuat promo'}: ${json.details}` : (json.error || 'Gagal membuat promo'))
       }
     } catch {
       toast.error('Gagal terhubung ke server')

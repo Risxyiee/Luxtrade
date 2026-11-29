@@ -204,6 +204,7 @@ export default function PricingSectionNew({
               <ul className="space-y-3 mb-6 text-gray-300 text-sm flex-grow">
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'Unlimited AI Chat (journal stays free, AI goes deeper)' : 'AI Chat Tanpa Batas (jurnal tetap gratis, AI lebih dalam)'}</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'AI Insights & AI Weekly Report' : 'AI Insights & Laporan Mingguan AI'}</li>
+                <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'Strategy Backtest — 2 tests/month (XAUUSD H1, 3 years of data)' : 'Backtest Strategi — 2 tes/bulan (XAUUSD H1, data 3 tahun)'}</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'Unlimited Price & TradingView Alerts (phone push)' : 'Price Alert & Alert TradingView Tanpa Batas (push HP)'}</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'Market Watchlist & Market News' : 'Watchlist Pasar & Market News'}</li>
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'Prop Firm Guard (automated rule monitoring)' : 'Prop Firm Guard (pemantauan aturan otomatis)'}</li>

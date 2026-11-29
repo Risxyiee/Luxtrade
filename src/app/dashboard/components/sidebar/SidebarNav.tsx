@@ -5,7 +5,7 @@ import {
   BarChart3, Activity, Calendar, BookOpen, Eye,
   Newspaper, CalendarDays, Trophy, Target, Grid3X3, PieChart,
   Brain, FileText, Flame, Heart, Users, CreditCard, CandlestickChart,
-  Rocket, Shield, Gift, ChevronDown
+  Rocket, Shield, Gift, ChevronDown, FlaskConical
 } from 'lucide-react'
 
 /** Preferensi grup terbuka/tutup — disimpan di browser (localStorage). */
@@ -50,6 +50,7 @@ const menuItems = [
   { id: 'heatmap', label: 'Market Heatmap', labelId: 'Pasar Heatmap', icon: Grid3X3, category: 'alat', proOnly: false },
   { id: 'analytics', label: 'Analytics', labelId: 'Analitik', icon: PieChart, category: 'alat', proOnly: false },
   { id: 'targets', label: 'Targets', labelId: 'Target', icon: Target, category: 'alat', proOnly: false },
+  { id: 'uji-strategi', label: 'Strategy Backtest', labelId: 'Uji Strategi', icon: FlaskConical, category: 'alat', proOnly: false, href: '/uji-strategi' },
 
   { id: 'ai', label: 'AI Insights', labelId: 'Insight AI', icon: Brain, category: 'lanjutan', proOnly: true },
   { id: 'score', label: 'Trading Score', labelId: 'Skor Trading', icon: Trophy, category: 'lanjutan', proOnly: false },
@@ -173,6 +174,12 @@ export default function SidebarNav({
                 <button
                   key={item.id}
                   onClick={() => {
+                    /* Item dengan href = link keluar (mis. Uji Strategi) —
+                       navigasi penuh, bukan ganti tab dashboard. */
+                    if ((item as any).href) {
+                      window.location.href = (item as any).href
+                      return
+                    }
                     /* Fitur PRO bisa dibuka semua orang — paywall-nya di
                        dalam tab, pas user mau memakai fiturnya. */
                     setActiveTab(item.id)

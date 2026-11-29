@@ -483,13 +483,15 @@ function CheckoutContent() {
               <h2 className="text-2xl font-bold text-white mb-2">Pembayaran Berhasil! 🎉</h2>
               <p className="text-white/60 text-sm mb-2">
                 {isBacktestExtra ? (
-                  <>Tes backtest tambahan sudah dibayar. <strong className="text-amber-400">Kirim rules strategimu via WhatsApp</strong> — laporan lengkap sampai 3–5 hari kerja.</>
+                  <>Tes backtest tambahan sudah dibayar. <strong className="text-amber-400">Kirim rules strategimu lewat form AI</strong> — laporan lengkap sampai 3–5 hari kerja.</>
                 ) : (
                   <>Paket <strong className="text-amber-400">{planLabel}</strong> sudah aktif.</>
                 )}
               </p>
               <p className="text-white/40 text-xs mb-6">
-                {isBacktestExtra ? 'Nomor WhatsApp: +62 857-1205-4394' : 'Email kamu sudah otomatis terverifikasi. Silakan login dengan akun yang baru didaftarkan.'}
+                {isBacktestExtra ? (
+                  <a href="/uji-strategi#kirim-rules?tier=extra" className="text-cyan-400 hover:underline font-medium">Kirim rules ke AI →</a>
+                ) : 'Email kamu sudah otomatis terverifikasi. Silakan login dengan akun yang baru didaftarkan.'}
               </p>
 
               <Button

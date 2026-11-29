@@ -20,17 +20,17 @@ const PLANS = [
   {
     id: 'pro-1m', plan: 'PRO', durationMonths: 1, label: '1 Bulan',
     price: PRICING.PRO_30_DAYS, originalPrice: PRICING.PRO_30_DAYS_ORIGINAL, popular: false, emoji: '📊',
-    features: ['Semua fitur PRO', 'Analisis AI', 'Jurnal otomatis', 'Unlimited trades']
+    features: ['Semua fitur PRO', 'Analisis AI', 'Backtest strategi 2x/bulan', 'Jurnal otomatis', 'Unlimited trades']
   },
   {
     id: 'pro-1y', plan: 'PRO', durationMonths: 12, label: '1 Tahun',
     price: PRICING.PRO_ANNUAL, popular: true, savings: '16%', emoji: '⭐',
-    features: ['Semua fitur PRO', 'Analisis AI', 'Jurnal otomatis', 'Unlimited trades', 'Priority support']
+    features: ['Semua fitur PRO', 'Analisis AI', 'Backtest strategi 2x/bulan', 'Jurnal otomatis', 'Unlimited trades', 'Priority support']
   },
   {
     id: 'lifetime', plan: 'LIFETIME', durationMonths: 1200, label: 'Lifetime',
     price: PRICING.PRO_LIFETIME, popular: false, badge: 'PROMO', emoji: '👑',
-    features: ['Semua fitur selamanya', 'Analisis AI', 'Jurnal otomatis', 'Unlimited trades', 'Priority support', 'Early access', 'Exclusive community']
+    features: ['Semua fitur selamanya', 'Analisis AI', 'Backtest strategi 2x/bulan', 'Jurnal otomatis', 'Unlimited trades', 'Priority support', 'Early access', 'Exclusive community']
   }
 ]
 

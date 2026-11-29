@@ -1,13 +1,13 @@
 'use client'
 
-import React from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
   ArrowRight, FlaskConical, Send, FileText, Clock, ShieldCheck,
   TrendingUp, Target, AlertTriangle, CheckCircle2, XCircle,
-  MessageCircle, ChevronDown, BarChart3, Scale, Sparkles, CreditCard,
+  Brain, ChevronDown, BarChart3, Scale, Sparkles, CreditCard,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -19,7 +19,11 @@ import LanguageSwitcher from '@/components/LanguageSwitcher'
  * ═══════════════════════════════════════════════════════════════════════════
  * HALAMAN "UJI STRATEGI" — jasa backtest manual di luxtradee.web.id
  * (keputusan user 29 Nov 2026: jasa backtest jadi fitur situs, bukan
- * freelance terpisah. MVP: halaman statis + order via WhatsApp.
+ * freelance terpisah. MVP: halaman statis + order via WhatsApp — DIHAPUS
+ * 29 Nov 20:32 WIB (user: "kirim rules ke ai aja jangan kesaya diwa
+ * ganggu itu", "hapus wa saya disitu"). Intake sekarang form AI di
+ * halaman ini → POST /api/backtest-request (AI cek kelengkapan rules,
+ * simpan ke contact_messages, notif Discord ke lux-agent).
  * Fulfillment MANUAL oleh lux-agent: engine Python + data Dukascopy.)
  * ── KOREKSI HARGA 29 Nov 13:27 WIB (main chat): harga per-test BATAL.
  * Model yang dipakai = LANGGANAN: backtest jadi benefit PRO (Rp49K/bln,
@@ -34,7 +38,8 @@ import LanguageSwitcher from '@/components/LanguageSwitcher'
  * produk one-off BACKTEST_EXTRA Rp75.000 ditambahkan ke pricing.ts +
  * kedua route create-transaction + webhook (webhook TIDAK aktivasi PRO
  * dan TIDAK beri komisi affiliate untuk produk ini — order tercatat
- * SUCCESS di payment_orders, fulfillment manual via WA). Tombol Tes
+ * SUCCESS di payment_orders, fulfillment manual (intake via form AI,
+ * bukan WA). Tombol Tes
  * Tambahan di halaman ini mengarah ke /auth/checkout?plan=BACKTEST_EXTRA.
  * ═══════════════════════════════════════════════════════════════════════════
  * ANGKA DI HALAMAN INI NYATA — bukan karangan:
@@ -47,10 +52,6 @@ import LanguageSwitcher from '@/components/LanguageSwitcher'
  * - Data: Dukascopy XAUUSD H1 BID, 17.738 bar, 22 Nov 2023–20 Nov 2026.
  * ═══════════════════════════════════════════════════════════════════════════
  */
-
-const WA_NUMBER = '6285712054394'
-const waLink = (msg: string) =>
-  `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`
 
 // Kurva ekuitas NYATA v11 Close (akun $2.500) — 24 titik hasil downsample
 // dari equity_curves.json ("Close"), start $2.500 → akhir $3.614.
@@ -80,6 +81,65 @@ export default function UjiStrategiPage() {
   const isEnglish = language === 'en'
   const { line, area } = equityPolyline()
 
+  /* ── Form kirim rules ke AI (29 Nov 2026, ganti WA pribadi Bos).
+     Tier bisa di-preselect lewat ?tier=lite|pro|extra + #kirim-rules
+     (dipakai halaman checkout setelah bayar Tes Tambahan). ── */
+  const [formTier, setFormTier] = useState<'lite' | 'pro' | 'extra'>('lite')
+  const [formEmail, setFormEmail] = useState('')
+  const [formRules, setFormRules] = useState('')
+  const [formOrderRef, setFormOrderRef] = useState('')
+  const [formStatus, setFormStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const [formMsg, setFormMsg] = useState('')
+  const [aiCheck, setAiCheck] = useState<null | { lengkap: boolean; kurang: string[]; catatan: string }>(null)
+  const formRef = useRef<HTMLElement>(null)
+
+  const rulesTemplate = isEnglish
+    ? `Entry: [e.g. buy when EMA 9 crosses above EMA 21]\nStop loss: [e.g. $30 / below last swing]\nTake profit: [e.g. $40 / 1:2 RR]\nPair: [XAUUSD]\nTimeframe: [H1]\nRisk per trade: [e.g. 1% / 1 oz]\nExtra rules: [e.g. only London session, max 1 loss/day]`
+    : `Entry: [mis. buy saat EMA 9 cross ke atas EMA 21]\nStop loss: [mis. $30 / di bawah swing terakhir]\nTake profit: [mis. $40 / RR 1:2]\nPair: [XAUUSD]\nTimeframe: [H1]\nRisk per trade: [mis. 1% / 1 oz]\nAturan tambahan: [mis. hanya sesi London, maks 1 loss/hari]`
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      const t = params.get('tier')
+      if (t === 'pro' || t === 'extra' || t === 'lite') setFormTier(t)
+      if (window.location.hash === '#kirim-rules') {
+        setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100)
+      }
+    } catch { /* abaikan */ }
+  }, [])
+
+  const scrollToForm = (tier: 'lite' | 'pro' | 'extra') => {
+    setFormTier(tier)
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+
+  const submitRules = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (formStatus === 'sending') return
+    setFormStatus('sending')
+    setFormMsg('')
+    setAiCheck(null)
+    try {
+      const res = await fetch('/api/backtest-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: formEmail, tier: formTier, rules: formRules, orderRef: formOrderRef }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        setFormStatus('error')
+        setFormMsg(data.error || 'Gagal mengirim. Coba lagi.')
+        return
+      }
+      setFormStatus('done')
+      setFormMsg(data.message || 'Rules diterima!')
+      if (data.aiCheck) setAiCheck(data.aiCheck)
+    } catch {
+      setFormStatus('error')
+      setFormMsg('Gagal mengirim. Periksa koneksi lalu coba lagi.')
+    }
+  }
+
   const fadeInUp = {
     hidden: { opacity: 0, y: 30 },
     visible: { opacity: 1, y: 0 },
@@ -103,8 +163,8 @@ export default function UjiStrategiPage() {
       icon: Send,
       title: isEnglish ? 'Send your strategy rules' : 'Kirim rules strategi kamu',
       body: isEnglish
-        ? 'Entry, stop loss, take profit, pair, timeframe, and risk per trade — via WhatsApp. A screenshot of your TradingView setup works too.'
-        : 'Entry, stop loss, take profit, pair, timeframe, dan risk per trade — lewat WhatsApp. Screenshot setting TradingView kamu juga boleh.',
+        ? 'Entry, stop loss, take profit, pair, timeframe, and risk per trade — through the AI form below. The clearer your rules, the more accurate the test.'
+        : 'Entry, stop loss, take profit, pair, timeframe, dan risk per trade — lewat form AI di bawah. Makin jelas rules-nya, makin akurat tesnya.',
     },
     {
       n: '3',
@@ -141,7 +201,6 @@ export default function UjiStrategiPage() {
         isEnglish ? 'No equity curve · no stress test' : 'Tanpa equity curve · tanpa stress test',
       ],
       cta: isEnglish ? 'Try Lite free' : 'Coba Lite gratis',
-      wa: 'Halo, saya mau coba Uji Strategi Lite (gratis 1x, tanpa langganan). Rules strategi saya: [tulis entry, SL, TP, pair, timeframe, risk per trade]',
       href: null as string | null,
       popular: false,
     },
@@ -160,7 +219,6 @@ export default function UjiStrategiPage() {
         isEnglish ? 'Honest verdict + all PRO features' : 'Verdict jujur + semua fitur PRO',
       ],
       cta: isEnglish ? 'Subscribe PRO' : 'Langganan PRO',
-      wa: '',
       href: '/auth/checkout?plan=PRO_30_DAYS',
       popular: true,
     },
@@ -169,8 +227,8 @@ export default function UjiStrategiPage() {
       price: 'Rp75.000',
       priceSub: isEnglish ? 'per test · beyond PRO quota' : 'per tes · di luar jatah PRO',
       desc: isEnglish
-        ? 'Used up your 2 monthly tests? One more full report, same format as PRO. Pay via Midtrans, then send your rules on WhatsApp.'
-        : 'Jatah 2 tes bulanan sudah habis? Satu laporan lengkap lagi, format sama seperti PRO. Bayar via Midtrans, lalu kirim rules lewat WhatsApp.',
+        ? 'Used up your 2 monthly tests? One more full report, same format as PRO. Pay via Midtrans, then send your rules through the AI form below.'
+        : 'Jatah 2 tes bulanan sudah habis? Satu laporan lengkap lagi, format sama seperti PRO. Bayar via Midtrans, lalu kirim rules lewat form AI di bawah.',
       features: [
         isEnglish ? 'Full report (same as PRO)' : 'Laporan lengkap (sama seperti PRO)',
         isEnglish ? '1 pair · XAUUSD H1 · 3 years of data' : '1 pair · XAUUSD H1 · data 3 tahun',
@@ -179,7 +237,6 @@ export default function UjiStrategiPage() {
         isEnglish ? 'Honest verdict' : 'Verdict jujur',
       ],
       cta: isEnglish ? 'Order extra test' : 'Order tes tambahan',
-      wa: '',
       href: '/auth/checkout?plan=BACKTEST_EXTRA',
       popular: false,
     },
@@ -195,8 +252,8 @@ export default function UjiStrategiPage() {
     {
       q: isEnglish ? 'What if I need more than 2 tests a month?' : 'Kalau butuh lebih dari 2 tes sebulan?',
       a: isEnglish
-        ? 'Extra tests are Rp75,000 each, same full report as PRO. Just send your rules on WhatsApp and mention it is an extra test.'
-        : 'Tes tambahan Rp75.000 per tes, laporan lengkap sama seperti PRO. Tinggal kirim rules lewat WhatsApp dan sebutkan ini tes tambahan.',
+        ? 'Extra tests are Rp75,000 each, same full report as PRO. Just send your rules through the AI form below and pick "Extra Test".'
+        : 'Tes tambahan Rp75.000 per tes, laporan lengkap sama seperti PRO. Tinggal kirim rules lewat form AI di bawah dan pilih "Tes Tambahan".',
     },
     {
       q: isEnglish ? 'What does the free Lite test include?' : 'Tes Lite gratis dapat apa?',
@@ -213,8 +270,8 @@ export default function UjiStrategiPage() {
     {
       q: isEnglish ? 'What data do you test on?' : 'Data apa yang dipakai?',
       a: isEnglish
-        ? 'Dukascopy XAUUSD H1 (bid), 17,738 bars, 22 Nov 2023 – 20 Nov 2026. Other pairs/timeframes: ask first on WhatsApp.'
-        : 'Dukascopy XAUUSD H1 (bid), 17.738 bar, 22 Nov 2023 – 20 Nov 2026. Pair/timeframe lain: tanya dulu lewat WhatsApp.',
+        ? 'Dukascopy XAUUSD H1 (bid), 17,738 bars, 22 Nov 2023 – 20 Nov 2026. Other pairs/timeframes: write them in the form — the AI will check whether they can be tested.'
+        : 'Dukascopy XAUUSD H1 (bid), 17.738 bar, 22 Nov 2023 – 20 Nov 2026. Pair/timeframe lain: tulis di form — AI akan mengecek apakah bisa diuji.',
     },
     {
       q: isEnglish ? 'If the backtest is good, will I profit live?' : 'Kalau backtest bagus, pasti profit di live?',
@@ -225,8 +282,8 @@ export default function UjiStrategiPage() {
     {
       q: isEnglish ? 'What if my strategy cannot be tested?' : 'Kalau strategiku tidak bisa diuji?',
       a: isEnglish
-        ? 'We will tell you first on WhatsApp before any payment — for example if the rules are ambiguous or need data we do not have. No payment, no test.'
-        : 'Kami kabari dulu lewat WhatsApp sebelum ada pembayaran — misalnya kalau rules-nya ambigu atau butuh data yang kami tidak punya. Tidak ada pembayaran, tidak ada tes.',
+        ? 'The AI checks your rules first, and we tell you by email before any payment — for example if the rules are ambiguous or need data we do not have. No payment, no test.'
+        : 'AI mengecek rules kamu dulu, dan kami kabari via email sebelum ada pembayaran — misalnya kalau rules-nya ambigu atau butuh data yang kami tidak punya. Tidak ada pembayaran, tidak ada tes.',
     },
   ]
 
@@ -560,12 +617,12 @@ export default function UjiStrategiPage() {
                         </Button>
                       </Link>
                     ) : (
-                      <a href={waLink(tier.wa)} target="_blank" rel="noopener noreferrer" className="block">
+                      <button onClick={() => scrollToForm('lite')} className="block w-full">
                         <Button className={`w-full h-12 font-extrabold transition-all duration-300 ${tier.popular ? 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white shadow-lg shadow-blue-500/30' : 'bg-white/10 hover:bg-white/15 text-white border border-white/10'}`}>
-                          <MessageCircle className="w-4 h-4 mr-2" />
+                          <Send className="w-4 h-4 mr-2" />
                           {tier.cta}
                         </Button>
-                      </a>
+                      </button>
                     )}
                   </Card>
                 </motion.div>
@@ -593,22 +650,135 @@ export default function UjiStrategiPage() {
                 </h2>
                 <p className="text-white/60 leading-relaxed mb-6">
                   {isEnglish
-                    ? 'Copy-paste this checklist into WhatsApp and fill it in. The clearer your rules, the more accurate the test.'
-                    : 'Copy checklist ini ke WhatsApp dan isi. Makin jelas rules-nya, makin akurat tesnya.'}
+                    ? 'Copy this checklist into the AI form below and fill it in. The clearer your rules, the more accurate the test.'
+                    : 'Salin checklist ini ke form AI di bawah dan isi. Makin jelas rules-nya, makin akurat tesnya.'}
                 </p>
                 <div className="rounded-xl bg-black/30 border border-white/[0.08] p-5 font-mono text-sm text-white/75 leading-loose whitespace-pre-wrap">
-                  {isEnglish
-                    ? `Entry: [e.g. buy when EMA 9 crosses above EMA 21]\nStop loss: [e.g. $30 / below last swing]\nTake profit: [e.g. $40 / 1:2 RR]\nPair: [XAUUSD]\nTimeframe: [H1]\nRisk per trade: [e.g. 1% / 1 oz]\nExtra rules: [e.g. only London session, max 1 loss/day]`
-                    : `Entry: [mis. buy saat EMA 9 cross ke atas EMA 21]\nStop loss: [mis. $30 / di bawah swing terakhir]\nTake profit: [mis. $40 / RR 1:2]\nPair: [XAUUSD]\nTimeframe: [H1]\nRisk per trade: [mis. 1% / 1 oz]\nAturan tambahan: [mis. hanya sesi London, maks 1 loss/hari]`}
+                  {rulesTemplate}
                 </div>
                 <div className="mt-6">
-                  <a href={waLink('Halo, saya member PRO dan mau kirim rules strategi untuk Uji Strategi (jatah backtest bulanan). Rules strategi saya:\nEntry: \nStop loss: \nTake profit: \nPair: XAUUSD\nTimeframe: H1\nRisk per trade: \nAturan tambahan: ')} target="_blank" rel="noopener noreferrer">
-                    <Button className="h-12 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-extrabold shadow-lg shadow-blue-500/30 transition-all duration-300">
-                      <MessageCircle className="w-4 h-4 mr-2" />
-                      {isEnglish ? 'Send my rules on WhatsApp' : 'Kirim rules saya via WhatsApp'}
-                    </Button>
-                  </a>
+                  <Button onClick={() => scrollToForm(formTier)} className="h-12 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-extrabold shadow-lg shadow-blue-500/30 transition-all duration-300">
+                    <Brain className="w-4 h-4 mr-2" />
+                    {isEnglish ? 'Send my rules to the AI' : 'Kirim rules ke AI'}
+                  </Button>
                 </div>
+              </Card>
+            </motion.div>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Kirim rules ke AI — ganti WA pribadi Bos (29 Nov 2026) */}
+      <section id="kirim-rules" ref={formRef} className="py-16 px-4 sm:px-6 lg:px-8 scroll-mt-24">
+        <div className="max-w-4xl mx-auto">
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer}>
+            <motion.div variants={fadeInUp}>
+              <Card className="backdrop-blur-xl bg-white/[0.03] border border-white/[0.08] p-8 sm:p-10">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-2 flex items-center gap-3">
+                  <Brain className="w-7 h-7 text-cyan-400" />
+                  {isEnglish ? 'Send your rules to the AI' : 'Kirim rules ke AI'}
+                </h2>
+                <p className="text-white/60 leading-relaxed mb-8">
+                  {isEnglish
+                    ? 'The AI reads your rules first — if anything is unclear, it tells you right away. Then the test runs manually and your full report arrives by email in 3–5 working days.'
+                    : 'AI membaca rules kamu dulu — kalau ada yang kurang jelas, langsung dikasih tahu. Lalu tes dijalankan manual dan laporan lengkap dikirim via email dalam 3–5 hari kerja.'}
+                </p>
+                {formStatus === 'done' ? (
+                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-6 text-center">
+                    <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+                    <p className="text-white font-bold mb-2">{formMsg}</p>
+                    {aiCheck && (
+                      <p className={`text-sm leading-relaxed ${aiCheck.lengkap ? 'text-emerald-300' : 'text-amber-300'}`}>
+                        {aiCheck.lengkap
+                          ? (isEnglish ? 'AI check: your rules are complete.' : 'Cek AI: rules kamu sudah lengkap.')
+                          : (isEnglish
+                            ? `AI check: unclear in: ${aiCheck.kurang.join(', ') || '—'}. Still submitted — we will confirm by email before the test runs.`
+                            : `Cek AI: kurang jelas di: ${aiCheck.kurang.join(', ') || '—'}. Tetap terkirim — kami konfirmasi via email sebelum tes jalan.`)}
+                        {aiCheck.catatan ? ` ${aiCheck.catatan}` : ''}
+                      </p>
+                    )}
+                    <Button
+                      onClick={() => { setFormStatus('idle'); setFormRules(''); setFormOrderRef(''); setAiCheck(null); setFormMsg('') }}
+                      className="mt-5 h-11 px-6 bg-white/10 hover:bg-white/15 text-white font-bold"
+                    >
+                      {isEnglish ? 'Send another ruleset' : 'Kirim rules lain'}
+                    </Button>
+                  </div>
+                ) : (
+                  <form onSubmit={submitRules} className="space-y-5">
+                    <div>
+                      <label className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Test type' : 'Jenis tes'}</label>
+                      <div className="flex flex-wrap gap-2">
+                        {([
+                          { id: 'lite', label: isEnglish ? 'Lite — Free 1×' : 'Lite — Gratis 1×' },
+                          { id: 'pro', label: isEnglish ? 'PRO — monthly quota' : 'PRO — jatah bulanan' },
+                          { id: 'extra', label: isEnglish ? 'Extra Test — Rp75,000' : 'Tes Tambahan — Rp75.000' },
+                        ] as const).map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setFormTier(t.id)}
+                            className={`px-4 py-2 rounded-full text-sm font-bold transition-colors ${formTier === t.id ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'bg-white/5 text-white/60 hover:bg-white/10 border border-white/10'}`}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="br-email" className="block text-sm font-bold text-white/80 mb-2">Email {isEnglish ? '(your report goes here)' : '(laporan dikirim ke sini)'}</label>
+                      <input
+                        id="br-email"
+                        type="email"
+                        required
+                        value={formEmail}
+                        onChange={(e) => setFormEmail(e.target.value)}
+                        placeholder="nama@email.com"
+                        className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-cyan-400"
+                      />
+                    </div>
+                    {(formTier === 'pro' || formTier === 'extra') && (
+                      <div>
+                        <label htmlFor="br-order" className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Order ref (optional)' : 'Kode order (opsional)'}</label>
+                        <input
+                          id="br-order"
+                          type="text"
+                          value={formOrderRef}
+                          onChange={(e) => setFormOrderRef(e.target.value)}
+                          placeholder={isEnglish ? 'Midtrans order ID or checkout email' : 'Kode order Midtrans atau email saat checkout'}
+                          className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                    )}
+                    <div>
+                      <label htmlFor="br-rules" className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Strategy rules' : 'Rules strategi'}</label>
+                      <textarea
+                        id="br-rules"
+                        required
+                        rows={9}
+                        value={formRules}
+                        onChange={(e) => setFormRules(e.target.value)}
+                        placeholder={rulesTemplate}
+                        className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 font-mono text-sm leading-relaxed focus:outline-none focus:border-cyan-400"
+                      />
+                    </div>
+                    {formStatus === 'error' && (
+                      <p className="text-sm text-red-400 font-medium flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 shrink-0" /> {formMsg}
+                      </p>
+                    )}
+                    <Button
+                      type="submit"
+                      disabled={formStatus === 'sending'}
+                      className="h-12 px-8 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-extrabold shadow-lg shadow-blue-500/30 transition-all duration-300 disabled:opacity-50"
+                    >
+                      <Brain className="w-4 h-4 mr-2" />
+                      {formStatus === 'sending'
+                        ? (isEnglish ? 'Sending to AI…' : 'Mengirim ke AI…')
+                        : (isEnglish ? 'Send my rules to the AI' : 'Kirim rules ke AI')}
+                    </Button>
+                  </form>
+                )}
               </Card>
             </motion.div>
           </motion.div>
@@ -668,12 +838,10 @@ export default function UjiStrategiPage() {
                     </Button>
                   </motion.div>
                 </Link>
-                <a href={waLink('Halo, saya mau coba Uji Strategi Lite (gratis 1x, tanpa langganan). Rules strategi saya: [tulis entry, SL, TP, pair, timeframe, risk per trade]')} target="_blank" rel="noopener noreferrer">
-                  <Button variant="outline" className="h-14 px-8 text-lg border-white/15 text-white/80 hover:bg-white/10 hover:text-white font-bold">
-                    <MessageCircle className="w-5 h-5 mr-2" />
-                    {isEnglish ? 'Try Lite free' : 'Coba Lite gratis'}
-                  </Button>
-                </a>
+                <Button variant="outline" onClick={() => scrollToForm('lite')} className="h-14 px-8 text-lg border-white/15 text-white/80 hover:bg-white/10 hover:text-white font-bold">
+                  <Send className="w-5 h-5 mr-2" />
+                  {isEnglish ? 'Try Lite free' : 'Coba Lite gratis'}
+                </Button>
               </div>
             </Card>
           </motion.div>
