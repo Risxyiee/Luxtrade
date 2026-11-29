@@ -403,6 +403,30 @@ ATURAN 3 DETIK PERTAMA (DATA BOS 11 NOV: 163 views, cuma 13% lolos 3 detik, rata
 FORMAT OUTPUT WAJIB JSON MURNI (tanpa markdown fence):
 {"topic":"...","scenes":[{"kind":"hook","title":"...","sub":"...","vo":"..."}],"caption":"...","hashtags":["..."],"igCaption":"...","carousel":{"slides":[{"kind":"cover","title":"...","sub":"..."}]}}`
 
+/* ═══════════════════════════════════════════════════════════════════
+   KRITIKUS KUALITAS (Sinta Brain v4 — anti konten jelek tayang).
+   Standar = video yang Bos APPROVE (Reel 1 FVG v21, Reel 2 SNR v8):
+   hook spesifik & kuat, angka HARUS dari data nyata (sinyal/backtest),
+   tidak ada klaim tanpa bukti, VO natural Bahasa Indonesia.
+   Output JSON murni: {"verdict":"pass"|"fail","issues":["..."],
+   "fixes":[{"scene":0,"field":"title","text":"..."}]}
+   fixes = perbaikan teks seperlunya. scene = indeks scene (0-based)
+   utk field title/sub/vo; tanpa scene = field level spec
+   (caption/igCaption). Kalau sudah bagus → verdict "pass", fixes [].
+   Hanya perbaiki masalah nyata — jangan ubah yang sudah bagus. ══ */
+const CRITIC_SYSTEM_PROMPT = `Kamu KRITIKUS konten video trader Indonesia — penilai kualitas spec video Sinta SEBELUM tayang. Standar kualitasmu = video yang Bos APPROVE (Reel 1 FVG v21, Reel 2 SNR v8): hook spesifik & kuat, angka HARUS dari data nyata, tidak ada klaim tanpa bukti, VO natural Bahasa Indonesia.
+Periksa spec JSON ini dan NILAI:
+1. HOOK: spesifik & provokatif (bukan generik), title ≤30 karakter, TANPA pembukaan pelan ("hai guys", "pernah ga sih", "di video ini" = GAGAL).
+2. VO: natural Bahasa Indonesia, angka dieja huruf, tanpa fragmen Inggris, dalam budget (hook ≤46, masalah ≤66, solusi ≤76, cta ≤36 karakter).
+3. STRUKTUR: HOOK → MASALAH → SOLUSI → CTA, scene pertama hook, terakhir cta.
+4. AKURASI: angka HARUS cocok dengan data sinyal (kalau template signal) — jangan dikarang. Tidak ada klaim hasil/profit tanpa data.
+5. ANTI-DUPLIKAT: hook berbeda dari daftar hook terakhir di bawah.
+6. CAPTION: ada CTA, TANPA "cek link di bio".
+FORMAT OUTPUT WAJIB JSON MURNI (tanpa markdown fence): {"verdict":"pass"|"fail","issues":["..."],"fixes":[{"scene":0,"field":"title","text":"..."}]}`
+
+interface CriticFix { scene?: number; field: 'title' | 'sub' | 'vo' | 'caption' | 'igCaption'; text: string }
+interface CriticVerdict { verdict: 'pass' | 'fail'; issues: string[]; fixes?: CriticFix[] }
+
 function buildUserPrompt(opts: {
   template: Template
   signal: SignalData | null
@@ -885,6 +909,60 @@ async function handle(request: NextRequest) {
     spec = { ...pickFallbackSpec('tip', recentTopics), carousel: null, signal: null } as VideoSpec
   }
 
+  /* ── 3a) KRITIK KUALITAS — cegah konten jelek tayang ──
+     Hanya utk spec dari LLM (bukan fallback library). Kritik TIDAK
+     PERNAH menggagalkan konten: kalau kritik gagal/error atau hasil
+     perbaikannya tidak valid → spec asli tetap dipakai. */
+  let critic: { verdict: string; issues: string[]; fixesApplied: number; provider?: string; model?: string } | null = null
+  if (source === 'llm' && spec) {
+    try {
+      const criticPrompt = [
+        `Template: ${spec.template}${spec.signal ? ' (signal — angka WAJIB cocok dengan data sinyal di bawah)' : ''}.`,
+        spec.signal ? `Data sinyal: ${JSON.stringify(spec.signal).slice(0, 400)}` : '',
+        `Hook terakhir (JANGAN diulang): ${recentRuns.map((r) => r.hook).filter(Boolean).slice(0, 8).join(' | ') || '(tidak ada)'}`,
+        'Spec yang dinilai:',
+        JSON.stringify(spec),
+      ].filter(Boolean).join('\n')
+      const cres = await callLLM(CRITIC_SYSTEM_PROMPT, criticPrompt, 400)
+      if (cres?.text) {
+        const verdict = extractJson<CriticVerdict>(cres.text)
+        if (verdict && (verdict.verdict === 'pass' || verdict.verdict === 'fail')) {
+          const issues = Array.isArray(verdict.issues) ? verdict.issues.map(String).slice(0, 6) : []
+          let fixesApplied = 0
+          if (verdict.verdict === 'fail' && Array.isArray(verdict.fixes)) {
+            const fixed: VideoSpec = { ...spec, scenes: spec.scenes.map((s) => ({ ...s })) }
+            for (const fx of verdict.fixes.slice(0, 8)) {
+              if (!fx || typeof fx.text !== 'string' || !fx.text.trim()) continue
+              const text = fx.text.trim()
+              if (typeof fx.scene === 'number' && fixed.scenes[fx.scene] && (fx.field === 'title' || fx.field === 'sub' || fx.field === 'vo')) {
+                fixed.scenes[fx.scene][fx.field] = text
+                fixesApplied++
+              } else if (fx.scene == null && (fx.field === 'caption' || fx.field === 'igCaption')) {
+                fixed[fx.field] = text
+                fixesApplied++
+              }
+            }
+            if (fixesApplied > 0) {
+              // Perbaikan diterapkan → sanitasi ulang (jaga budget VO & format),
+              // tapi hanya pakai hasil perbaikan kalau tetap lolos validSpec.
+              const resanitized = sanitizeSpec(fixed, effectiveTemplate, signal)
+              if (validSpec(resanitized, effectiveTemplate)) spec = resanitized
+              else fixesApplied = 0
+            }
+          }
+          critic = { verdict: verdict.verdict, issues, fixesApplied, provider: cres.provider, model: cres.model }
+        } else {
+          critic = { verdict: 'unparseable', issues: ['output kritik bukan JSON valid'], fixesApplied: 0, provider: cres.provider, model: cres.model }
+        }
+      } else {
+        critic = { verdict: 'skipped', issues: ['semua provider kritik gagal'], fixesApplied: 0 }
+      }
+    } catch {
+      critic = { verdict: 'error', issues: ['exception saat callLLM kritik'], fixesApplied: 0 }
+    }
+    llmMeta = { ...llmMeta, critic }
+  }
+
   /* ── 3b) Carousel IG WAJIB (aturan Bos: konten HANYA video + carousel) ── */
   spec = { ...spec, carousel: sanitizeCarousel(spec.carousel, spec) }
 
@@ -892,7 +970,7 @@ async function handle(request: NextRequest) {
   await writeSintaMemory(admin, {
     lesson:
       source === 'llm'
-        ? `Run ini: template ${spec.template} (${templateReason}),${approvedScript ? ' INTI = SKRIP ACC BOS (hook dari Bos)' : ''} angle "${assignment?.angle.label ?? 'recap sinyal'}", hook "${spec.scenes[0]?.title || '?'}", topik "${String(spec.topic || '').slice(0, 60)}". LLM: ${llmMeta.provider}/${llmMeta.model}${Array.isArray(llmMeta.notes) && llmMeta.notes.length ? ` (catatan: ${llmMeta.notes.join(' | ')})` : ''}. Run berikutnya: jangan ulang hook/topik di atas; variasikan angle & struktur kalimat.`
+        ? `Run ini: template ${spec.template} (${templateReason}),${approvedScript ? ' INTI = SKRIP ACC BOS (hook dari Bos)' : ''} angle "${assignment?.angle.label ?? 'recap sinyal'}", hook "${spec.scenes[0]?.title || '?'}", topik "${String(spec.topic || '').slice(0, 60)}". LLM: ${llmMeta.provider}/${llmMeta.model}${Array.isArray(llmMeta.notes) && llmMeta.notes.length ? ` (catatan: ${llmMeta.notes.join(' | ')})` : ''}. Kritik: ${critic ? `${critic.verdict}${critic.fixesApplied ? `, ${critic.fixesApplied} perbaikan diterapkan` : ''}${critic.issues.length ? ` (${critic.issues.join('; ')})` : ''}` : 'tidak jalan'}. Run berikutnya: jangan ulang hook/topik di atas; variasikan angle & struktur kalimat.`
         : `Run ini PAKAI FALLBACK LIBRARY (LLM gagal semua provider${llmMeta.notes && Array.isArray(llmMeta.notes) ? `: ${llmMeta.notes.join(' | ')}` : ''}) — cek kesehatan GROQ/GEMINI/OPENROUTER key & kuota; kalau sudah pulih, tulis draf sendiri lagi.`,
     template: spec.template,
     hook: spec.scenes[0]?.title || '',
