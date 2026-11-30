@@ -14,6 +14,7 @@ import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useLanguage } from '@/contexts/LanguageContext'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { getClientBrowserAsync } from '@/lib/supabase-browser'
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -92,6 +93,12 @@ export default function UjiStrategiPage() {
   const [formMsg, setFormMsg] = useState('')
   const [aiCheck, setAiCheck] = useState<null | { lengkap: boolean; kurang: string[]; catatan: string }>(null)
   const formRef = useRef<HTMLElement>(null)
+  /* Sesi login (30 Nov 2026, keluhan Bos: halaman ini kayak landing page
+     & "disuruh login lagi" — padahal form TIDAK butuh login, dan navbar
+     selalu menampilkan Masuk/Daftar walau user sudah login). Kalau sudah
+     login: navbar jadi tombol Dashboard, email terisi otomatis, tier ikut
+     status PRO user (kecuali ?tier eksplisit di URL yang menang). */
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
 
   const rulesTemplate = isEnglish
     ? `Entry: [e.g. buy when EMA 9 crosses above EMA 21]\nStop loss: [e.g. $30 / below last swing]\nTake profit: [e.g. $40 / 1:2 RR]\nPair: [XAUUSD]\nTimeframe: [H1]\nRisk per trade: [e.g. 1% / 1 oz]\nExtra rules: [e.g. only London session, max 1 loss/day]`
@@ -101,10 +108,27 @@ export default function UjiStrategiPage() {
     try {
       const params = new URLSearchParams(window.location.search)
       const t = params.get('tier')
-      if (t === 'pro' || t === 'extra' || t === 'lite') setFormTier(t)
+      const hasTierParam = t === 'pro' || t === 'extra' || t === 'lite'
+      if (hasTierParam) setFormTier(t)
       if (window.location.hash === '#kirim-rules') {
         setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100)
       }
+      /* Sesi login: isi email otomatis + tier ikut status PRO. ?tier di URL
+         tetap menang (dipakai checkout Tes Tambahan). Gagal baca sesi =
+         halaman tetap jalan sebagai tamu (form memang tidak butuh login). */
+      ;(async () => {
+        try {
+          const supabase = await getClientBrowserAsync()
+          const session = supabase ? (await supabase.auth.getSession()).data.session : null
+          const email = session?.user?.email || ''
+          if (!email) return
+          setIsLoggedIn(true)
+          setFormEmail((prev) => prev || email)
+          if (hasTierParam) return
+          const q = await fetch('/api/user/ai-quota', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+          if (q?.isPro) setFormTier('pro')
+        } catch { /* abaikan — tamu tetap bisa isi form manual */ }
+      })()
     } catch { /* abaikan */ }
   }, [])
 
@@ -328,26 +352,157 @@ export default function UjiStrategiPage() {
             </div>
             <div className="flex items-center gap-3">
               <LanguageSwitcher />
-              <Link prefetch={false} href="/auth/login">
-                <Button variant="ghost" className="text-white/70 hover:text-white hover:bg-white/10 transition-all duration-300 font-semibold backdrop-blur-sm">
-                  {isEnglish ? 'Login' : 'Masuk'}
-                </Button>
-              </Link>
-              <Link prefetch={false} href="/auth/signup">
-                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.98 }}>
-                  <Button className="h-10 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-extrabold shadow-lg shadow-blue-500/30 transition-all duration-300 backdrop-blur-sm">
-                    {isEnglish ? 'Sign Up' : 'Daftar'}
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </motion.div>
-              </Link>
+              {isLoggedIn ? (
+                /* Sudah login: jangan tampilkan Masuk/Daftar lagi (keluhan Bos
+                   30 Nov: "disuruh login lagi") — langsung ke Dashboard. */
+                <Link prefetch={false} href="/dashboard">
+                  <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.98 }}>
+                    <Button className="h-10 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-extrabold shadow-lg shadow-blue-500/30 transition-all duration-300 backdrop-blur-sm">
+                      {isEnglish ? 'Dashboard' : 'Dashboard'}
+                      <ArrowRight className="w-4 h-4 ml-2" />
+                    </Button>
+                  </motion.div>
+                </Link>
+              ) : (
+                <>
+                  <Link prefetch={false} href="/auth/login">
+                    <Button variant="ghost" className="text-white/70 hover:text-white hover:bg-white/10 transition-all duration-300 font-semibold backdrop-blur-sm">
+                      {isEnglish ? 'Login' : 'Masuk'}
+                    </Button>
+                  </Link>
+                  <Link prefetch={false} href="/auth/signup">
+                    <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.98 }}>
+                      <Button className="h-10 px-6 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-extrabold shadow-lg shadow-blue-500/30 transition-all duration-300 backdrop-blur-sm">
+                        {isEnglish ? 'Sign Up' : 'Daftar'}
+                        <ArrowRight className="w-4 h-4 ml-2" />
+                      </Button>
+                    </motion.div>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
       </nav>
 
+      <section id="kirim-rules" ref={formRef} className="pt-32 pb-16 px-4 sm:px-6 lg:px-8 scroll-mt-24">
+        <div className="max-w-4xl mx-auto">
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer}>
+            <motion.div variants={fadeInUp}>
+              <Card className="backdrop-blur-xl bg-white/[0.03] border border-white/[0.08] p-8 sm:p-10">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-2 flex items-center gap-3">
+                  <Brain className="w-7 h-7 text-cyan-400" />
+                  {isEnglish ? 'Send your rules to the AI' : 'Kirim rules ke AI'}
+                </h2>
+                <p className="text-white/60 leading-relaxed mb-8">
+                  {isEnglish
+                    ? 'The AI reads your rules first — if anything is unclear, it tells you right away. Then the test runs manually and your full report arrives by email in 3–5 working days.'
+                    : 'AI membaca rules kamu dulu — kalau ada yang kurang jelas, langsung dikasih tahu. Lalu tes dijalankan manual dan laporan lengkap dikirim via email dalam 3–5 hari kerja.'}
+                </p>
+                {formStatus === 'done' ? (
+                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-6 text-center">
+                    <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+                    <p className="text-white font-bold mb-2">{formMsg}</p>
+                    {aiCheck && (
+                      <p className={`text-sm leading-relaxed ${aiCheck.lengkap ? 'text-emerald-300' : 'text-amber-300'}`}>
+                        {aiCheck.lengkap
+                          ? (isEnglish ? 'AI check: your rules are complete.' : 'Cek AI: rules kamu sudah lengkap.')
+                          : (isEnglish
+                            ? `AI check: unclear in: ${aiCheck.kurang.join(', ') || '—'}. Still submitted — we will confirm by email before the test runs.`
+                            : `Cek AI: kurang jelas di: ${aiCheck.kurang.join(', ') || '—'}. Tetap terkirim — kami konfirmasi via email sebelum tes jalan.`)}
+                        {aiCheck.catatan ? ` ${aiCheck.catatan}` : ''}
+                      </p>
+                    )}
+                    <Button
+                      onClick={() => { setFormStatus('idle'); setFormRules(''); setFormOrderRef(''); setAiCheck(null); setFormMsg('') }}
+                      className="mt-5 h-11 px-6 bg-white/10 hover:bg-white/15 text-white font-bold"
+                    >
+                      {isEnglish ? 'Send another ruleset' : 'Kirim rules lain'}
+                    </Button>
+                  </div>
+                ) : (
+                  <form onSubmit={submitRules} className="space-y-5">
+                    <div>
+                      <label className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Test type' : 'Jenis tes'}</label>
+                      <div className="flex flex-wrap gap-2">
+                        {([
+                          { id: 'lite', label: isEnglish ? 'Lite — Free 1×' : 'Lite — Gratis 1×' },
+                          { id: 'pro', label: isEnglish ? 'PRO — monthly quota' : 'PRO — jatah bulanan' },
+                          { id: 'extra', label: isEnglish ? 'Extra Test — Rp75,000' : 'Tes Tambahan — Rp75.000' },
+                        ] as const).map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setFormTier(t.id)}
+                            className={`px-4 py-2 rounded-full text-sm font-bold transition-colors ${formTier === t.id ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'bg-white/5 text-white/60 hover:bg-white/10 border border-white/10'}`}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label htmlFor="br-email" className="block text-sm font-bold text-white/80 mb-2">Email {isEnglish ? '(your report goes here)' : '(laporan dikirim ke sini)'}</label>
+                      <input
+                        id="br-email"
+                        type="email"
+                        required
+                        value={formEmail}
+                        onChange={(e) => setFormEmail(e.target.value)}
+                        placeholder="nama@email.com"
+                        className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-cyan-400"
+                      />
+                    </div>
+                    {(formTier === 'pro' || formTier === 'extra') && (
+                      <div>
+                        <label htmlFor="br-order" className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Order ref (optional)' : 'Kode order (opsional)'}</label>
+                        <input
+                          id="br-order"
+                          type="text"
+                          value={formOrderRef}
+                          onChange={(e) => setFormOrderRef(e.target.value)}
+                          placeholder={isEnglish ? 'Midtrans order ID or checkout email' : 'Kode order Midtrans atau email saat checkout'}
+                          className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                    )}
+                    <div>
+                      <label htmlFor="br-rules" className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Strategy rules' : 'Rules strategi'}</label>
+                      <textarea
+                        id="br-rules"
+                        required
+                        rows={9}
+                        value={formRules}
+                        onChange={(e) => setFormRules(e.target.value)}
+                        placeholder={rulesTemplate}
+                        className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 font-mono text-sm leading-relaxed focus:outline-none focus:border-cyan-400"
+                      />
+                    </div>
+                    {formStatus === 'error' && (
+                      <p className="text-sm text-red-400 font-medium flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 shrink-0" /> {formMsg}
+                      </p>
+                    )}
+                    <Button
+                      type="submit"
+                      disabled={formStatus === 'sending'}
+                      className="h-12 px-8 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-extrabold shadow-lg shadow-blue-500/30 transition-all duration-300 disabled:opacity-50"
+                    >
+                      <Brain className="w-4 h-4 mr-2" />
+                      {formStatus === 'sending'
+                        ? (isEnglish ? 'Sending to AI…' : 'Mengirim ke AI…')
+                        : (isEnglish ? 'Send my rules to the AI' : 'Kirim rules ke AI')}
+                    </Button>
+                  </form>
+                )}
+              </Card>
+            </motion.div>
+          </motion.div>
+        </div>
+      </section>
+
       {/* Hero */}
-      <section className="pt-32 pb-16 px-4 sm:px-6 lg:px-8">
+      <section className="pt-16 pb-16 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto text-center">
           <motion.div initial="hidden" animate="visible" variants={staggerContainer}>
             <motion.div variants={fadeInUp}>
@@ -669,121 +824,6 @@ export default function UjiStrategiPage() {
       </section>
 
       {/* Kirim rules ke AI — ganti WA pribadi Bos (29 Nov 2026) */}
-      <section id="kirim-rules" ref={formRef} className="py-16 px-4 sm:px-6 lg:px-8 scroll-mt-24">
-        <div className="max-w-4xl mx-auto">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer}>
-            <motion.div variants={fadeInUp}>
-              <Card className="backdrop-blur-xl bg-white/[0.03] border border-white/[0.08] p-8 sm:p-10">
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-2 flex items-center gap-3">
-                  <Brain className="w-7 h-7 text-cyan-400" />
-                  {isEnglish ? 'Send your rules to the AI' : 'Kirim rules ke AI'}
-                </h2>
-                <p className="text-white/60 leading-relaxed mb-8">
-                  {isEnglish
-                    ? 'The AI reads your rules first — if anything is unclear, it tells you right away. Then the test runs manually and your full report arrives by email in 3–5 working days.'
-                    : 'AI membaca rules kamu dulu — kalau ada yang kurang jelas, langsung dikasih tahu. Lalu tes dijalankan manual dan laporan lengkap dikirim via email dalam 3–5 hari kerja.'}
-                </p>
-                {formStatus === 'done' ? (
-                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-6 text-center">
-                    <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
-                    <p className="text-white font-bold mb-2">{formMsg}</p>
-                    {aiCheck && (
-                      <p className={`text-sm leading-relaxed ${aiCheck.lengkap ? 'text-emerald-300' : 'text-amber-300'}`}>
-                        {aiCheck.lengkap
-                          ? (isEnglish ? 'AI check: your rules are complete.' : 'Cek AI: rules kamu sudah lengkap.')
-                          : (isEnglish
-                            ? `AI check: unclear in: ${aiCheck.kurang.join(', ') || '—'}. Still submitted — we will confirm by email before the test runs.`
-                            : `Cek AI: kurang jelas di: ${aiCheck.kurang.join(', ') || '—'}. Tetap terkirim — kami konfirmasi via email sebelum tes jalan.`)}
-                        {aiCheck.catatan ? ` ${aiCheck.catatan}` : ''}
-                      </p>
-                    )}
-                    <Button
-                      onClick={() => { setFormStatus('idle'); setFormRules(''); setFormOrderRef(''); setAiCheck(null); setFormMsg('') }}
-                      className="mt-5 h-11 px-6 bg-white/10 hover:bg-white/15 text-white font-bold"
-                    >
-                      {isEnglish ? 'Send another ruleset' : 'Kirim rules lain'}
-                    </Button>
-                  </div>
-                ) : (
-                  <form onSubmit={submitRules} className="space-y-5">
-                    <div>
-                      <label className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Test type' : 'Jenis tes'}</label>
-                      <div className="flex flex-wrap gap-2">
-                        {([
-                          { id: 'lite', label: isEnglish ? 'Lite — Free 1×' : 'Lite — Gratis 1×' },
-                          { id: 'pro', label: isEnglish ? 'PRO — monthly quota' : 'PRO — jatah bulanan' },
-                          { id: 'extra', label: isEnglish ? 'Extra Test — Rp75,000' : 'Tes Tambahan — Rp75.000' },
-                        ] as const).map((t) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => setFormTier(t.id)}
-                            className={`px-4 py-2 rounded-full text-sm font-bold transition-colors ${formTier === t.id ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'bg-white/5 text-white/60 hover:bg-white/10 border border-white/10'}`}
-                          >
-                            {t.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <label htmlFor="br-email" className="block text-sm font-bold text-white/80 mb-2">Email {isEnglish ? '(your report goes here)' : '(laporan dikirim ke sini)'}</label>
-                      <input
-                        id="br-email"
-                        type="email"
-                        required
-                        value={formEmail}
-                        onChange={(e) => setFormEmail(e.target.value)}
-                        placeholder="nama@email.com"
-                        className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-cyan-400"
-                      />
-                    </div>
-                    {(formTier === 'pro' || formTier === 'extra') && (
-                      <div>
-                        <label htmlFor="br-order" className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Order ref (optional)' : 'Kode order (opsional)'}</label>
-                        <input
-                          id="br-order"
-                          type="text"
-                          value={formOrderRef}
-                          onChange={(e) => setFormOrderRef(e.target.value)}
-                          placeholder={isEnglish ? 'Midtrans order ID or checkout email' : 'Kode order Midtrans atau email saat checkout'}
-                          className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-cyan-400"
-                        />
-                      </div>
-                    )}
-                    <div>
-                      <label htmlFor="br-rules" className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Strategy rules' : 'Rules strategi'}</label>
-                      <textarea
-                        id="br-rules"
-                        required
-                        rows={9}
-                        value={formRules}
-                        onChange={(e) => setFormRules(e.target.value)}
-                        placeholder={rulesTemplate}
-                        className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 font-mono text-sm leading-relaxed focus:outline-none focus:border-cyan-400"
-                      />
-                    </div>
-                    {formStatus === 'error' && (
-                      <p className="text-sm text-red-400 font-medium flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 shrink-0" /> {formMsg}
-                      </p>
-                    )}
-                    <Button
-                      type="submit"
-                      disabled={formStatus === 'sending'}
-                      className="h-12 px-8 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-extrabold shadow-lg shadow-blue-500/30 transition-all duration-300 disabled:opacity-50"
-                    >
-                      <Brain className="w-4 h-4 mr-2" />
-                      {formStatus === 'sending'
-                        ? (isEnglish ? 'Sending to AI…' : 'Mengirim ke AI…')
-                        : (isEnglish ? 'Send my rules to the AI' : 'Kirim rules ke AI')}
-                    </Button>
-                  </form>
-                )}
-              </Card>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
 
       {/* FAQ */}
       <section className="py-16 px-4 sm:px-6 lg:px-8">
