@@ -4,8 +4,15 @@
  * ============================================================
  * Spek item 6 (scheduler):
  *   - Candle H1 ditarik SEKALI per simbol per siklus (dedupe simbol),
- *     siklus penuh hanya jalan sekali per jam (dipanggil cron 5-menit,
- *     rute menjaga cadensanya sendiri via minute % 60).
+ *     siklus penuh jalan TIAP tick cron 5-menit (bukan sekali per jam)
+ *     — supaya entry yang baru terlihat (cache candle 5 menit) langsung
+ *     dipush tanpa nunggu jam berikutnya dan tanpa bergantung ke
+ *     watcher VPS. Bar yang masih terbentuk dibuang dulu (closedBars)
+ *     supaya sinyal tidak repaint; dedupe DB membuat tiap event
+ *     dipush maksimal sekali walau siklus jalan 12x/jam.
+ *   - Ringkasan Discord admin TIDAK dikirim tiap siklus (biar tidak
+ *     spam 12x/jam): hanya saat ada sinyal baru / masalah, plus
+ *     1 heartbeat per jam (menit 0-4).
  *   - Jalankan SEMUA script aktif dari SEMUA user ber-flag.
  *   - Tiap script dieksekusi dalam sandbox Lux Engine (deadline 2 dtk,
  *     cap bar/event) + try/catch per script — SATU script gagal TIDAK
@@ -35,7 +42,7 @@ import { pushToUser } from '@/lib/push-notify'
 import { sendAdminNotification } from '@/lib/admin-notify'
 import { ADMIN_EMAILS } from '@/lib/admin-auth'
 import { PINE_LAB_CONFIG, PINE_LAB_FLAG } from '@/lib/pine-lab/config'
-import { fetchCandles, makeEventId } from '@/lib/pine-lab/runner'
+import { closedBars, fetchCandles, makeEventId } from '@/lib/pine-lab/runner'
 import { runLuxScript } from '@/engine/lux'
 import type { LuxCandle } from '@/engine/lux'
 
@@ -138,12 +145,13 @@ async function runCycle(): Promise<NextResponse> {
     return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
   }
 
-  // ── 0) Cadensi: siklus penuh hanya di menit 0-4 (sekali per jam).
+  // ── 0) Cadensi: siklus penuh jalan TIAP tick cron 5-menit (30 Nov
+  // 2026 — dulu hanya menit 0-4/jam, sehingga entry bar 20:00 yang
+  // baru terlihat setelah cache candle refresh (~21:05) harus nunggu
+  // siklus 22:01, dan user tidak dapat notif. Menit dipakai untuk
+  // heartbeat ringkasan admin di langkah 8 (1x/jam, menit 0-4).)
   // (Offset zona selalu bulat jam → menit-of-jam sama di WIB maupun UTC.)
   const minuteNow = Math.floor(Date.now() / 60_000) % 60
-  if (minuteNow >= 5) {
-    return NextResponse.json({ skipped: 'bukan jendela jam-an (hanya menit 0-4)' })
-  }
 
   const t0 = Date.now()
   const summary: Record<string, unknown> = { scripts: 0, ok: 0, failed: 0, eventsNew: 0, pushed: 0 }
@@ -190,6 +198,14 @@ async function runCycle(): Promise<NextResponse> {
         if (rows.length) candlesBySymbol.set(sym, rows)
       })
     )
+    // Buang bar yang masih terbentuk (forming bar) — hanya bar TERTUTUP
+    // yang boleh menghasilkan event push (anti-repaint; sama dengan
+    // watcher VPS). Tanpa ini, siklus 5-menit bisa mempush sinyal dari
+    // bar jam 55-59 yang masih bisa hilang sebelum close.
+    const nowSec = Math.floor(Date.now() / 1000)
+    for (const [sym, rows] of candlesBySymbol) {
+      candlesBySymbol.set(sym, closedBars(rows, nowSec))
+    }
 
     // ── 4) Jalankan tiap script — isolasi penuh per script ──
     for (const script of mine) {
@@ -294,9 +310,12 @@ async function runCycle(): Promise<NextResponse> {
         let pushNoSubs = 0
         let pushFailed = 0
         for (const ev of freshNewestFirst.slice(0, 3)) {
-          // maks 3 push per script per jam (anti-spam) — TERBARU diprioritaskan;
-          // sisanya TIDAK ditandai hilang diam-diam: dihitung & dilaporkan
-          // ke ringkasan admin di langkah 8.
+          // maks 3 push per script per siklus (anti-spam) — TERBARU
+          // diprioritaskan; tiap event tetap dipush maksimal sekali
+          // seumur hidup (dedupe pine_events_sent), jadi siklus 5-menit
+          // tidak menambah volume push, hanya mempercepat deteksi.
+          // Sisanya TIDAK ditandai hilang diam-diam: dihitung &
+          // dilaporkan ke ringkasan admin di langkah 8.
           const res = await pushToUser(
             admin,
             String(script.user_id),
@@ -333,10 +352,19 @@ async function runCycle(): Promise<NextResponse> {
 
     summary.durationMs = Date.now() - t0
 
-    // ── 8) NOTIF ADMIN — bukti hidup per siklus (compact, 1 pesan) ──
-    // Hanya bila ADA script yang dijalankan (skipped "tidak ada script"
-    // tidak diberitahu — bukan kegagalan, cuma kosong).
-    if ((summary.scripts as number) > 0) {
+    // ── 8) NOTIF ADMIN — bukti hidup (compact, 1 pesan) ──
+    // Siklus jalan tiap 5 menit, jadi ringkasan TIDAK dikirim tiap
+    // siklus (spam Discord 12x/jam). Kirim hanya bila: ada sinyal
+    // baru / push / masalah, ATAU heartbeat 1x/jam (menit 0-4).
+    // Skipped "tidak ada script" tidak diberitahu — bukan kegagalan.
+    const hasSignal = ((summary.eventsNew as number) ?? 0) > 0 || ((summary.pushed as number) ?? 0) > 0
+    const hasProblem =
+      ((summary.failed as number) ?? 0) > 0 ||
+      ((summary.pushDropped as number) ?? 0) > 0 ||
+      ((summary.pushNoSubs as number) ?? 0) > 0 ||
+      ((summary.pushFailed as number) ?? 0) > 0
+    const isHourlyHeartbeat = minuteNow < 5
+    if ((summary.scripts as number) > 0 && (hasSignal || hasProblem || isHourlyHeartbeat)) {
       const lines: string[] = [
         `⚙️ Pine Lab · ${wibStamp()} WIB`,
         `Script jalan: ${summary.scripts} → ✅ ${summary.ok} · ❌ ${summary.failed}`,
@@ -346,7 +374,7 @@ async function runCycle(): Promise<NextResponse> {
         // Transparansi penuh — dulu sinyal yang tidak kebagian push hilang
         // SENYAP (Bos 26-11: "sinyal BUY @ 3656 kok ga ada notif?").
         if ((summary.pushDropped as number) > 0) {
-          line += ` · ⏭️ ${summary.pushDropped} sinyal lama tidak di-push (kap 3/script/jam — terbaru diprioritaskan)`
+          line += ` · ⏭️ ${summary.pushDropped} sinyal lama tidak di-push (kap 3/script/siklus — terbaru diprioritaskan)`
         }
         if ((summary.pushNoSubs as number) > 0) {
           line += ` · ⚠️ ${summary.pushNoSubs} push GAGAL: tidak ada device push terdaftar (aktifkan notifikasi di /pine-lab)`

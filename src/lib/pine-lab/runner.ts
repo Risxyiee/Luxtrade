@@ -107,6 +107,22 @@ export async function runOneScript(
   }
 }
 
+/**
+ * Buang bar yang masih terbentuk (forming bar). Sebuah bar H1 dengan
+ * waktu `time` baru dianggap tertutup bila jam berikutnya sudah mulai:
+ *   time + 3600 <= nowSec
+ * Mencegah sinyal "repaint" — sinyal yang muncul di tengah jam lalu
+ * hilang sebelum close (tapi push-nya sudah terlanjur terkirim).
+ * Dipakai cron (jalur push); run manual TIDAK memakainya (UI
+ * Strategy Tester memang menampilkan bar berjalan).
+ * Sama dengan helpers.ts di pine-watcher (VPS) — kedua jalur harus
+ * menghasilkan event yang sama, supaya dedupe pine_events_sent
+ * (webhook vs cron) tetap konsisten.
+ */
+export function closedBars(candles: LuxCandle[], nowSec: number): LuxCandle[] {
+  return candles.filter((c) => c.time + 3600 <= nowSec)
+}
+
 /** event_id stabil untuk dedupe lintas-cron (user + script + bar + title). */
 export function makeEventId(scriptId: string, ev: { time: number; title: string }): string {
   return `${scriptId}:${ev.time}:${ev.title.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 60)}`
