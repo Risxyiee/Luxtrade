@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import {
   ArrowLeft, ArrowRight, Calendar, Clock, BookOpen, Eye,
-  Bot, TrendingUp
+  Bot, TrendingUp, Download
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -420,6 +420,30 @@ export default function BlogPostPage({ params }: { params: Promise<{ slug: strin
                 {staticConclusion}
               </p>
             </Card>
+
+            {/* Download panduan gratis — HANYA artikel "membangun strategi"
+                (30 Nov 2026). CTA reel TikTok janjiin PDF gratis; artikel ini
+                tampil sebagai fallback statis karena post-nya belum ada di
+                Supabase (API /api/blog/posts/<slug> 404). Jadi tombolnya
+                kondisional per slug di sini, BUKAN via SQL. Jangan hapus. */}
+            {slug === 'membangun-strategi-trading-yang-teruji' && (
+              <Card className="backdrop-blur-xl bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/30 p-8 mb-12 text-center">
+                <h2 className="text-2xl font-extrabold text-white mb-3">
+                  {isEnglish ? 'Free Guide: Test Your Trading Rules' : 'Panduan Gratis: Cara Uji Aturan Tradingmu'}
+                </h2>
+                <p className="text-white/70 mb-6 max-w-2xl mx-auto">
+                  {isEnglish
+                    ? 'A 9-page PDF guide: how to test any trading rule with real data before you trust it with real money.'
+                    : 'Panduan PDF 9 halaman: cara menguji aturan trading apa pun pakai data asli, sebelum kamu percayakan ke uang beneran.'}
+                </p>
+                <a href="/panduan-uji-aturan-trading.pdf" download>
+                  <Button className="h-12 px-8 text-base bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold shadow-lg shadow-amber-500/30 transition-all duration-300">
+                    <Download className="w-5 h-5 mr-2" />
+                    {isEnglish ? 'Download Free PDF' : 'Download PDF Gratis'}
+                  </Button>
+                </a>
+              </Card>
+            )}
 
             <Card className="backdrop-blur-xl bg-gradient-to-br from-emerald-500/10 to-cyan-500/10 border border-emerald-500/30 p-8 sm:p-12 text-center">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-4">
