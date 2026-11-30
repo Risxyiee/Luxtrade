@@ -224,7 +224,7 @@ export default function CaraKerjaSection({ language = 'id' }: CaraKerjaSectionPr
                       <AlertTriangle className="w-5 h-5 text-blue-500" />
                       <div>
                         <p className="text-xs font-bold text-blue-400">Warning</p>
-                        <p className="text-xs text-gray-400 font-mono">70% losses on Friday</p>
+                        <p className="text-xs text-gray-400 font-mono">Loss 2x hari ini — istirahat dulu</p>
                       </div>
                     </div>
                   </div>
