@@ -192,6 +192,9 @@ export default function LuxChart({
       rightPriceScale: { borderColor: 'rgba(255,255,255,0.10)' },
       timeScale: { borderColor: 'rgba(255,255,255,0.10)', timeVisible: true, secondsVisible: false },
       localization: { locale: 'id-ID' },
+      /* Hilangkan logo "TV" TradingView di pojok kiri bawah (attribution
+         bawaan Lightweight Charts — library-nya buatan TradingView). */
+      attributionLogo: false,
     })
     chartRef.current = chart
 

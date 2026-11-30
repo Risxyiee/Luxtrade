@@ -364,7 +364,10 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
                   : 'h-[85vh] min-h-[560px]'
             }
           >
-            <LuxChartClient symbol={symbol} interval={tf} />
+            {/* key = simbol+TF: chart dibuat ULANG tiap ganti simbol/TF.
+                Dijamin data selalu cocok dengan chip yang dipilih (tanpa
+                ini, instance lama kadang nempel di data simbol sebelumnya). */}
+            <LuxChartClient key={`${symbol}-${tf}`} symbol={symbol} interval={tf} />
           </div>
         </div>
       </div>
