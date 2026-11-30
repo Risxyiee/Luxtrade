@@ -69,6 +69,10 @@ export default function PrivacyPolicyPage() {
                   <p className="text-white/70">Informasi trading yang Anda input seperti symbol, entry/exit price, profit/loss, dan catatan trading lainnya.</p>
                 </div>
                 <div className="bg-white/[0.02] border border-white/5 rounded-xl p-5">
+                  <h3 className="text-lg font-medium text-cyan-400 mb-2">Screenshot Trade</h3>
+                  <p className="text-white/70">Screenshot trade yang Anda upload disimpan sebagai bagian dari jurnal trade Anda sendiri — hanya Anda yang bisa melihatnya. Screenshot tidak dibagikan ke pengguna lain dan tidak dipakai untuk keperluan lain selain menampilkan jurnal Anda dan analisis AI untuk Anda sendiri. Screenshot terhapus saat trade-nya dihapus, dan semua screenshot terhapus saat akun dihapus. Screenshot yang diupload tanpa login (mode tamu) hanya diproses di memori dan tidak disimpan.</p>
+                </div>
+                <div className="bg-white/[0.02] border border-white/5 rounded-xl p-5">
                   <h3 className="text-lg font-medium text-cyan-400 mb-2">Data Penggunaan</h3>
                   <p className="text-white/70">Informasi tentang bagaimana Anda menggunakan platform, termasuk halaman yang dikunjungi dan fitur yang digunakan.</p>
                 </div>

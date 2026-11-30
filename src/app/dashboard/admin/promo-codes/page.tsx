@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   ArrowLeft, Plus, Loader2, RefreshCw, Tag, Users,
-  Copy, Check, AlertTriangle, DatabaseBackup, Clock,
+  Copy, Check, AlertTriangle, Clock,
   Crown, Zap, BarChart3, Mail, Calendar, Shield,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -297,7 +297,6 @@ export default function PromoCodesPage() {
   const [data, setData] = useState<PromoData | null>(null)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [syncing, setSyncing] = useState(false)
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
 
   // Create promo form
@@ -412,24 +411,10 @@ export default function PromoCodesPage() {
     }
   }
 
-  // DB Sync
-  const handleSync = async () => {
-    setSyncing(true)
-    try {
-      const res = await authFetch('/api/admin/db-sync', { method: 'POST' })
-      const json = await res.json()
-      if (res.ok) {
-        toast.success(`DB Sync berhasil! ${json.summary?.tablesCreated || 0} tabel dibuat.`)
-        fetchData()
-      } else {
-        toast.error(json.error || 'Gagal sync database')
-      }
-    } catch {
-      toast.error('Gagal terhubung ke server')
-    } finally {
-      setSyncing(false)
-    }
-  }
+  // DB Sync DIHAPUS (30 Nov 2026): tombol "Sync Database" selalu error
+  // "Database tidak tersedia" — Prisma di-stub di Cloudflare Workers, jadi
+  // db-sync TIDAK BISA jalan live. Perubahan skema HANYA lewat Supabase
+  // SQL Editor (user jalankan SQL-nya sendiri). Jangan kembalikan tombol ini.
 
   // Loading / Auth screen
   if (checkingAuth) {
@@ -496,37 +481,20 @@ export default function PromoCodesPage() {
                       <p className="text-red-300/70 text-xs mt-0.5">
                         Tabel yang hilang: {data.missingTables!.join(', ')}
                       </p>
+                      <p className="text-red-300/70 text-xs mt-1">
+                        Buat tabelnya lewat Supabase SQL Editor (tombol Sync Database dihapus — tidak bisa jalan di Workers).
+                      </p>
                     </div>
                   </div>
-                  <Button
-                    onClick={handleSync}
-                    disabled={syncing}
-                    className="bg-red-600 hover:bg-red-500 text-white shrink-0"
-                  >
-                    {syncing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <DatabaseBackup className="h-4 w-4 mr-2" />}
-                    Sync Database
-                  </Button>
                 </CardContent>
               </Card>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Sync Database — SELALU TAMPIL (30 Nov 2026). Dulu tombol ini cuma muncul
-            kalau ada tabel hilang; habis klik pertama tabel kebentuk, tombolnya
-            HILANG, padahal db-sync masih dibutuhkan (buat LUX20K, kolom baru).
-            db-sync itu idempotent (aman diklik berkali-kali). */}
-        <div className="flex justify-end">
-          <Button
-            onClick={handleSync}
-            disabled={syncing}
-            variant="outline"
-            className="border-white/10 text-gray-300 hover:bg-white/5"
-          >
-            {syncing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <DatabaseBackup className="h-4 w-4 mr-2" />}
-            {syncing ? 'Syncing...' : 'Sync Database'}
-          </Button>
-        </div>
+        {/* Tombol "Sync Database" DIHAPUS 30 Nov 2026 — selalu error "Database
+            tidak tersedia" (Prisma di-stub di Workers). Skema diubah lewat
+            Supabase SQL Editor. Jangan kembalikan tombol ini. */}
 
         {/* Create New Promo */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>

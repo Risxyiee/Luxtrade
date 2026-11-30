@@ -686,6 +686,12 @@ function PrivacyContent() {
         </Paragraph>
       </Section>
 
+      <Section title="8. Screenshot Trade">
+        <Paragraph>
+          Screenshot trade yang Anda upload disimpan sebagai bagian dari jurnal trade Anda sendiri — hanya Anda yang bisa melihatnya. Screenshot tidak dibagikan ke pengguna lain dan tidak dipakai untuk keperluan lain selain menampilkan jurnal Anda dan analisis AI untuk Anda sendiri. Screenshot terhapus saat trade-nya dihapus, dan semua screenshot terhapus saat akun dihapus. Screenshot yang diupload tanpa login (mode tamu) hanya diproses di memori dan tidak disimpan.
+        </Paragraph>
+      </Section>
+
       <div className="mt-8 p-4 bg-white/[0.02] border border-white/[0.06] rounded-xl">
         <h4 className="text-sm font-bold text-white mb-2">Pertanyaan tentang privasi?</h4>
         <p className="text-white/40 text-sm">
