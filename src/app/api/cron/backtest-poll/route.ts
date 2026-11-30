@@ -59,6 +59,41 @@ async function handleBacktestPoll(request: NextRequest) {
 
   const pending = await listPendingBacktestJobs()
   if (!pending.length) {
+    if (isDry) {
+      // Diagnostik Cloudflare → VPS (tanpa nilai secret): /health tanpa auth
+      // (cek URL + jaringan), lalu GET /result/__diag__ pakai key (cek auth:
+      // 404 = key diterima, 401 = key salah). Membongkar kenapa dispatch
+      // gagal walau config "ada" — poll dry biasa tidak bisa bedakan ini.
+      const cfg = getVpsConfig()
+      const diag: Record<string, unknown> = {}
+      if (cfg) {
+        try {
+          diag.urlHost = new URL(cfg.url).host
+        } catch {
+          diag.urlHost = '(url tidak valid)'
+        }
+        try {
+          const res = await fetch(`${cfg.url}/health`, { signal: AbortSignal.timeout(5_000) })
+          const body = (await res.json().catch(() => null)) as Record<string, unknown> | null
+          diag.vpsHealth = res.ok ? 'ok' : `http_${res.status}`
+          if (body?.version) diag.vpsVersion = body.version
+        } catch (e) {
+          diag.vpsHealth = 'unreachable'
+          diag.healthError = e instanceof Error ? e.message : String(e)
+        }
+        try {
+          const res = await fetch(`${cfg.url}/result/__diag__`, {
+            headers: { 'x-api-key': cfg.key },
+            signal: AbortSignal.timeout(5_000),
+          })
+          diag.vpsAuth = res.status === 401 ? 'unauthorized' : res.status === 404 ? 'ok' : `http_${res.status}`
+        } catch (e) {
+          diag.vpsAuth = 'unreachable'
+          diag.authError = e instanceof Error ? e.message : String(e)
+        }
+      }
+      return NextResponse.json({ ok: true, checked: 0, emailed: 0, stillPending: 0, ...diag })
+    }
     return NextResponse.json({ ok: true, checked: 0, emailed: 0, stillPending: 0 })
   }
 
