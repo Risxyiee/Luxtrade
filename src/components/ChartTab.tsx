@@ -2,42 +2,38 @@
 
 /**
  * ============================================================
- * ChartTab — 100% TRADINGVIEW (direktif Bos 2026-11-11)
+ * ChartTab — chart candlestick bermerek Luxtradee (LuxChart,
+ * Lightweight Charts v5 + /api/candles), ganti penuh widget
+ * TradingView (30 Nov 2026, direktif Bos: "harus bener-bener
+ * jadi biar tradingview bisa dihapus").
  * ============================================================
- * Bos: "vela lab hapus aja, ganti semuanya ke tradingview mulai
- * dari pine alert dan gedein dikit chartnya."
+ * Riwayat: dulu 100% TradingView (tv.js, direktif 11-11) — data
+ * feed ditarik langsung chart TV di browser user. Kini data dari
+ * server Luxtradee sendiri (/api/candles: TV WS → TwelveData).
  *
- * Revisi Bos (11-11, tahap kedua): "untuk marketing dan promosi
- * pine di website semuanya dihapus dulu, biarin chart di
- * websiteku kek gitu, alert pine hapus aja dulu" →
- *   - Tombol "Buat Alert" + AlertCreatorModal DIHAPUS (mesin alert
- *     ala Pine + alert indikator RSI/EMA/MACD dinonaktifkan sampai
- *     waktu yang tidak ditentukan — Bos coba Pine sendiri dulu).
- *   - Alert level harga tetap ada lewat Watchlist (target harga →
- *     cron /api/cron/price-alerts) — tidak tersentuh.
- *   - Yang tersisa: chart TradingView murni (tv.js, daftar
- *     awesome-tradingview). Data feed ditarik LANGSUNG oleh chart
- *     TradingView (OANDA / FX / NASDAQ / BINANCE) di browser user —
- *     bukan lewat /api/candles milik server Luxtradee — sehingga
- *     masalah 503/422 upstream tidak menyentuh chart lagi.
- *   - Chart DIGEDEIN: 85vh (sebelumnya 70vh).
+ * v1 LuxChart: candlestick + volume + SMA 20 + EMA 50 (toggle),
+ * crosshair + legenda OHLC, zoom/pan, watermark "Luxtradee",
+ * live update 10 dtk. TIDAK ada drawing tools & kotak cari
+ * simbol di v1 (11 chip simbol sudah mencakup yang utama).
  *
- * Pemilihan simbol & timeframe disimpan di localStorage.
+ * Mode fokus & kunci geser dipertahankan: di HP, drag/zoom di
+ * chart tidak boleh menyeret halaman (laporan Bos 13-11/14-11).
+ * Chart DIGEDEIN: 85vh. Pilihan simbol & timeframe disimpan
+ * di localStorage.
  * ============================================================
  */
 
 import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TrendingUp, Maximize2, Minimize2, Lock, Unlock } from 'lucide-react'
-import { TV_WIDGET_SYMBOLS } from '@/components/tradingview/TradingViewChart'
 
-const TradingViewChartClient = dynamic(() => import('@/components/tradingview/TradingViewChart'), {
-  ssr: false, // tv.js menyentuh window/document — wajib client-only
+const LuxChartClient = dynamic(() => import('@/components/chart/LuxChart'), {
+  ssr: false, // canvas + ResizeObserver — wajib client-only
   loading: () => (
     <div className="flex items-center justify-center h-full rounded-2xl border border-white/5 bg-white/[0.02]">
       <div className="flex flex-col items-center gap-2">
         <div className="w-6 h-6 border-2 border-purple-400 border-t-transparent rounded-full animate-spin" />
-        <span className="text-white/40 text-xs">Memuat chart TradingView…</span>
+        <span className="text-white/40 text-xs">Memuat chart Luxtradee…</span>
       </div>
     </div>
   ),
@@ -111,8 +107,10 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
   }, [])
 
   /* overscroll-behavior: contain permanen di scroller dashboard selama tab
-     chart terpasang — memutus scroll-chaining dari iframe TradingView ke
-     halaman induk (sumber "website gerak sendiri" di iOS). */
+     chart terpasang — memutus scroll-chaining dari gesture di chart ke
+     halaman induk (dulu sumber "website gerak sendiri" di iOS saat chart
+     masih iframe TradingView; kini chart native canvas, contain dipertahankan
+     sebagai pengaman). */
   useEffect(() => {
     const main = document.getElementById('main-content')
     if (!main) return
@@ -145,7 +143,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
      FIX (laporan Bos 14-11: masih gabisa narik garis): dulu cuma html/body
      yang dibekukan — padahal scroller yang sesungguhnya di dashboard ini
      adalah <main id="main-content" class="overflow-auto">. Sentuhan yang
-     tidak dikonsumsi iframe TradingView di-chain jadi scroll ke elemen ini
+     tidak dikonsumsi chart di-chain jadi scroll ke elemen ini
      → halaman tetap ikut bergeser. Kini main juga diberi overflow:hidden
      + overscroll-behavior:none selama kunci aktif. */
   useEffect(() => {
@@ -213,7 +211,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
   useEffect(() => {
     try {
       const s = localStorage.getItem(LS_SYM)
-      if (s && TV_WIDGET_SYMBOLS[s]) setSymbol(s)
+      if (s && SYMBOL_CHIPS.some((c) => c.id === s)) setSymbol(s)
       const t = localStorage.getItem(LS_TF)
       if (t && TF_CHIPS.some((c) => c.id === t)) setTf(t)
       /* Bersihkan key mode lama (Vela Lab sudah dihapus) */
@@ -232,7 +230,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
     try { localStorage.setItem(LS_TF, tf) } catch { /* diam */ }
   }, [tf, hydrated])
 
-  const activeTvSymbol = TV_WIDGET_SYMBOLS[symbol] || `OANDA:${symbol}`
+  const activeSymbol = symbol
 
   return (
     <div className="space-y-4">
@@ -244,7 +242,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
             Luxtradee Trading Terminal
           </h2>
           <p className="text-white/60 text-sm">
-            Chart &amp; data feed resmi <span className="text-white/80 font-medium">TradingView</span> — indikator, drawing tools &amp; alert lengkap di dalam chart
+            Chart candlestick <span className="text-white/80 font-medium">Luxtradee</span> — SMA 20, EMA 50 &amp; live update, data feed /api/candles
           </p>
         </div>
 
@@ -260,7 +258,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
             }`}
             title={gestureLock
               ? 'Halaman terkunci — matikan ini kalau mau scroll halaman lagi'
-              : 'Kunci halaman supaya tidak ikut bergeser saat menggambar garis di chart (penting di iPhone/Android)'}
+              : 'Kunci halaman supaya tidak ikut bergeser saat menggeser/zoom chart (penting di iPhone/Android)'}
           >
             {gestureLock ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
             {gestureLock ? 'Halaman Terkunci' : 'Kunci Geser'}
@@ -269,7 +267,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
             type="button"
             onClick={toggleFullscreen}
             className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-purple-500/20 border border-purple-400/30 px-4 py-2.5 text-xs font-semibold text-purple-200 hover:bg-purple-500/30 hover:text-purple-100 transition-colors min-h-[44px]"
-            title={isFullscreen || cssFullscreen ? 'Keluar dari mode fokus (ESC)' : 'Mode fokus — chart penuh 1 layar, bebas gangguan untuk menggambar'}
+            title={isFullscreen || cssFullscreen ? 'Keluar dari mode fokus (ESC)' : 'Mode fokus — chart penuh 1 layar, bebas gangguan'}
           >
             {isFullscreen || cssFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             {isFullscreen || cssFullscreen ? 'Keluar Fokus' : 'Mode Fokus'}
@@ -345,9 +343,9 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
           </div>
         </div>
 
-        {/* ---------- Widget chart resmi TradingView (DIGEDEIN: 85vh) ----------
+        {/* ---------- Chart candlestick Luxtradee (DIGEDEIN: 85vh) ----------
             isolate + z-0: stacking context sendiri — tidak ada elemen halaman
-            (banner/overlay) yang bisa menyela di atas iframe chart.
+            (banner/overlay) yang bisa menyela di atas chart.
             select-none: drag di sekitar chart tidak ikut menyeleksi teks.
             touch-action none saat halaman terkunci → gesture sentuh di chart
             tidak menyeret halaman (laporan Bos 13-11).
@@ -366,7 +364,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
                   : 'h-[85vh] min-h-[560px]'
             }
           >
-            <TradingViewChartClient symbol={symbol} interval={tf} />
+            <LuxChartClient symbol={symbol} interval={tf} />
           </div>
         </div>
       </div>
@@ -374,12 +372,12 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
       {/* ---------- Info mode ---------- */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:justify-between text-[11px] text-white/40">
         <p>
-          Data feed: <span className="text-white/70 font-medium">TradingView</span> · {activeTvSymbol} · zona waktu Asia/Jakarta.
-          Simbol lain bisa diketik langsung di kotak simbol chart.
+          Data feed: <span className="text-white/70 font-medium">Luxtradee</span> · {activeSymbol} · zona waktu Asia/Jakarta.
+          Candle live diperbarui tiap 10 detik.
         </p>
         <p>
           Di HP halaman otomatis <span className="text-emerald-300 font-semibold">terkunci</span> saat tab chart aktif —
-          narik garis aman, halaman tidak ikut bergeser. Matikan lewat tombol <span className="text-emerald-300 font-semibold">Kunci Geser</span> kalau mau scroll,
+          geser/zoom chart aman, halaman tidak ikut bergeser. Matikan lewat tombol <span className="text-emerald-300 font-semibold">Kunci Geser</span> kalau mau scroll,
           atau pakai <span className="text-purple-300 font-semibold">Mode Fokus</span> untuk chart penuh satu layar. Berfungsi juga di iPhone.
         </p>
       </div>
