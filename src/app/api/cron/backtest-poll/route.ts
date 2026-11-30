@@ -74,9 +74,19 @@ async function handleBacktestPoll(request: NextRequest) {
         }
         try {
           const res = await fetch(`${cfg.url}/health`, { signal: AbortSignal.timeout(5_000) })
-          const body = (await res.json().catch(() => null)) as Record<string, unknown> | null
+          const raw = await res.text().catch(() => '')
+          let body: Record<string, unknown> | null = null
+          try {
+            body = JSON.parse(raw) as Record<string, unknown>
+          } catch {
+            /* bukan JSON — body mentah di bawah yang bicara */
+          }
           diag.vpsHealth = res.ok ? 'ok' : `http_${res.status}`
           if (body?.version) diag.vpsVersion = body.version
+          // Kalau bukan ok, simpan potongan body mentah (maks 300 char) —
+          // ini yang menunjukkan SIAPA yang menolak (gateway Awan /
+          // firewall VPS / Cloudflare sendiri), bukan cuma kodenya.
+          if (!res.ok) diag.healthBody = raw.slice(0, 300)
         } catch (e) {
           diag.vpsHealth = 'unreachable'
           diag.healthError = e instanceof Error ? e.message : String(e)
@@ -87,6 +97,10 @@ async function handleBacktestPoll(request: NextRequest) {
             signal: AbortSignal.timeout(5_000),
           })
           diag.vpsAuth = res.status === 401 ? 'unauthorized' : res.status === 404 ? 'ok' : `http_${res.status}`
+          if (res.status !== 404 && res.status !== 401) {
+            const raw = await res.text().catch(() => '')
+            diag.authBody = raw.slice(0, 300)
+          }
         } catch (e) {
           diag.vpsAuth = 'unreachable'
           diag.authError = e instanceof Error ? e.message : String(e)
