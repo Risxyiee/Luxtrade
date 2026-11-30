@@ -388,15 +388,12 @@ export default function TradeWizardForm({
     })
   }
 
-  // Handle auto-journal creation with AI analysis
-  const handleAutoJournal = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawFile = e.target.files?.[0]
-    if (!rawFile) return
-
+  // Handle auto-journal creation with AI analysis — inti: terima File
+  // langsung (dipakai input file & tombol "Coba contoh" sample).
+  const runAutoJournalFile = async (rawFile: File) => {
     // Validate account selection before proceeding
     if (!formData.account_id) {
       toast.error(L ? 'Pilih akun trading terlebih dahulu!' : 'Please select a trading account first!', { id: 'auto-journal', duration: 3000 })
-      e.target.value = ''
       return
     }
 
@@ -543,9 +540,32 @@ export default function TradeWizardForm({
       setTimeout(() => setGuideOpen(true), 1500)
     }).finally(() => {
       setAnalyzingScreenshot(false)
-      e.target.value = ''
     })
   }
+
+  // Input file "Auto-Journal (AI Lengkap)" → delegasi ke inti.
+  const handleAutoJournal = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0]
+    if (!rawFile) return
+    try {
+      await runAutoJournalFile(rawFile)
+    } finally {
+      e.target.value = ''
+    }
+  }
+
+  // "Coba contoh" (empty state dashboard): file sample ditaruh di
+  // window.__luxtradeeSampleFile sebelum form dibuka — jalankan begitu
+  // form mount. Sekali pakai (langsung dihapus).
+  useEffect(() => {
+    const w = window as unknown as { __luxtradeeSampleFile?: File }
+    const sample = w.__luxtradeeSampleFile
+    if (sample) {
+      w.__luxtradeeSampleFile = undefined
+      runAutoJournalFile(sample)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Handle MT5 file upload
   const handleMT5Upload = async (e: React.ChangeEvent<HTMLInputElement>) => {

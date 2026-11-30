@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Activity, Search, Download, View as ViewIcon, Edit, Trash2, RefreshCw, Clock, Target, Tag, Link2, Image as ImageIcon, Copy, FileDown, ChevronDown, Plus, Upload, CandlestickChart } from 'lucide-react'
+import { Activity, Search, Download, View as ViewIcon, Edit, Trash2, RefreshCw, Clock, Target, Tag, Link2, Image as ImageIcon, Copy, FileDown, ChevronDown, Plus, Upload, CandlestickChart, Sparkles } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { motion } from 'framer-motion'
 import { useMotionSafe } from '@/hooks/use-motion-safe'
@@ -390,13 +390,16 @@ function TradesTab({
               transition={{ duration: 0.5, delay: 0.3 }}
             >
               {language === 'id'
-                ? 'Tambahkan trade pertamamu atau import dari MetaTrader!'
-                : 'Add your first trade or import from MetaTrader!'}
+                ? 'Upload screenshot trade — AI baca & isi semua data + buat jurnal otomatis. Gratis 10x/bulan, tanpa kartu.'
+                : 'Upload a trade screenshot — AI reads it and fills all data + creates the journal automatically. Free 10x/month, no card.'}
             </motion.p>
 
-            {/* CTA Buttons */}
+            {/* CTA Buttons — ONBOARDING 30 Nov 2026 (fokus retensi): yang
+                UTAMA adalah upload screenshot → AI isi otomatis (bukan isi
+                manual). "Coba contoh" = 1 tap: jalankan auto-journal di
+                sample screenshot XAUUSD, biar user langsung lihat hasilnya. */}
             <motion.div
-              className="flex flex-col sm:flex-row items-center gap-4"
+              className="flex flex-col items-center gap-3"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.4 }}
@@ -406,34 +409,68 @@ function TradesTab({
                 size="lg"
                 className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-semibold shadow-lg shadow-amber-500/25 hover:shadow-amber-500/40 transition-all duration-300 px-8 py-6 text-base"
               >
-                <Plus className="w-5 h-5 mr-2" />
-                {language === 'id' ? 'Tambah Trade' : 'Add Trade'}
+                <Sparkles className="w-5 h-5 mr-2" />
+                {language === 'id' ? 'Upload Screenshot — AI Isi Otomatis' : 'Upload Screenshot — AI Auto-Fills It'}
               </Button>
-
-              <button
-                onClick={() => setAddTradeOpen?.(true)}
-                className="text-sm text-blue-400 hover:text-blue-300 transition-colors duration-200 cursor-pointer group"
-              >
+              <p className="text-xs text-white/40 max-w-md">
                 {language === 'id'
-                  ? 'atau import dari CSV/MT5'
-                  : 'or import from CSV/MT5'}
-              </button>
+                  ? 'Screenshot MT4 / MT5 / TradingView → AI baca angka & buat jurnalnya. Form-nya kebuka, tinggal pilih file.'
+                  : 'MT4 / MT5 / TradingView screenshot → AI reads the numbers & writes the journal. The form opens — just pick a file.'}
+              </p>
 
-              <div className="w-px h-6 bg-white/10 hidden sm:block" />
+              <div className="flex flex-col sm:flex-row items-center gap-4 mt-1">
+                <button
+                  onClick={async () => {
+                    // "Coba contoh": ambil sample screenshot, taruh di
+                    // window.__luxtradeeSampleFile, buka form — form langsung
+                    // jalankan auto-journal pakai file itu (1 tap).
+                    try {
+                      const res = await fetch('/sample-trade-xauusd.png')
+                      if (!res.ok) throw new Error('sample gagal dimuat')
+                      const blob = await res.blob()
+                      const file = new File([blob], 'sample-trade-xauusd.png', { type: 'image/png' })
+                      ;(window as unknown as { __luxtradeeSampleFile?: File }).__luxtradeeSampleFile = file
+                      setAddTradeOpen?.(true)
+                    } catch {
+                      toast.error(language === 'id' ? 'Gagal memuat contoh — coba upload screenshot sendiri.' : 'Failed to load the sample — try uploading your own screenshot.')
+                    }
+                  }}
+                  className="text-sm text-blue-400 hover:text-blue-300 transition-colors duration-200 cursor-pointer flex items-center gap-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {language === 'id'
+                    ? 'Coba contoh (screenshot XAUUSD)'
+                    : 'Try a sample (XAUUSD screenshot)'}
+                </button>
 
-              <button
-                onClick={() => {
-                  // Trigger demo data modal - this needs to be passed as prop
-                  const event = new CustomEvent('open-demo-modal')
-                  window.dispatchEvent(event)
-                }}
-                className="text-sm text-cyan-400 hover:text-cyan-300 transition-colors duration-200 cursor-pointer flex items-center gap-2"
-              >
-                <Activity className="w-4 h-4" />
-                {language === 'id'
-                  ? 'Coba Demo (10 trades)'
-                  : 'Try Demo (10 trades)'}
-              </button>
+                <div className="w-px h-6 bg-white/10 hidden sm:block" />
+
+                <button
+                  onClick={() => setAddTradeOpen?.(true)}
+                  className="text-sm text-blue-400 hover:text-blue-300 transition-colors duration-200 cursor-pointer group flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  {language === 'id'
+                    ? 'Isi manual / import CSV/MT5'
+                    : 'Fill manually / import CSV/MT5'}
+                </button>
+
+                <div className="w-px h-6 bg-white/10 hidden sm:block" />
+
+                <button
+                  onClick={() => {
+                    // Trigger demo data modal - this needs to be passed as prop
+                    const event = new CustomEvent('open-demo-modal')
+                    window.dispatchEvent(event)
+                  }}
+                  className="text-sm text-cyan-400 hover:text-cyan-300 transition-colors duration-200 cursor-pointer flex items-center gap-2"
+                >
+                  <Activity className="w-4 h-4" />
+                  {language === 'id'
+                    ? 'Coba Demo (10 trades)'
+                    : 'Try Demo (10 trades)'}
+                </button>
+              </div>
             </motion.div>
           </CardContent>
         </Card>

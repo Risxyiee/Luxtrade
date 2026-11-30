@@ -10,12 +10,12 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Upgrade Pro — Buka Semua Fitur AI',
   description:
-    'Buka semua fitur LuxTradee Pro: analisis AI unlimited, laporan mingguan, prop firm guard. Mulai Rp49.000/bulan atau Lifetime Rp299.000 sekali bayar.',
+    'Buka semua fitur LuxTradee Pro: analisis AI unlimited, laporan mingguan, prop firm guard. Mulai Rp20.000/bulan atau Lifetime Rp299.000 sekali bayar.',
   alternates: { canonical: '/upgrade' },
   openGraph: {
     title: 'Upgrade Pro LuxTradee — Buka Semua Fitur AI',
     description:
-      'Analisis AI unlimited, laporan mingguan, prop firm guard. Mulai Rp49.000/bulan atau Lifetime Rp299.000 sekali bayar.',
+      'Analisis AI unlimited, laporan mingguan, prop firm guard. Mulai Rp20.000/bulan atau Lifetime Rp299.000 sekali bayar.',
     type: 'website',
     siteName: 'LuxTradee',
     locale: 'id_ID',

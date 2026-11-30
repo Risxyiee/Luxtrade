@@ -100,7 +100,10 @@ export default function GuestJournalCTA({ language = 'id' }: GuestJournalCTAProp
      AI membaca → KARTU HASIL gaya dashboard muncul langsung di landing.
      Tamu tetap yang memutuskan: simpan sekali klik, atau isi form manual
      untuk review kolom per kolom (angka tidak pernah diam-diam disimpan). */
-  const [mode, setMode] = useState<'manual' | 'auto'>('manual')
+  /* Default AUTO (30 Nov 2026, fokus retensi): yang pertama dilihat visitor
+     adalah upload screenshot → AI baca — bukan form manual. Form manual
+     tetap ada lewat toggle. */
+  const [mode, setMode] = useState<'manual' | 'auto'>('auto')
   const [autoInput, setAutoInput] = useState<'foto' | 'teks'>('foto')
   const [rawText, setRawText] = useState('')
   const [photo, setPhoto] = useState<File | null>(null)

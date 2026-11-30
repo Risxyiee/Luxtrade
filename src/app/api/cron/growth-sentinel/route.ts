@@ -192,7 +192,7 @@ async function runSocialProof(admin: SupabaseClient, m: GrowthMetrics, dry: bool
 }
 
 /* ── AKSI: CS HOOK (1 panggilan LLM) ─────────────────────────────────── */
-const HOOK_SYSTEM = `Kamu KEVIN, Growth Hunter Luxtradee (jurnal trading XAUUSD untuk trader Indonesia, PRO Rp49.000/bulan).
+const HOOK_SYSTEM = `Kamu KEVIN, Growth Hunter Luxtradee (jurnal trading XAUUSD untuk trader Indonesia, PRO Rp20.000/bulan).
 Tugasmu menulis HOOK SAPAAN PROAKTIF untuk CS bot di landing page — untuk pengunjung yang BARU tahu Luxtradee (bukan user lama).
 Sapaan harus bikin penasaran & relevan HARI INI berdasarkan DATA RIIL yang diberikan. Gaya: santai khas trader Indonesia, max 1 emoji, TANPA klaim profit, TANPA angka karangan (angka hanya boleh dari DATA RIIL).
 

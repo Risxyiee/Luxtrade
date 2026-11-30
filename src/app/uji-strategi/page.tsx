@@ -26,7 +26,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher'
  * simpan ke contact_messages, notif Discord ke lux-agent).
  * Fulfillment MANUAL oleh lux-agent: engine Python + data Dukascopy.)
  * ── KOREKSI HARGA 29 Nov 13:27 WIB (main chat): harga per-test BATAL.
- * Model yang dipakai = LANGGANAN: backtest jadi benefit PRO (Rp49K/bln,
+ * Model yang dipakai = LANGGANAN: backtest jadi benefit PRO (Rp20K/bln,
  * tier yang sudah ada). Member PRO dapat 2 backtest/bulan. Tes tambahan
  * di luar jatah Rp75.000/tes. Pemancing: 1x Lite GRATIS tanpa langganan
  * (WR/PF/net saja, tanpa equity curve + tanpa stress test).
@@ -155,8 +155,8 @@ export default function UjiStrategiPage() {
       icon: Sparkles,
       title: isEnglish ? 'Subscribe to PRO' : 'Langganan PRO',
       body: isEnglish
-        ? 'Rp49K/month. Every PRO member gets 2 backtests a month — a fair quota, because each test is run and read manually.'
-        : 'Rp49K/bulan. Setiap member PRO dapat 2 backtest per bulan — jatah yang wajar, karena tiap tes dijalankan dan dibaca manual.',
+        ? 'Rp20K/month. Every PRO member gets 2 backtests a month — a fair quota, because each test is run and read manually.'
+        : 'Rp20K/bulan. Setiap member PRO dapat 2 backtest per bulan — jatah yang wajar, karena tiap tes dijalankan dan dibaca manual.',
     },
     {
       n: '2',
@@ -206,7 +206,7 @@ export default function UjiStrategiPage() {
     },
     {
       name: 'PRO',
-      price: 'Rp49K',
+      price: 'Rp20K',
       priceSub: isEnglish ? '/month · 2 backtests/month' : '/bulan · 2 backtest/bulan',
       desc: isEnglish
         ? 'The full backtest service, inside your PRO subscription — plus everything else PRO already includes.'
@@ -374,7 +374,7 @@ export default function UjiStrategiPage() {
                   <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.98 }}>
                     <Button className="h-14 px-8 text-lg bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-extrabold shadow-lg shadow-blue-500/30 hover:shadow-[0_0_40px_rgba(59,130,246,0.5)] transition-all duration-300">
                       <Sparkles className="w-5 h-5 mr-2" />
-                      {isEnglish ? 'Subscribe PRO — Rp49K/month' : 'Langganan PRO — Rp49K/bulan'}
+                      {isEnglish ? 'Subscribe PRO — Rp20K/month' : 'Langganan PRO — Rp20K/bulan'}
                     </Button>
                   </motion.div>
                 </Link>
@@ -582,8 +582,8 @@ export default function UjiStrategiPage() {
               </h2>
               <p className="text-white/60 max-w-2xl mx-auto leading-relaxed">
                 {isEnglish
-                  ? 'Backtesting lives inside PRO (Rp49K/month): 2 full tests a month, every month. Extra tests beyond your quota are Rp75,000 each — and your first Lite test is free.'
-                  : 'Backtest tinggal di dalam PRO (Rp49K/bulan): 2 tes lengkap per bulan, tiap bulan. Tes tambahan di luar jatah Rp75.000 per tes — dan tes Lite pertamamu gratis.'}
+                  ? 'Backtesting lives inside PRO (Rp20K/month): 2 full tests a month, every month. Extra tests beyond your quota are Rp75,000 each — and your first Lite test is free.'
+                  : 'Backtest tinggal di dalam PRO (Rp20K/bulan): 2 tes lengkap per bulan, tiap bulan. Tes tambahan di luar jatah Rp75.000 per tes — dan tes Lite pertamamu gratis.'}
               </p>
             </motion.div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
@@ -834,7 +834,7 @@ export default function UjiStrategiPage() {
                   <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.98 }}>
                     <Button className="h-14 px-8 text-lg bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-extrabold shadow-lg shadow-blue-500/30 hover:shadow-[0_0_40px_rgba(59,130,246,0.5)] transition-all duration-300 backdrop-blur-xl">
                       <Sparkles className="w-5 h-5 mr-2" />
-                      {isEnglish ? 'Subscribe PRO — Rp49K/month' : 'Langganan PRO — Rp49K/bulan'}
+                      {isEnglish ? 'Subscribe PRO — Rp20K/month' : 'Langganan PRO — Rp20K/bulan'}
                     </Button>
                   </motion.div>
                 </Link>

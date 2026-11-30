@@ -40,12 +40,15 @@ export default function PricingSectionNew({
     }
   }
 
-  // Pricing constants — Bos: bulanan Rp49K, harga normal Rp100K dicoret (diskon biar menarik)
-  const monthlyPrice = 'Rp49K'
-  const monthlyOriginalPrice = 'Rp100K'
-  const annualPrice = 'Rp390K'
-  const annualSavings = 'Rp198K'
-  const monthlyPromoPrice = 'Rp25K'
+  // Pricing constants — DISKON AKUISISI 30 Nov 2026 (Bos): bulanan Rp20K
+  // (dicoret Rp49K); tahunan Rp179K (hemat Rp61K vs 12× bulanan Rp240K).
+  // Harga promo = 50% dari harga baru (promo lama TRADERCEPAT sudah habis
+  // kuotanya; angka ini cuma tampilan — diskon riil ikut DB promo_codes).
+  const monthlyPrice = 'Rp20K'
+  const monthlyOriginalPrice = 'Rp49K'
+  const annualPrice = 'Rp179K'
+  const annualSavings = 'Rp61K'
+  const monthlyPromoPrice = 'Rp10K'
 
   return (
     <section id="pricing" className="py-32 relative z-10">
@@ -152,7 +155,7 @@ export default function PricingSectionNew({
                       {isAnnual ? annualPrice : monthlyPrice}
                     </span>
                     <span className="text-4xl font-bold text-blue-400">
-                      {isAnnual ? 'Rp250K' : monthlyPromoPrice}
+                      {isAnnual ? 'Rp90K' : monthlyPromoPrice}
                     </span>
                     <span className="text-gray-500 pb-1">
                       {isAnnual
@@ -169,7 +172,7 @@ export default function PricingSectionNew({
                     )}
                     {isAnnual && (
                       <span className="text-gray-500 line-through text-base mr-1 pb-0.5">
-                        Rp588K
+                        Rp240K
                       </span>
                     )}
                     <span className="text-4xl font-bold text-white">

@@ -6,11 +6,19 @@
  */
 
 export const PRICING = {
-  // PRO Subscription Plans
-  PRO_30_DAYS: 49000,      // Rp49.000 / Bulan (diskon dari Rp100.000)
-  PRO_30_DAYS_ORIGINAL: 100000, // Harga normal bulanan — tampil DICORET (anchor diskon, Bos: "awal 100 rb terus dicoret diskon")
-  PRO_180_DAYS: 199000,    // Rp199.000 / 6 Bulan (Bos: "ubah aja biar ga aneh" — dulu admin tampil 749rb & tagihan URL 120rb, sama2 aneh vs tahunan 390rb)
-  PRO_ANNUAL: 390000,     // Rp390.000 / Tahun (hemat ~5 bulan vs bulanan baru)
+  // PRO Subscription Plans — DISKON AKUISISI 30 Nov 2026 (Bos: "harga
+  // diskon lagi sampe banyak user yang daftar, baru dinaikin lagi 20 ribu
+  // aja" + "dicoret aja biar menarik" + "yang penting kalau diapply harga
+  // jadi 20 ribu"). Bulanan Rp20.000 (dicoret Rp49.000); 6 bln Rp99.000
+  // (dicoret Rp199.000); tahunan Rp179.000 (dicoret Rp390.000). RENCANA
+  // NAIK: kalau user sudah banyak, bulanan naik +Rp20.000 → Rp40.000
+  // (6 bln & tahunan ikut disesuaikan saat itu).
+  PRO_30_DAYS: 20000,      // Rp20.000 / Bulan (dicoret Rp49.000)
+  PRO_30_DAYS_ORIGINAL: 49000, // Harga normal bulanan — tampil DICORET
+  PRO_180_DAYS: 99000,    // Rp99.000 / 6 Bulan (dicoret Rp199.000)
+  PRO_180_DAYS_ORIGINAL: 199000, // Harga normal 6 bulan — tampil DICORET
+  PRO_ANNUAL: 179000,     // Rp179.000 / Tahun (dicoret Rp390.000)
+  PRO_ANNUAL_ORIGINAL: 390000, // Harga normal tahunan — tampil DICORET
   PRO_LIFETIME: 299000,    // Rp299.000 (Lifetime - Founding Member, 30 slot)
 
   // Uji Strategi — produk one-off (bukan langganan): 1 tes backtest tambahan
@@ -62,12 +70,15 @@ export function getPlanPrice(plan: PricingPlan): number {
 }
 
 /**
- * Harga normal (sebelum diskon) utk tampilan coret — Bos: bulanan
- * ditampilkan "Rp100.000 dicoret → Rp49.000" biar menarik.
- * Tangga harga resmi: 49rb/1bln → 199rb/6bln → 390rb/12bln → 299rb lifetime.
+ * Harga normal (sebelum diskon) utk tampilan coret — Bos 30 Nov 2026:
+ * bulanan ditampilkan "Rp49.000 dicoret → Rp20.000" biar menarik.
+ * Tangga harga resmi (diskon akuisisi): 20rb/1bln → 99rb/6bln →
+ * 179rb/12bln → 299rb lifetime.
  */
 export function getPlanOriginalPrice(plan: PricingPlan): number | null {
   if (plan === 'PRO_30_DAYS') return PRICING.PRO_30_DAYS_ORIGINAL
+  if (plan === 'PRO_180_DAYS') return PRICING.PRO_180_DAYS_ORIGINAL
+  if (plan === 'PRO_ANNUAL') return PRICING.PRO_ANNUAL_ORIGINAL
   return null
 }
 

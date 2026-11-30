@@ -157,6 +157,12 @@ export default function LuxTradeLanding() {
               NODE_ENV guard: hanya render di dev lokal — production build (CF) tidak menampilkan. */}
           {process.env.NODE_ENV !== 'production' && <VideoReviewBanner />}
           <HeroSection language={language} />
+          {/* HERO = COBA AUTO-JURNAL TANPA DAFTAR (30 Nov 2026, fokus retensi/
+              konversi): GuestJournalCTA dipindah ke sini — tepat setelah hero —
+              supaya visitor LANGSUNG upload screenshot & lihat hasil AI, tanpa
+              signup dulu. Sebelumnya komponen ini terkubur setelah tutorial
+              interaktif (±7 seksi di bawah). */}
+          <GuestJournalCTA language={language} />
           <SocialProofBar language={language} />
           {/* Chart demo live TradingView (direktif Bos 11 Nov: "ganti
               semuanya ke tradingview mulai dari pine alert") — pengganti
@@ -173,10 +179,8 @@ export default function LuxTradeLanding() {
           <LazySection minHeight={640} rootMargin={250} aria-label="Tutorial interaktif">
             <InteractiveTutorial language={language} onGetStarted={handleProUpgrade} />
           </LazySection>
-          {/* FIX kejujuran CTA (arahan Bos): setelah demo interaktif, visitor
-              bisa LANGSUNG mencatat trade pertama — localStorage, tanpa akun.
-              Signup baru ditawarkan SETELAH trade tercatat, bukan sebelumnya. */}
-          <GuestJournalCTA language={language} />
+          {/* GuestJournalCTA dipindah ke atas (tepat setelah HeroSection) —
+              lihat komentar di atas. */}
           <CaraKerjaSection language={language} />
           {/* FIX Bos 6 Nov: chart demo dobel bikin bingung → cukup SATU
               (TradingViewShowcase di atas). */}
