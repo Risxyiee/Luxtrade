@@ -4437,12 +4437,12 @@ async function handle(req: Request): Promise<Response> {
       return j({
         app: 'Luxtrade Super AI Agent — Multi-Agent (SOP: tiap karyawan model OpenRouter sendiri)',
         brainDiag: diag || { at: null, agent: null, hasil: 'belum ada panggilan sejak deploy terakhir' },
+        /* Roster aktif (audit CEO #4): hanya Raka, Maya, Sinta, Alexander.
+           Bagas/Putri sudah pensiun — model mereka tidak lagi dipakai. */
         models: {
-          COO_Bagas: AGENT_MODELS.coo,
           CTO_Raka: AGENT_MODELS.cto,
           CSO_Maya: AGENT_MODELS.cso,
           CMO_Sinta: AGENT_MODELS.cmo,
-          CFO_Putri: 'TANPA LLM — murni matematika hardcoded',
           CEO_Alexander: AGENT_MODELS.ceo,
         },
         notify: 'Discord webhook (DISCORD_WEBHOOK_URL)',
