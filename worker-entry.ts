@@ -120,7 +120,7 @@
    (kursi Bagas/Putri/Dewi/Farhan/Kevin dilepas), rapat mingguan kini
    hanya Sinta+Maya+Raka. Route & fungsi lama TETAP ADA — hanya diputus
    dari cron (pemicu manual tetap bisa). */
-const FAST_5MIN = ['/api/cron/econ-calendar-notify', '/api/cron/price-alerts', '/api/cron/pine-lab', '/api/ceo-agent?action=watchdog', '/api/cron/evening-reminder']
+const FAST_5MIN = ['/api/cron/econ-calendar-notify', '/api/cron/price-alerts', '/api/cron/pine-lab', '/api/ceo-agent?action=watchdog', '/api/cron/evening-reminder', '/api/cron/ig-comment-reply']
 const CRON_ROUTES: Record<string, string[]> = {
   '0 1 * * *': ['/api/cron/daily-reminder', '/api/cron/downgrade-expired-pro', '/api/ceo-agent?action=briefing', '/api/cron/ig-metrics', '/api/cron/tiktok-metrics', '/api/discord-interactions'],
   '0 3 * * *': ['/api/cron/re-engage', '/api/cron/downgrade-expired-pro'],

@@ -431,6 +431,103 @@ export async function getPostPermalink(cfg: IgConfig, postId: string): Promise<s
 }
 
 /* ============================================================
+   Komen — baca + balas (30 Nov 2026, buat Sinta / auto-reply)
+   ============================================================
+   BACA komen: izin instagram_basic (token yang ada SUDAH punya).
+   BALAS komen: POST /{comment-id}/replies — butuh izin
+   instagram_manage_comments. Token yang ada DIBUAT dengan
+   instagram_basic, instagram_content_publish, pages_show_list
+   (lihat meta-post.ts) — kemungkinan BESAR belum ada izin balas.
+   Kalau balas balik error izin (code 190/200), bikin token baru
+   dengan izin instagram_manage_comments (ID akun TIDAK berubah),
+   update secret token di Cloudflare. Baca tetap jalan apa pun.
+   ============================================================ */
+
+export interface IgComment {
+  id: string
+  username: string
+  text: string
+  timestamp?: string
+  likeCount?: number
+  replies?: Array<{ id: string; username: string; text: string; timestamp?: string }>
+}
+
+export interface IgMediaWithComments {
+  id: string
+  caption?: string
+  timestamp?: string
+  permalink?: string
+  comments: IgComment[]
+}
+
+/** Username akun IG (buat kenali balasan sendiri). */
+export async function getIgUsername(cfg: IgConfig): Promise<string | null> {
+  const igUserId = await resolveIgUserId(cfg)
+  if (!igUserId) return null
+  const r = await graphCall('GET', igUserId, { fields: 'username' }, cfg.pageToken)
+  return r.ok && r.data?.username ? String(r.data.username) : null
+}
+
+/** Daftar media terbaru akun (buat cari komen). */
+export async function listRecentMedia(
+  cfg: IgConfig,
+  limit = 5
+): Promise<Array<{ id: string; caption?: string; timestamp?: string; permalink?: string }>> {
+  const igUserId = await resolveIgUserId(cfg)
+  if (!igUserId) return []
+  const r = await graphCall('GET', `${igUserId}/media`, {
+    fields: 'id,caption,timestamp,permalink',
+    limit: String(Math.max(1, Math.min(25, limit))),
+  }, cfg.pageToken)
+  if (!r.ok || !Array.isArray(r.data?.data)) return []
+  return r.data.data.map((m: any) => ({
+    id: String(m.id || ''),
+    caption: m.caption ? String(m.caption) : undefined,
+    timestamp: m.timestamp ? String(m.timestamp) : undefined,
+    permalink: m.permalink ? String(m.permalink) : undefined,
+  })).filter((m: { id: string }) => m.id)
+}
+
+/** Baca komen satu media, termasuk balasan yang sudah ada. */
+export async function fetchMediaComments(cfg: IgConfig, mediaId: string): Promise<IgComment[]> {
+  const r = await graphCall('GET', `${mediaId}/comments`, {
+    fields: 'id,username,text,timestamp,like_count,replies{id,username,text,timestamp}',
+    limit: '50',
+  }, cfg.pageToken)
+  if (!r.ok || !Array.isArray(r.data?.data)) return []
+  return r.data.data.map((c: any) => ({
+    id: String(c.id || ''),
+    username: String(c.username || ''),
+    text: String(c.text || ''),
+    timestamp: c.timestamp ? String(c.timestamp) : undefined,
+    likeCount: typeof c.like_count === 'number' ? c.like_count : undefined,
+    replies: Array.isArray(c.replies?.data)
+      ? c.replies.data.map((rep: any) => ({
+          id: String(rep.id || ''),
+          username: String(rep.username || ''),
+          text: String(rep.text || ''),
+          timestamp: rep.timestamp ? String(rep.timestamp) : undefined,
+        }))
+      : [],
+  })).filter((c: IgComment) => c.id)
+}
+
+/** Balas satu komen. Butuh izin instagram_manage_comments di token. */
+export async function replyToComment(
+  cfg: IgConfig,
+  commentId: string,
+  message: string
+): Promise<{ ok: boolean; replyId?: string; error?: string }> {
+  const msg = message.trim()
+  if (!msg) return { ok: false, error: 'Pesan balasan kosong' }
+  const r = await graphCall('POST', `${commentId}/replies`, { message: msg }, cfg.pageToken)
+  if (!r.ok) return { ok: false, error: r.error }
+  const id = String(r.data?.id || '')
+  if (!id) return { ok: false, error: 'Graph API tidak balik reply id' }
+  return { ok: true, replyId: id }
+}
+
+/* ============================================================
    Orkestrasi lengkap: container → poll → publish → permalink
    ============================================================ */
 
