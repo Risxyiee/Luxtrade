@@ -31,38 +31,10 @@ interface DefaultTestimonial {
   borderHover: string
 }
 
-const DEFAULT_TESTIMONIALS: DefaultTestimonial[] = [
-  {
-    name: 'Andi Pratama',
-    role: 'Forex Trader · Jakarta',
-    avatar: 'AP',
-    rating: 5,
-    text: 'Dulu saya cuma catat trade di notes HP, sekarang semua terstruktur. AI-nya beneran nunjukin pola loss yang saya nggak sadar — selalu FOMO di session London. Win rate naik dari 40% ke 58% dalam 2 bulan.',
-    textEn: 'I used to log trades in phone notes, now everything is structured. The AI really shows loss patterns I didn\'t realize — always FOMOing in London session. Win rate went from 40% to 58% in 2 months.',
-    gradient: 'from-blue-500 to-blue-600',
-    borderHover: 'hover:border-blue-500/30',
-  },
-  {
-    name: 'Rina Wulandari',
-    role: 'Part-time Trader · Bandung',
-    avatar: 'RW',
-    rating: 5,
-    text: 'Sebagai trader part-time, saya butuh tools yang simpel. LuxTradee pas banget — screenshot langsung jadi jurnal. Nggak perlu input manual lagi. Save banget waktu saya.',
-    textEn: 'As a part-time trader, I need simple tools. LuxTradee is perfect — screenshot instantly becomes a journal. No more manual input. Saves me so much time.',
-    gradient: 'from-blue-500 to-blue-600',
-    borderHover: 'hover:border-blue-500/30',
-  },
-  {
-    name: 'Dimas Kurniawan',
-    role: 'Swing Trader · Surabaya',
-    avatar: 'DK',
-    rating: 5,
-    text: 'Fitur equity curve dan AI analysis game changer. Saya baru sadar 60% loss saya terjadi di hari Jumat. Sekarang saya avoid trading di hari itu dan performa langsung membaik.',
-    textEn: 'Equity curve and AI analysis are game changers. I just realized 60% of my losses happen on Fridays. Now I avoid trading that day and performance immediately improved.',
-    gradient: 'from-blue-500 to-blue-600',
-    borderHover: 'hover:border-blue-500/30',
-  },
-]
+// FIX (audit CRO 30 Nov 2026): DEFAULT_TESTIMONIALS DIHAPUS — 3 persona
+// hardcoded (Andi/Rina/Dimas) dengan klaim performa spesifik adalah testimoni
+// fiktif. Database cuma punya 1 testimoni asli. Seksi ini sekarang hanya
+// menampilkan testimoni nyata dari DB; kalau kosong, tampilkan empty state.
 
 const gradients = [
   'from-blue-500 to-blue-600',
@@ -98,13 +70,13 @@ export default function TestimonialsSection({ language }: { language: 'id' | 'en
             gradient: gradients[i % gradients.length],
             borderHover: `hover:border-${gradients[i % gradients.length].split('-')[1]}-500/30`,
           }))
-          setTestimonials([...dbTestimonials, ...DEFAULT_TESTIMONIALS])
+          setTestimonials(dbTestimonials)
         } else {
-          setTestimonials(DEFAULT_TESTIMONIALS)
+          setTestimonials([])
         }
       } catch (error) {
         console.error('Error fetching testimonials:', error)
-        setTestimonials(DEFAULT_TESTIMONIALS)
+        setTestimonials([])
       } finally {
         setIsLoading(false)
       }
@@ -127,7 +99,7 @@ export default function TestimonialsSection({ language }: { language: 'id' | 'en
           gradient: gradients[i % gradients.length],
           borderHover: `hover:border-${gradients[i % gradients.length].split('-')[1]}-500/30`,
         }))
-        setTestimonials([...dbTestimonials, ...DEFAULT_TESTIMONIALS])
+        setTestimonials(dbTestimonials)
         setCurrentPage(0)
       }
     } catch {}
@@ -287,6 +259,13 @@ export default function TestimonialsSection({ language }: { language: 'id' | 'en
               transition={{ duration: 0.35, ease: 'easeInOut' }}
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
             >
+              {currentTestimonials.length === 0 && (
+                <p className="text-center text-gray-400 py-8 col-span-full text-sm">
+                  {language === 'id'
+                    ? 'Belum ada testimoni — jadilah yang pertama berbagi pengalamanmu.'
+                    : 'No testimonials yet — be the first to share your experience.'}
+                </p>
+              )}
               {currentTestimonials.map((t, i) => {
                 const actualIndex = currentPage * testimonialsPerPage + i
                 const isDb = isDatabaseTestimonial(t)

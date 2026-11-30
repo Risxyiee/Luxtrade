@@ -41,16 +41,18 @@ export default function PricingSectionNew({
   }
 
   // Pricing constants — BUSINESS PLAN founder (30 Nov 2026): PRO Founding
-  // Rp20K/bln (dikunci seumur hidup, 100 kursi pertama, 88 tersisa; dicoret
+  // Rp20K/bln (dikunci seumur hidup, 100 kursi pertama; dicoret
   // harga standar Rp35K); PRO Tahunan Rp350K (hemat Rp70K vs 12×Rp35K =
   // Rp420K). Harga promo = 50% bulan pertama (kode aktif LUX20K; angka ini
   // cuma tampilan — diskon riil ikut DB promo_codes).
+  // FIX (audit CRO 30 Nov 2026): "sisa 88 kursi" DIHAPUS — angka hardcoded,
+  // 0 kursi founding terisi (LUX20K dipakai 0x). Jangan tampilkan sisa kursi
+  // sampai ada hitungan nyata dari DB.
   const monthlyPrice = 'Rp20K'
   const monthlyOriginalPrice = 'Rp35K'
   const annualPrice = 'Rp350K'
   const annualSavings = 'Rp70K'
   const monthlyPromoPrice = 'Rp10K'
-  const foundingSeatsLeft = 88
 
   return (
     <section id="pricing" className="py-32 relative z-10">
@@ -201,8 +203,8 @@ export default function PricingSectionNew({
                 {!isAnnual && !promoApplied && (
                   <p className="mt-1 text-xs text-blue-400 font-medium">
                     {language === 'en'
-                      ? `Founding price locked for life — ${foundingSeatsLeft} of 100 seats left. After that: Rp35K/month.`
-                      : `Harga founding dikunci seumur hidup — sisa ${foundingSeatsLeft} dari 100 kursi. Setelah penuh: Rp35K/bulan.`}
+                      ? 'Founding price locked for life — for the first 100 seats. After that: Rp35K/month.'
+                      : 'Harga founding dikunci seumur hidup — untuk 100 kursi pertama. Setelah penuh: Rp35K/bulan.'}
                   </p>
                 )}
                 {promoApplied && (

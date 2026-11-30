@@ -94,11 +94,10 @@ export default function AboutPage() {
       year: 'Q3 2024',
       title: isEnglish ? 'Community Growth' : 'Pertumbuhan Komunitas',
       description: isEnglish
-        ? /* FIX (poin 4): dulu "Reached 50+ active traders" — angka tidak
-             terverifikasi. Satu angka per metrik: pakai klaim yang sama dan
-             bisa dibuktikan dengan hero — 8 trader lolos challenge. */
-          '8 traders passed their prop firm challenges with LuxTradee, and a supportive community grew on Discord, Instagram, and TikTok.'
-        : '8 trader lolos challenge prop firm bersama LuxTradee, dan komunitas yang suportif tumbuh di Discord, Instagram, dan TikTok.'
+        ? /* FIX (audit CRO 30 Nov 2026): klaim "8 trader lolos challenge"
+             tidak terverifikasi (57 terdaftar, 0 aktif) — hapus angkanya. */
+          'A supportive community grew on Discord, Instagram, and TikTok.'
+        : 'Komunitas yang suportif tumbuh di Discord, Instagram, dan TikTok.'
     },
     {
       year: 'Future',

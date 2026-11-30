@@ -166,8 +166,8 @@ export default function HeroSection({ language = 'id' }: HeroSectionProps) {
             className="max-w-xl text-lg text-gray-400"
           >
             {language === 'en'
-              ? 'Track trades, monitor drawdowns, and AI detects your losing patterns. 8 traders passed prop firm challenges using LuxTradee. Be next.'
-              : 'Catat trade, pantau drawdown, dan AI deteksi pola loss kamu. 8 trader sudah lewat challenge prop firm dengan LuxTradee. Kamu berikutnya.'}
+              ? 'Track trades, monitor drawdowns, and AI detects your losing patterns — starting from your very first trade screenshot.'
+              : 'Catat trade, pantau drawdown, dan AI deteksi pola loss kamu — mulai dari screenshot trade pertamamu.'}
           </motion.p>
 
           <motion.div
