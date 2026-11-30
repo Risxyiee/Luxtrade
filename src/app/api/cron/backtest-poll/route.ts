@@ -48,7 +48,13 @@ async function handleBacktestPoll(request: NextRequest) {
   }
 
   if (!getVpsConfig()) {
-    return NextResponse.json({ ok: true, skipped: 'vps not configured' })
+    /* Diagnostik (tanpa nilai — hanya NAMA variabel yang kosong): kalau
+       keduanya kosong, secret diset di tempat yang salah (Worker lain /
+       environment Preview); kalau satu saja, nilai variabel itu kosong. */
+    const missing: string[] = []
+    if (!(process.env.VPS_API_URL || '').trim()) missing.push('VPS_API_URL')
+    if (!(process.env.VPS_API_SECRET || '').trim()) missing.push('VPS_API_SECRET')
+    return NextResponse.json({ ok: true, skipped: 'vps not configured', missing })
   }
 
   const pending = await listPendingBacktestJobs()
