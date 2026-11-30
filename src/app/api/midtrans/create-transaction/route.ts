@@ -88,24 +88,32 @@ export async function POST(request: NextRequest) {
     let discountPercent = 0
 
     // ── 5b. Grandfathering (keputusan user 30 Nov 2026: "tetap 49 ribu") ──
-    // 12 PRO yang langganan SEBELUM launching founding (30 Nov 2026) tetap
-    // bayar Rp49.000 saat perpanjang, TIDAK turun ke Rp20.000. Cek lewat
-    // user_subscriptions: langganan PRO pertama mereka mulai sebelum cutoff.
-    // User baru / yang pertama kali langganan sesudah cutoff bayar Rp20.000.
+    // HANYA untuk yang PERNAH BAYAR sebelum launching founding (30 Nov 2026).
+    // Bedakan dari PRO gratis (uji coba 7 hari, bonus referral, promo, aktivasi
+    // admin): semua itu TIDAK bayar, jadi TIDAK grandfathered — mereka bayar
+    // founding Rp20.000 saat pertama kali beli. Cek lewat payment_orders
+    // (status SUCCESS + plan PRO + paid_at/created_at < cutoff), BUKAN lewat
+    // user_subscriptions — tabel itu juga diisi grant gratis (bonus referral
+    // & promo/apply), jadi tidak bisa bedakan bayar vs gratis. User yang
+    // pertama kali langganan sesudah cutoff bayar Rp20.000.
     // Ditaruh SEBELUM validasi promo supaya diskon (kalau ada) dihitung dari
     // harga legacy, bukan dari harga founding.
     if (plan === 'PRO_30_DAYS' && adminClient) {
       try {
-        const { data: firstSub } = await adminClient
-          .from('user_subscriptions')
-          .select('start_date')
+        const { data: paidOrders } = await adminClient
+          .from('payment_orders')
+          .select('paid_at, created_at')
           .eq('user_id', user.id)
           .eq('plan', 'PRO')
-          .order('start_date', { ascending: true })
-          .limit(1)
-          .maybeSingle()
+          .eq('status', 'SUCCESS')
+          .order('created_at', { ascending: true })
+          .limit(5)
         const FOUNDING_LAUNCH = new Date('2026-11-30T00:00:00+07:00')
-        if (firstSub?.start_date && new Date(firstSub.start_date) < FOUNDING_LAUNCH) {
+        const paidBeforeLaunch = (paidOrders || []).some((o: { paid_at?: string | null; created_at?: string | null }) => {
+          const t = o.paid_at || o.created_at
+          return t && new Date(t) < FOUNDING_LAUNCH
+        })
+        if (paidBeforeLaunch) {
           grossAmount = PRICING.PRO_30_DAYS_LEGACY // Rp49.000 (grandfathered)
         }
       } catch (gfErr) {

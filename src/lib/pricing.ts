@@ -8,7 +8,9 @@
 export const PRICING = {
   // TANGGA HARGA — BUSINESS PLAN founder (30 Nov 2026, verdict Not yet):
   // Lite gratis 1x → PRO Founding Rp20.000/bln (dikunci seumur hidup, 100
-  // kursi pertama; 12 sudah ada → 88 tersisa) → PRO standar Rp35.000/bln
+  // kursi pertama — dihitung dari PEMBELIAN PERTAMA yang bayar, BUKAN dari
+  // uji coba/bonus referral/promo gratis; 12 PRO lama itu PRO gratis, bukan
+  // founding, jadi tidak makan kursi) → PRO standar Rp35.000/bln
   // (berlaku setelah 100 kursi founding penuh) → PRO Tahunan Rp350.000/thn
   // (2 bln gratis dari harga standar: 12×Rp35.000=Rp420.000). Bulanan yang
   // ditagih SEKARANG = Rp20.000 (founding masih ada kursinya). JANGAN ubah
