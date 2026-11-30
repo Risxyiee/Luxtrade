@@ -497,6 +497,30 @@ export async function callLLM(systemPrompt: string, userPrompt: LLMUserInput, ma
   return null
 }
 
+/** Groq SAJA (tanpa Mortera/Gemini/OpenRouter) — kaki cadangan agentBrain.
+    Dipakai setelah Mortera + OpenRouter gagal. Groq gratis & tidak makan
+    kuota auto-jurnal (Gemini), jadi TIDAK kena gate LLM_GEMINI_FALLBACK.
+    FIX MESIN KONTEN (30 Nov 2026): tanpa kaki ini agentBrain mati total
+    saat Mortera 429 (dompet kosong) + OpenRouter 401 (key mati) — semua
+    job ceo-phase (artikel SEO Sinta, onboarding Maya, kalender, rapat)
+    jatuh ke templat/gagal. Mengembalikan null (bukan throw) kalau key
+    tidak ada / cooldown / gagal. */
+export async function callGroqOnly(systemPrompt: string, userPrompt: LLMUserInput, maxTokens = 800, timeoutMs?: number): Promise<LLMResult | null> {
+  await hydrateCooldowns()
+  const groqKey = await getGroqKey()
+  if (!groqKey || isCool('groq')) return null
+  const notes: string[] = []
+  const t0 = Date.now()
+  const res = await callGroq(groqKey, systemPrompt, userPrompt, maxTokens, notes, timeoutMs)
+  if (res) {
+    void recordRecent({ at: Date.now(), provider: 'groq', model: res.model, ok: true, ms: Date.now() - t0 })
+    return res
+  }
+  void recordRecent({ at: Date.now(), provider: 'groq', model: GROQ_MODEL, ok: false, ms: Date.now() - t0, reason: lastNote(notes) })
+  if (!isCool('groq')) await cool('groq', COOLDOWN_MS_LIMIT)
+  return null
+}
+
 /** OpenAI-compatible (Mortera, Groq & OpenRouter) + auto-discover. */
 async function callOpenAICompatible(
   label: 'mortera' | 'groq' | 'openrouter',

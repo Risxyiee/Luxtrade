@@ -24,7 +24,7 @@
 // (fetch, AbortController, Intl) Workers-compatible.
 import { metaAutoPostAll, metaDiag, metaEngagement, type MetaMultiResult } from '@/lib/meta-post'
 import { bagasCooldownSince, bagasCooldownOrFilter, emailsFromActionRows, contactsFromTaskRows, normEmail } from '@/lib/bagas-cooldown'
-import { callMorteraDirect } from '@/lib/ai-llm'
+import { callMorteraDirect, callGroqOnly } from '@/lib/ai-llm'
 import { harnessWrap } from '@/lib/harness-prompt'
 import { DISCORD_COMMANDS } from '@/lib/discord-commands'
 import {
@@ -1103,7 +1103,9 @@ async function morteraChat(e: Env, systemPrompt: string, userPrompt: string, max
    ikut makan kuota yang sama → auto-jurnal user kena 429 "Kuota AI penuh".
    Kalau OpenRouter mati total → laporan tetap terkirim pakai templat statis.
    Set LLM_GEMINI_FALLBACK=1 di Cloudflare untuk mengaktifkan kembali
-   fallback Gemini secara sengaja. */
+   fallback Gemini secara sengaja.
+   FIX 30 Nov 2026: rantai kini Mortera → OpenRouter → GROQ (gratis, tidak
+   makan kuota auto-jurnal — jadi TIDAK kena gate ini) → Gemini (gate). */
 /* Diagnosa TERAKHIR agentBrain — disimpan ke agent_kv `brain:diag` DAN
    tampil di action=info (PUBLIK, tanpa secret — isinya cuma provider/model
    + alasan gagal). Tujuan: Bos bisa lihat DARI LUAR kenapa karyawan jatuh
@@ -1117,7 +1119,7 @@ function recordBrainDiag(e: Env, agent: string, hasil: string): void {
   kvSet(e, 'brain:diag', JSON.stringify(lastBrainDiag)).catch(() => {})
 }
 
-async function agentBrain(e: Env, agent: AgentKey, systemPrompt: string, userPrompt: string, maxTokens = 1024, temperature = 0.7, budgetMs?: number): Promise<{ text: string; provider: 'mortera' | 'openrouter' | 'gemini'; model: string }> {
+async function agentBrain(e: Env, agent: AgentKey, systemPrompt: string, userPrompt: string, maxTokens = 1024, temperature = 0.7, budgetMs?: number): Promise<{ text: string; provider: 'mortera' | 'openrouter' | 'gemini' | 'groq'; model: string }> {
   /* HARNESS V3 (UNIFIED LOOP) — otak SEMUA karyawan dibungkus identitas +
      mandat domain (EXTERNAL_GROWTH / INTERNAL) + aturan zero-fluff (haram
      kata klise AI, haram placeholder, gaya spesialis senior) SEBELUM prompt
@@ -1166,6 +1168,25 @@ async function agentBrain(e: Env, agent: AgentKey, systemPrompt: string, userPro
     recordBrainDiag(e, agent, 'openrouter ❌ → ' + err)
     /* Task 33: jejak log server — agen mana yang gagal & penyebabnya */
     console.error(`[agentBrain:${agent}] OpenRouter gagal, mencoba jalur cadangan:`, err)
+  }
+  /* FIX MESIN KONTEN (30 Nov 2026) — KAKI GROQ. Gratis & tidak makan kuota
+     auto-jurnal (Gemini), jadi TIDAK kena gate LLM_GEMINI_FALLBACK.
+     Tanpa kaki ini agentBrain mati total saat Mortera 429 (dompet kosong)
+     + OpenRouter 401 (key mati) — semua job ceo-phase (artikel SEO Sinta,
+     onboarding Maya, kalender, rapat) jatuh ke templat/gagal. */
+  try {
+    const groqBudget = Math.max(12_000, total - (Date.now() - t0))
+    const g = await callGroqOnly(sys, userPrompt, maxTokens, groqBudget)
+    if (g) {
+      recordBrainDiag(e, agent, `groq ✅ ${g.model} (mortera+openrouter gagal)`)
+      return { text: g.text, provider: 'groq', model: g.model }
+    }
+    err += ' | Groq: tidak menjawab'
+    recordBrainDiag(e, agent, 'groq ❌ tidak menjawab')
+  } catch (x: any) {
+    err += ' | Groq: ' + String(x?.message || x).slice(0, 80)
+    recordBrainDiag(e, agent, 'groq ❌ → ' + String(x?.message || x).slice(0, 80))
+    console.error(`[agentBrain:${agent}] Groq juga gagal:`, String(x?.message || x).slice(0, 140))
   }
   if (cleanEnv(e.LLM_GEMINI_FALLBACK) === '1') {
     if (cleanEnv(e.GEMINI_API_KEY)) {
