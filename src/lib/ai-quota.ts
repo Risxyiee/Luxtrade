@@ -32,6 +32,9 @@ interface ProfileQuota {
   is_pro: boolean | null
   ai_free_quota_used: number | null
   ai_free_quota_month: string | null
+  /** true bila kolom ai_free_quota_month ADA (select 3 kolom sukses).
+   * false = kolom belum ada (db-sync belum jalan) -> fallback lifetime. */
+  monthColumnExists: boolean
 }
 
 async function fetchProfileQuota(userId: string): Promise<ProfileQuota | null> {
@@ -46,7 +49,11 @@ async function fetchProfileQuota(userId: string): Promise<ProfileQuota | null> {
     .eq('id', userId)
     .maybeSingle()
 
-  if (!error) return (data as ProfileQuota) ?? null
+  if (!error) {
+    const row = (data as ProfileQuota) ?? null
+    if (!row) return null
+    return { ...row, monthColumnExists: true }
+  }
 
   // Kolom ai_free_quota_month belum ada (db-sync belum dijalankan) →
   // fallback ke 2 kolom lama; month=null = hitungan seumur hidup.
@@ -61,7 +68,7 @@ async function fetchProfileQuota(userId: string): Promise<ProfileQuota | null> {
   }
   const row = (fallback.data ?? null) as { is_pro: boolean | null; ai_free_quota_used: number | null } | null
   if (!row) return null
-  return { is_pro: row.is_pro, ai_free_quota_used: row.ai_free_quota_used, ai_free_quota_month: null }
+  return { is_pro: row.is_pro, ai_free_quota_used: row.ai_free_quota_used, ai_free_quota_month: null, monthColumnExists: false }
 }
 
 /**
@@ -87,11 +94,17 @@ export async function checkAIQuota(userId: string): Promise<{
   }
 
   const current = currentMonthWIB()
-  // Bulan berganti (atau kolom bulan belum ada) → kuota bulan ini penuh.
-  // month=null (kolom belum ada): pakai hitungan seumur hidup lama.
-  const used = profile.ai_free_quota_month === null
+  // Kolom bulan BELUM ada (db-sync belum jalan) -> hitungan seumur hidup lama.
+  // Kolom ADA + month NULL (user belum pernah pakai kuota bulanan) -> FRESH (0),
+  // bukan lifetime — supaya user lama yang dulu habis 10x langsung dapat 10x
+  // baru di bulan berjalan, bukan kekunci selamanya (jebakan 30 Nov 2026).
+  // Kolom ADA + month == current -> counter bulan ini.
+  // Kolom ADA + month != current -> bulan berganti -> 0 (reset).
+  const used = !profile.monthColumnExists
     ? (profile.ai_free_quota_used || 0)
-    : (profile.ai_free_quota_month === current ? (profile.ai_free_quota_used || 0) : 0)
+    : (profile.ai_free_quota_month === null || profile.ai_free_quota_month !== current
+      ? 0
+      : (profile.ai_free_quota_used || 0))
   const remaining = Math.max(0, FREE_AI_QUOTA - used)
 
   return {

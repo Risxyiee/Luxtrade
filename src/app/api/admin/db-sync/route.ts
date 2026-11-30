@@ -130,6 +130,16 @@ CREATE UNIQUE INDEX IF NOT EXISTS "profiles_email_verify_token_key" ON "profiles
 CREATE UNIQUE INDEX IF NOT EXISTS "profiles_my_referral_code_key" ON "profiles"("my_referral_code");
 CREATE INDEX IF NOT EXISTS "promo_codes_code_key" ON "promo_codes"("code");
 CREATE INDEX IF NOT EXISTS "promo_codes_is_active_start_date_end_date_idx" ON "promo_codes"("is_active", "start_date", "end_date");
+
+-- === PROMO LUX20K (idempotent, 30 Nov 2026) ===
+-- Kode promo launching: 50% bulan pertama PRO (Rp20rb -> Rp10rb).
+-- TRADERCEPAT sudah habis kuotanya (30/30) -> nonaktifkan supaya
+-- /api/promo/active menampilkan LUX20K di landing page.
+-- (promo_codes_code_key HANYA index biasa, bukan UNIQUE -> pakai WHERE NOT EXISTS.)
+INSERT INTO "promo_codes" ("id", "code", "description", "discount_percent", "max_quota", "used_quota", "duration_months", "start_date", "end_date", "is_active", "created_at", "updated_at")
+SELECT gen_random_uuid()::text, 'LUX20K', 'Promo launching LUX20K — PRO 50% bulan pertama (Rp10rb)', 50, 100, 0, 1, now(), NULL, true, now(), now()
+WHERE NOT EXISTS (SELECT 1 FROM "promo_codes" WHERE "code" = 'LUX20K');
+UPDATE "promo_codes" SET "is_active" = false WHERE "code" = 'TRADERCEPAT';
 `
 
 export async function POST(request: NextRequest) {

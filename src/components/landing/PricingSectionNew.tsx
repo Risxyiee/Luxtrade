@@ -31,7 +31,7 @@ export default function PricingSectionNew({
     if (localPromo.trim().toUpperCase() === promoCode && promoActive) {
       setPromoApplied(true)
       setPromoError(false)
-    } else if (localPromo.trim().toUpperCase() === 'TRADERCEPAT') {
+    } else if (localPromo.trim().toUpperCase() === 'LUX20K') {
       setPromoApplied(true)
       setPromoError(false)
     } else {
@@ -42,8 +42,8 @@ export default function PricingSectionNew({
 
   // Pricing constants — DISKON AKUISISI 30 Nov 2026 (Bos): bulanan Rp20K
   // (dicoret Rp49K); tahunan Rp179K (hemat Rp61K vs 12× bulanan Rp240K).
-  // Harga promo = 50% dari harga baru (promo lama TRADERCEPAT sudah habis
-  // kuotanya; angka ini cuma tampilan — diskon riil ikut DB promo_codes).
+  // Harga promo = 50% dari harga baru (kode aktif LUX20K, 50% bulan pertama;
+  // angka ini cuma tampilan — diskon riil ikut DB promo_codes).
   const monthlyPrice = 'Rp20K'
   const monthlyOriginalPrice = 'Rp49K'
   const annualPrice = 'Rp179K'
@@ -225,7 +225,7 @@ export default function PricingSectionNew({
                     type="text"
                     value={localPromo}
                     onChange={(e) => { setLocalPromo(e.target.value); setPromoError(false); setPromoApplied(false) }}
-                    placeholder={language === 'en' ? 'Enter code (e.g. TRADERCEPAT)' : 'Masukkan kode (cth: TRADERCEPAT)'}
+                    placeholder={language === 'en' ? `Enter code (e.g. ${promoCode || 'LUX20K'})` : `Masukkan kode (cth: ${promoCode || 'LUX20K'})`}
                     className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400 transition-colors font-mono text-white"
                     onKeyDown={(e) => e.key === 'Enter' && applyPromo()}
                   />
