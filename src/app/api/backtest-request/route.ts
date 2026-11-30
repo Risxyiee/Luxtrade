@@ -6,6 +6,13 @@ import { getSupabaseAdminAsync } from '@/lib/supabase-admin-alt'
 import { rateLimitByEmail } from '@/lib/rate-limit'
 import { callGeminiOnly } from '@/lib/ai-llm'
 import { sendDiscordNotification } from '@/lib/discord'
+import {
+  BACKTEST_DEFAULT_SIZE,
+  addPendingBacktestJob,
+  dispatchToVps,
+  getVpsConfig,
+  saveBacktestJob,
+} from '@/lib/backtest-vps'
 
 /**
  * POST /api/backtest-request — intake rules Uji Strategi (29 Nov 2026).
@@ -236,10 +243,49 @@ export async function POST(request: NextRequest) {
       /* abaikan — request sudah tersimpan */
     }
 
+    // Dispatch otomatis ke VPS (30 Nov 2026) — HANYA bila Gemini bilang
+    // LENGKAP (ada rules terstruktur) DAN secret VPS sudah diset.
+    // Best-effort total: gagal dispatch / VPS belum diset = jalur manual
+    // seperti biasa (Discord di atas sudah terkirim), request TETAP sukses.
+    // Gemini down (aiCheck null) → tidak ada rules terstruktur → manual.
+    let dispatchedJobId: string | null = null
+    if (aiCheck?.lengkap && aiCheck.terstruktur && getVpsConfig()) {
+      try {
+        const t = aiCheck.terstruktur
+        const rulesSummary = [t.pair, t.timeframe, t.entry]
+          .filter((x): x is string => typeof x === 'string' && !!x)
+          .join(' · ')
+          .slice(0, 200)
+        const dispatched = await dispatchToVps(
+          aiCheck.terstruktur as unknown as Record<string, unknown>,
+          email,
+          BACKTEST_DEFAULT_SIZE,
+          orderRef || email,
+        )
+        if (dispatched?.jobId) {
+          dispatchedJobId = dispatched.jobId
+          await saveBacktestJob({
+            jobId: dispatched.jobId,
+            email,
+            tier,
+            rulesSummary: rulesSummary || rules.slice(0, 200),
+            createdAt: new Date().toISOString(),
+            status: 'queued',
+          })
+          await addPendingBacktestJob(dispatched.jobId)
+        }
+      } catch (e) {
+        console.warn('[backtest-request] dispatch VPS gagal (manual fallback):', e instanceof Error ? e.message : String(e))
+      }
+    }
+
     return NextResponse.json({
       success: true,
-      message: 'Rules diterima! Laporan lengkap dikirim via email dalam 3–5 hari kerja.',
+      message: dispatchedJobId
+        ? 'Rules diterima! Backtest sedang berjalan — laporan lengkap dikirim via email dalam beberapa menit.'
+        : 'Rules diterima! Laporan lengkap dikirim via email dalam 3–5 hari kerja.',
       aiCheck,
+      dispatched: !!dispatchedJobId,
     })
   } catch (err) {
     console.error('[backtest-request] Error:', err)
