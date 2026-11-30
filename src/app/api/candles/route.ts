@@ -62,6 +62,7 @@ import {
 } from '@/lib/market/symbols'
 import { fetchTwelveDataCandles } from '@/lib/market/twelvedata'
 import { fetchTradingViewCandles } from '@/lib/market/tradingview'
+import { fetchDukascopyCandles } from '@/lib/market/dukascopy'
 import { overlaySpotTail, hasSpotOverlay } from '@/lib/market/spot-live'
 import { readStickySource, writeStickySource } from '@/lib/market/source-sticky'
 
@@ -197,7 +198,10 @@ async function setKvCache(key: string, data: Ohlcv[], source: string, ttlSeconds
    TRADINGVIEW DULU untuk SEMUA simbol (termasuk logam) → SATU
    skala spot-grade di semua timeframe & semua pull (chart =
    backtest Pine = tail live). TwelveData pemadam kebakaran bila
-   TV WS ditolak IP datacenter / kena quota. YAHOO DIHAPUS (Bos).
+   TV WS ditolak IP datacenter / kena quota. DUKASCOPY cadangan
+   KETIGA — satu-satunya sumber gratis untuk XAG/USD (perak):
+   TwelveData paket gratis tidak mencakupnya, TV WS ditolak.
+   YAHOO DIHAPUS (Bos).
 
    STICKY SOURCE (lib bersama source-sticky.ts, dipakai juga oleh
    server-candles utk backtest Pine): sumber yang terakhir SUKSES
@@ -210,8 +214,9 @@ async function setKvCache(key: string, data: Ohlcv[], source: string, ttlSeconds
 const SOURCE_FETCHERS: Record<string, (s: string, i: string, l: number) => Promise<Ohlcv[] | null>> = {
   tradingview: (s, i, l) => fetchTradingViewCandles(s, i, l),
   twelvedata: (s, i, l) => fetchTwelveDataCandles(s, i, l),
+  dukascopy: (s, i, l) => fetchDukascopyCandles(s, i, l),
 }
-const SOURCE_ORDER = ['tradingview', 'twelvedata']
+const SOURCE_ORDER = ['tradingview', 'twelvedata', 'dukascopy']
 
 async function fetchChain(
   symbol: string,
@@ -233,8 +238,8 @@ async function fetchChain(
     } catch { /* sticky gagal → jatuh ke urutan kanonik */ }
   }
 
-  /* 1..2) URUTAN KANONIK: TradingView → TwelveData (Bos: "semua
-     ambil dari TradingView"; Yahoo sudah dihapus) */
+  /* 1..3) URUTAN KANONIK: TradingView → TwelveData → Dukascopy
+     (Bos: "semua ambil dari TradingView"; Yahoo sudah dihapus) */
   for (const source of SOURCE_ORDER) {
     if (source === sticky) continue // sudah dicoba di atas
     try {

@@ -48,7 +48,11 @@ const SYMBOL_CHIPS: Array<{ id: string; label: string }> = [
   { id: 'USDJPY', label: 'USD/JPY' },
   { id: 'GBPJPY', label: 'GBP/JPY' },
   { id: 'AUDUSD', label: 'AUD/USD' },
-  { id: 'US100', label: 'US100' },
+  /* US100 DISEMBUNYIKAN 30 Nov 2026 (disetujui user): TIDAK ADA
+     sumber candle gratis — Dukascopy v1 tolak ("Unsupported data
+     feed version: 1"), TwelveData paket gratis tidak mencakup
+     NDX, TradingView WS ditolak IP datacenter. Tampilkan lagi
+     begitu ada sumbernya (jangan beli key cuma buat 1 simbol). */
   { id: 'BTCUSDT', label: 'BTC/USDT' },
   { id: 'ETHUSDT', label: 'ETH/USDT' },
   { id: 'SOLUSDT', label: 'SOL/USDT' },
