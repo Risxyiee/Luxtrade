@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 // kontak umum.
 import { getSupabaseAdminAsync } from '@/lib/supabase-admin-alt'
 import { rateLimitByEmail } from '@/lib/rate-limit'
-import { callLLM } from '@/lib/ai-llm'
+import { callGeminiOnly } from '@/lib/ai-llm'
 import { sendDiscordNotification } from '@/lib/discord'
 
 /**
@@ -13,9 +13,19 @@ import { sendDiscordNotification } from '@/lib/discord'
  * KEPUTUSAN USER 29 Nov 20:32 WIB: rules TIDAK lagi dikirim ke WA pribadi
  * ("kirim rules ke ai aja jangan kesaya diwa ganggu itu", "hapus wa saya
  * disitu"). Alur baru: pembeli isi form di /uji-strategi → AI membaca
- * rules dulu (cek kelengkapan, best-effort) → request tersimpan →
- * lux-agent menjalankan backtest manual (engine Python + Dukascopy) dan
- * mengirim laporan 3–5 hari kerja via email.
+ * rules dulu → request tersimpan → lux-agent menjalankan backtest
+ * (engine Python + Dukascopy) dan mengirim laporan 3–5 hari kerja
+ * via email.
+ *
+ * GATE GEMINI (user 30 Nov 19:28 WIB): rules HARUS ditangani Gemini —
+ * user isi strategi sampai lengkap, Gemini yang menilai + menstrukturkan,
+ * kalau sudah pas BARU dikirim ke VPS. Kalau Gemini bilang KURANG,
+ * request DITOLAK (422) dengan daftar yang kurang — tidak disimpan,
+ * tidak masuk Discord, user perbaiki lalu kirim ulang. Kalau Gemini
+ * down/timeout, request tetap tersimpan dengan aiCheck: null dan
+ * lux-agent mengecek manual seperti biasa (jangan blokir user gara-gara
+ * AI mati). Rules terstruktur (JSON) ikut disimpan di pesan — itu kontrak
+ * yang nanti dimakan engine generik di VPS (scope FULL, rules bebas).
  *
  * TIDAK ada tabel baru: request disimpan ke contact_messages (subject
  * '[Uji Strategi] <tier>') — admin inbox sudah menampilkan tabel itu,
@@ -25,10 +35,6 @@ import { sendDiscordNotification } from '@/lib/discord'
  * Body: { email, tier: 'lite'|'pro'|'extra', rules, orderRef?, name?,
  *   website? } ← website = honeypot anti-spam (bot mengisi → pura-pura
  *   sukses, persis /api/contact).
- *
- * AI check: best-effort, TIDAK PERNAH menggagalkan request. Kalau LLM
- * down/timeout, request tetap tersimpan dengan aiCheck: null dan
- * lux-agent mengecek manual seperti biasa.
  */
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -41,29 +47,60 @@ const TIER_LABEL: Record<Tier, string> = {
   extra: 'Tes Tambahan (Rp75.000)',
 }
 
+/** Rules terstruktur hasil Gemini — kontrak untuk engine generik VPS.
+ *  Nilai "tidak disebut" diisi null, bukan dikarang. extra menampung
+ *  filter/aturan lain (sesi, max loss/hari, dll) sebagai teks bebas. */
+interface StructuredRules {
+  pair: string | null
+  timeframe: string | null
+  entry: string | null
+  stopLoss: string | null
+  takeProfit: string | null
+  riskPerTrade: string | null
+  extra: string | null
+}
+
 interface AiCheck {
   lengkap: boolean
   kurang: string[]
   catatan: string
+  terstruktur: StructuredRules | null
 }
 
-/** Cek kelengkapan rules via LLM (Groq lewat rantai callLLM). */
+/** Cek kelengkapan + strukturkan rules via GEMINI SAJA (callGeminiOnly).
+ *  Lengkap = ada entry, stop loss, take profit, pair, timeframe, dan
+ *  risk per trade. Kalau ada yang ambigu atau tidak disebut, sebutkan
+ *  di "kurang" — JANGAN menebak isinya. Gagal/parse error → null
+ *  (caller jatuh ke jalur manual, bukan memblokir user). */
 async function checkRulesWithAI(rules: string): Promise<AiCheck | null> {
   try {
-    const res = await callLLM(
-      'Kamu asisten backtest Luxtradee. Tugasmu menilai apakah rules strategi trading berikut cukup lengkap untuk diuji di data historis. Jawab HANYA JSON valid tanpa teks lain: {"lengkap": true/false, "kurang": ["..."], "catatan": "..."}. Lengkap = ada entry, stop loss, take profit, pair, timeframe, dan risk per trade. Kalau ada yang ambigu atau tidak disebut, sebutkan di "kurang". "catatan" maksimal 1 kalimat Bahasa Indonesia.',
+    const res = await callGeminiOnly(
+      'Kamu asisten backtest Luxtradee. Tugasmu: (1) menilai apakah rules strategi trading berikut cukup lengkap untuk diuji di data historis, (2) menstrukturkannya. Jawab HANYA JSON valid tanpa teks lain: {"lengkap": true/false, "kurang": ["..."], "catatan": "...", "terstruktur": {"pair": "..."/null, "timeframe": "..."/null, "entry": "..."/null, "stopLoss": "..."/null, "takeProfit": "..."/null, "riskPerTrade": "..."/null, "extra": "..."/null}}. Lengkap = ada entry, stop loss, take profit, pair, timeframe, dan risk per trade. Kalau ada yang ambigu atau tidak disebut, sebutkan di "kurang" dan isi null di "terstruktur" — JANGAN menebak atau mengarang nilai. "catatan" maksimal 1 kalimat Bahasa Indonesia.',
       rules.slice(0, 4000),
-      300,
-      { timeoutMs: 12_000 },
+      600,
+      12_000,
     )
     if (!res?.text) return null
     const cleaned = res.text.replace(/```json|```/g, '').trim()
-    const parsed = JSON.parse(cleaned) as Partial<AiCheck>
+    const parsed = JSON.parse(cleaned) as Partial<AiCheck> & { terstruktur?: Partial<StructuredRules> }
     if (typeof parsed.lengkap !== 'boolean') return null
+    const t = parsed.terstruktur && typeof parsed.terstruktur === 'object' ? parsed.terstruktur : null
+    const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 500) : null)
     return {
       lengkap: parsed.lengkap,
       kurang: Array.isArray(parsed.kurang) ? parsed.kurang.map(String).slice(0, 6) : [],
       catatan: String(parsed.catatan || '').slice(0, 200),
+      terstruktur: t
+        ? {
+            pair: str(t.pair),
+            timeframe: str(t.timeframe),
+            entry: str(t.entry),
+            stopLoss: str(t.stopLoss),
+            takeProfit: str(t.takeProfit),
+            riskPerTrade: str(t.riskPerTrade),
+            extra: str(t.extra),
+          }
+        : null,
     }
   } catch {
     return null
@@ -107,8 +144,20 @@ export async function POST(request: NextRequest) {
     })
     if (rl) return rl
 
-    // AI baca rules dulu (best-effort — gagal = lanjut tanpa check).
+    // GATE GEMINI: rules dibaca Gemini dulu. KURANG → tolak (422),
+    // jangan simpan, jangan notif Discord — user perbaiki lalu kirim
+    // ulang. Gemini down (aiCheck null) → lanjut jalur manual.
     const aiCheck = await checkRulesWithAI(rules)
+    if (aiCheck && !aiCheck.lengkap) {
+      return NextResponse.json(
+        {
+          error: 'Rules belum lengkap — lengkapi dulu sebelum dikirim.',
+          kurang: aiCheck.kurang,
+          aiCheck,
+        },
+        { status: 422 },
+      )
+    }
 
     const admin = await getSupabaseAdminAsync()
     if (!admin) {
@@ -116,10 +165,8 @@ export async function POST(request: NextRequest) {
     }
 
     const aiNote = aiCheck
-      ? aiCheck.lengkap
-        ? '[AI check: rules LENGKAP]'
-        : `[AI check: KURANG — ${aiCheck.kurang.join('; ') || 'tidak jelas'}]`
-      : '[AI check: dilewati (LLM tidak tersedia)]'
+      ? '[Gemini: rules LENGKAP — siap kirim VPS]'
+      : '[AI check: dilewati (Gemini tidak tersedia)]'
 
     // Backtest pertama GRATIS — 50 pendaftar PRO pertama (Business plan
     // founder 30 Nov 2026, Bonus 1). Tandai request ini supaya founder bisa
@@ -152,7 +199,8 @@ export async function POST(request: NextRequest) {
       freeFirst ? 'Backtest pertama GRATIS (50 pendaftar PRO pertama)' : null,
       orderRef ? `Order ref: ${orderRef}` : null,
       aiNote,
-      aiCheck?.catatan ? `Catatan AI: ${aiCheck.catatan}` : null,
+      aiCheck?.catatan ? `Catatan Gemini: ${aiCheck.catatan}` : null,
+      aiCheck?.terstruktur ? `Rules terstruktur (Gemini): ${JSON.stringify(aiCheck.terstruktur)}` : null,
       '',
       rules,
     ]

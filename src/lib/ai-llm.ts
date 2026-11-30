@@ -521,6 +521,27 @@ export async function callGroqOnly(systemPrompt: string, userPrompt: LLMUserInpu
   return null
 }
 
+/** Gemini SAJA (tanpa Mortera/Groq/OpenRouter) — gate Uji Strategi.
+    Keputusan user 30 Nov 2026 19:28 WIB: rules strategi HARUS ditangani
+    Gemini — kalau sudah pas baru dikirim ke VPS. Mengembalikan null
+    (bukan throw) kalau key tidak ada / cooldown / gagal — caller
+    (backtest-request) jatuh ke jalur manual, bukan memblokir user. */
+export async function callGeminiOnly(systemPrompt: string, userPrompt: LLMUserInput, maxTokens = 800, timeoutMs?: number): Promise<LLMResult | null> {
+  await hydrateCooldowns()
+  const geminiKey = await getGeminiKey()
+  if (!geminiKey || isCool('gemini')) return null
+  const notes: string[] = []
+  const t0 = Date.now()
+  const res = await callGemini(geminiKey, systemPrompt, userPrompt, maxTokens, notes, timeoutMs)
+  if (res) {
+    void recordRecent({ at: Date.now(), provider: 'gemini', model: GEMINI_MODEL, ok: true, ms: Date.now() - t0 })
+    return res
+  }
+  void recordRecent({ at: Date.now(), provider: 'gemini', model: GEMINI_MODEL, ok: false, ms: Date.now() - t0, reason: lastNote(notes) })
+  if (!isCool('gemini')) await cool('gemini', COOLDOWN_MS_LIMIT)
+  return null
+}
+
 /** OpenAI-compatible (Mortera, Groq & OpenRouter) + auto-discover. */
 async function callOpenAICompatible(
   label: 'mortera' | 'groq' | 'openrouter',

@@ -152,7 +152,14 @@ export default function UjiStrategiPage() {
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.success) {
         setFormStatus('error')
-        setFormMsg(data.error || 'Gagal mengirim. Coba lagi.')
+        // GATE GEMINI (30 Nov 2026): 422 = rules kurang — tampilkan yang
+        // kurang, form TIDAK dikosongkan supaya user bisa langsung perbaiki.
+        if (Array.isArray(data.kurang) && data.kurang.length > 0) {
+          if (data.aiCheck) setAiCheck(data.aiCheck)
+          setFormMsg(`Rules belum lengkap — yang kurang: ${data.kurang.join(', ')}. Lengkapi di form lalu kirim lagi.`)
+        } else {
+          setFormMsg(data.error || 'Gagal mengirim. Coba lagi.')
+        }
         return
       }
       setFormStatus('done')
