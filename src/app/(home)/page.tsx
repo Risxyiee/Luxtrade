@@ -63,7 +63,7 @@ export default function LuxTradeLanding() {
     setShowLegalModal(true)
   }
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [promoCode, setPromoCode] = useState<string>('TRADERCEPAT')
+  const [promoCode, setPromoCode] = useState<string>('LUX20K')
   const [promoRemaining, setPromoRemaining] = useState<number | null>(30)
   const [promoMax, setPromoMax] = useState<number>(30)
   const [promoActive, setPromoActive] = useState<boolean | null>(null)
