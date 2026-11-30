@@ -512,6 +512,22 @@ export default function PromoCodesPage() {
           )}
         </AnimatePresence>
 
+        {/* Sync Database — SELALU TAMPIL (30 Nov 2026). Dulu tombol ini cuma muncul
+            kalau ada tabel hilang; habis klik pertama tabel kebentuk, tombolnya
+            HILANG, padahal db-sync masih dibutuhkan (buat LUX20K, kolom baru).
+            db-sync itu idempotent (aman diklik berkali-kali). */}
+        <div className="flex justify-end">
+          <Button
+            onClick={handleSync}
+            disabled={syncing}
+            variant="outline"
+            className="border-white/10 text-gray-300 hover:bg-white/5"
+          >
+            {syncing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <DatabaseBackup className="h-4 w-4 mr-2" />}
+            {syncing ? 'Syncing...' : 'Sync Database'}
+          </Button>
+        </div>
+
         {/* Create New Promo */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
           <Card className="bg-[#0e1117]/80 backdrop-blur-xl border-white/[0.06]">
