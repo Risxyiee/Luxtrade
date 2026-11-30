@@ -159,11 +159,16 @@ export default function LuxTradeLanding() {
               NODE_ENV guard: hanya render di dev lokal — production build (CF) tidak menampilkan. */}
           {process.env.NODE_ENV !== 'production' && <VideoReviewBanner />}
           <HeroSection language={language} />
+          {/* FIX posisi (audit CRO 30 Nov 2026): ContohAnalisis dipindah ke
+              sini — tepat setelah hero. Janji 1 baris + 3 contoh trade nyata
+              (Dukascopy H1) adalah bukti yang bikin visitor percaya SEBELUM
+              disuruh coba. Sebelumnya terkubur di seksi ke-9, kebanyakan
+              visitor tidak pernah scroll sampai situ. */}
+          <ContohAnalisisSection language={language} />
           {/* HERO = COBA AUTO-JURNAL TANPA DAFTAR (30 Nov 2026, fokus retensi/
-              konversi): GuestJournalCTA dipindah ke sini — tepat setelah hero —
-              supaya visitor LANGSUNG upload screenshot & lihat hasil AI, tanpa
-              signup dulu. Sebelumnya komponen ini terkubur setelah tutorial
-              interaktif (±7 seksi di bawah). */}
+              konversi): GuestJournalCTA tepat setelah bukti — visitor lihat
+              contoh nyata dulu, baru upload screenshot & lihat hasil AI,
+              tanpa signup dulu. */}
           <GuestJournalCTA language={language} />
           <SocialProofBar language={language} />
           {/* Chart demo live TradingView (direktif Bos 11 Nov: "ganti
@@ -184,11 +189,6 @@ export default function LuxTradeLanding() {
           {/* GuestJournalCTA dipindah ke atas (tepat setelah HeroSection) —
               lihat komentar di atas. */}
           <CaraKerjaSection language={language} />
-          {/* 3 contoh analisis nyata + janji 1 baris + trial flow — Business
-              plan founder 30 Nov 2026 (tenggat 5 Des). Angka trade = data
-              Dukascopy H1 asli, terverifikasi dari xauusd_h1.csv. Ditaruh
-              setelah Cara Kerja (bukti AI bekerja) sebelum Uji Strategi. */}
-          <ContohAnalisisSection language={language} />
           {/* Uji Strategi (backtest lab) di landing page — 30 Nov 2026.
               Sebelumnya fitur ini cuma ada di navbar/sidebar, visitor yang
               scroll landing page tidak pernah tahu. Ditaruh sebelum Pricing

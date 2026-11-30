@@ -145,7 +145,7 @@ export default function HeroSection({ language = 'id' }: HeroSectionProps) {
             transition={{ duration: 0.5 }}
             className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/10 bg-white/5 backdrop-blur-sm text-xs font-mono tracking-wider text-blue-300"
           >
-            <Sparkles className="w-3 h-3" /> {language === 'en' ? 'PROP FIRM TRADING JOURNAL' : 'JURNAL TRADING PROP FIRM'}
+            <Sparkles className="w-3 h-3" /> {language === 'en' ? 'AI TRADING JOURNAL' : 'JURNAL TRADING AI'}
           </motion.div>
 
           <motion.h1
@@ -155,8 +155,8 @@ export default function HeroSection({ language = 'id' }: HeroSectionProps) {
             className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter max-w-2xl bg-clip-text text-transparent bg-gradient-to-b from-white via-white to-gray-600"
           >
             {language === 'en'
-              ? 'Stop Breaching. Pass Your Prop Firm Challenge.'
-              : 'Stop Breach. Lewati Challenge Prop Firm Kamu.'}
+              ? 'Know Exactly Why You Lost This Week.'
+              : 'Tahu Persis Kenapa Kamu Loss Minggu Ini.'}
           </motion.h1>
 
           <motion.p
@@ -166,8 +166,8 @@ export default function HeroSection({ language = 'id' }: HeroSectionProps) {
             className="max-w-xl text-lg text-gray-400"
           >
             {language === 'en'
-              ? 'Track trades, monitor drawdowns, and AI detects your losing patterns — starting from your very first trade screenshot.'
-              : 'Catat trade, pantau drawdown, dan AI deteksi pola loss kamu — mulai dari screenshot trade pertamamu.'}
+              ? 'Upload your trade screenshot — in 5 minutes, AI shows you the losing patterns you never noticed. No card, no install.'
+              : 'Upload screenshot trademu — dalam 5 menit AI tunjukin pola loss yang selama ini nggak kamu sadari. Tanpa kartu, tanpa instalasi.'}
           </motion.p>
 
           <motion.div
