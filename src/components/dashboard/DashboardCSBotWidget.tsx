@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState, useRef, useEffect, useCallback } from 'react'
-import { Headphones, X, Send, Minus, ExternalLink } from 'lucide-react'
+import Image from 'next/image'
+import { X, Send, Minus, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface DashboardCSBotWidgetProps {
@@ -205,9 +206,7 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08] bg-gradient-to-r from-blue-500/5 to-cyan-500/5">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                <Headphones className="w-4 h-4 text-white" />
-              </div>
+              <Image src="/logo.png" alt="LuxTradee" width={32} height={32} className="w-8 h-8 rounded-full object-cover shadow-lg shadow-blue-500/20" />
               <div>
                 <span className="text-sm font-semibold text-white block leading-tight">
                   {language === 'id' ? 'Bantuan LuxTradee' : 'LuxTradee Support'}
@@ -242,9 +241,7 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
             {showWelcome && messages.length === 0 && (
               <div className="space-y-3">
                 <div className="flex items-start gap-2">
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Headphones className="w-3 h-3 text-white" />
-                  </div>
+                  <Image src="/logo.png" alt="LuxTradee" width={24} height={24} className="w-6 h-6 rounded-full object-cover flex-shrink-0 mt-0.5" />
                   <div className="bg-white/[0.06] text-gray-200 text-sm px-3 py-2 rounded-2xl rounded-bl-sm max-w-[85%]">
                     {welcomeMessage}
                   </div>
@@ -270,9 +267,7 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'items-start gap-2'}`}
               >
                 {msg.role === 'assistant' && (
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Headphones className="w-3 h-3 text-white" />
-                  </div>
+                  <Image src="/logo.png" alt="LuxTradee" width={24} height={24} className="w-6 h-6 rounded-full object-cover flex-shrink-0 mt-0.5" />
                 )}
                 <div
                   className={`text-sm px-3 py-2 max-w-[85%] whitespace-pre-wrap break-words ${
@@ -289,9 +284,7 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
             {/* Typing indicator */}
             {isLoading && (
               <div className="flex items-start gap-2">
-                <div className="w-6 h-6 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Headphones className="w-3 h-3 text-white" />
-                </div>
+                <Image src="/logo.png" alt="LuxTradee" width={24} height={24} className="w-6 h-6 rounded-full object-cover flex-shrink-0 mt-0.5" />
                 <div className="bg-white/[0.06] text-gray-200 text-sm px-3 py-2.5 rounded-2xl rounded-bl-sm">
                   <div className="flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-white/40 animate-bounce [animation-delay:0ms]" />
@@ -350,9 +343,7 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
           onClick={handleRestore}
           className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0d1117]/98 border border-white/[0.08] backdrop-blur-xl shadow-2xl shadow-black/40 hover:border-blue-500/30 transition-all cursor-pointer group"
         >
-          <div className="w-7 h-7 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 flex items-center justify-center">
-            <Headphones className="w-3.5 h-3.5 text-white" />
-          </div>
+          <Image src="/logo.png" alt="LuxTradee" width={28} height={28} className="w-7 h-7 rounded-full object-cover" />
           <span className="text-xs font-medium text-white/80 group-hover:text-white transition-colors">
             {language === 'id' ? 'Bantuan' : 'Support'}
           </span>
@@ -371,7 +362,7 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
           className="fixed bottom-4 right-4 z-50 w-11 h-11 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 shadow-lg shadow-blue-500/20 flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer group"
           aria-label={language === 'id' ? 'Buka bantuan' : 'Open support chat'}
         >
-          <Headphones className="w-5 h-5 text-white" />
+          <Image src="/logo.png" alt="LuxTradee" width={44} height={44} className="w-11 h-11 rounded-full object-cover" />
           {/* Pulse ring */}
           <span className="absolute inset-0 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 animate-ping opacity-20" />
           {/* Tooltip */}
