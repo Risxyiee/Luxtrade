@@ -87,6 +87,33 @@ export async function POST(request: NextRequest) {
     let durationMonths = isBacktestExtra ? 0 : plan === 'PRO_LIFETIME' ? 60 : plan === 'PRO_ANNUAL' ? 12 : plan === 'PRO_180_DAYS' ? 6 : 1
     let discountPercent = 0
 
+    // ── 5b. Grandfathering (keputusan user 30 Nov 2026: "tetap 49 ribu") ──
+    // 12 PRO yang langganan SEBELUM launching founding (30 Nov 2026) tetap
+    // bayar Rp49.000 saat perpanjang, TIDAK turun ke Rp20.000. Cek lewat
+    // user_subscriptions: langganan PRO pertama mereka mulai sebelum cutoff.
+    // User baru / yang pertama kali langganan sesudah cutoff bayar Rp20.000.
+    // Ditaruh SEBELUM validasi promo supaya diskon (kalau ada) dihitung dari
+    // harga legacy, bukan dari harga founding.
+    if (plan === 'PRO_30_DAYS' && adminClient) {
+      try {
+        const { data: firstSub } = await adminClient
+          .from('user_subscriptions')
+          .select('start_date')
+          .eq('user_id', user.id)
+          .eq('plan', 'PRO')
+          .order('start_date', { ascending: true })
+          .limit(1)
+          .maybeSingle()
+        const FOUNDING_LAUNCH = new Date('2026-11-30T00:00:00+07:00')
+        if (firstSub?.start_date && new Date(firstSub.start_date) < FOUNDING_LAUNCH) {
+          grossAmount = PRICING.PRO_30_DAYS_LEGACY // Rp49.000 (grandfathered)
+        }
+      } catch (gfErr) {
+        // Gagal cek = anggap user baru (bayar founding). Jangan blokir checkout.
+        console.warn('[Midtrans create-transaction] Grandfathering check failed, using founding price:', gfErr)
+      }
+    }
+
     // ── 6. Validate promo code (TRADERCEPAT etc.) ──────────────
     // Promo hanya untuk langganan PRO — tidak berlaku untuk tes one-off.
     if (promoCode && !isBacktestExtra) {

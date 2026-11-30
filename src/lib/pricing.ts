@@ -17,6 +17,10 @@ export const PRICING = {
   PRO_30_DAYS: 20000,      // Rp20.000 / Bulan — HARGA FOUNDING (aktif)
   PRO_30_DAYS_STANDARD: 35000, // Rp35.000 / Bulan — harga standar pasca-founding
   PRO_30_DAYS_ORIGINAL: 35000, // Harga standar — tampil DICORET di samping founding
+  PRO_30_DAYS_LEGACY: 49000, // Rp49.000 / Bulan — GRANDFATHERED utk 12 PRO lama
+  // (keputusan user 30 Nov 2026: "tetap 49 ribu"). 12 PRO yang langganan
+  // SEBELUM launching founding (30 Nov 2026) tetap bayar Rp49.000 saat
+  // perpanjang, TIDAK turun ke Rp20.000. User baru bayar Rp20.000.
   PRO_180_DAYS: 99000,    // LEGACY (tidak di tangga plan) — dipertahankan utk
   PRO_180_DAYS_ORIGINAL: 199000, // pelanggan 6-bln lama; JANGAN tampilkan di pricing
   PRO_ANNUAL: 350000,     // Rp350.000 / Tahun (hemat Rp70.000 vs 12×Rp35.000)
