@@ -120,8 +120,36 @@ export async function POST(request: NextRequest) {
         ? '[AI check: rules LENGKAP]'
         : `[AI check: KURANG — ${aiCheck.kurang.join('; ') || 'tidak jelas'}]`
       : '[AI check: dilewati (LLM tidak tersedia)]'
+
+    // Backtest pertama GRATIS — 50 pendaftar PRO pertama (Business plan
+    // founder 30 Nov 2026, Bonus 1). Tandai request ini supaya founder bisa
+    // menghitung klaimnya (fulfillment manual 3–5 hari kerja, kuota 2/bln
+    // TIDAK ditegakkan kode — jadi penanda ini yang jadi hitungannya).
+    // Syarat klaim: tier PRO + ini request backtest PERTAMA dari email ini +
+    // jumlah user PRO saat ini masih <= 50 (masih dalam 50 pendaftar pertama).
+    let freeFirst = false
+    if (tier === 'pro') {
+      try {
+        const { count: proCount } = await admin.from('profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('is_pro', true)
+        const { data: prior } = await admin.from('contact_messages')
+          .select('id')
+          .eq('email', email)
+          .like('subject', '[Uji Strategi]%')
+          .limit(1)
+        if ((proCount ?? 999) <= 50 && (!prior || prior.length === 0)) {
+          freeFirst = true
+        }
+      } catch (ffErr) {
+        // Gagal cek = anggap bukan klaim gratis (jangan blokir request).
+        console.warn('[backtest-request] free-first check failed:', (ffErr as any)?.message)
+      }
+    }
+
     const message = [
       `Tier: ${TIER_LABEL[tier]}`,
+      freeFirst ? 'Backtest pertama GRATIS (50 pendaftar PRO pertama)' : null,
       orderRef ? `Order ref: ${orderRef}` : null,
       aiNote,
       aiCheck?.catatan ? `Catatan AI: ${aiCheck.catatan}` : null,
@@ -134,7 +162,7 @@ export async function POST(request: NextRequest) {
     const { error: insertErr } = await admin.from('contact_messages').insert({
       name: name || email,
       email,
-      subject: `[Uji Strategi] ${TIER_LABEL[tier]}`,
+      subject: `${freeFirst ? '[GRATIS-1] ' : ''}[Uji Strategi] ${TIER_LABEL[tier]}`,
       message,
       user_agent: request.headers.get('user-agent') || '',
     })

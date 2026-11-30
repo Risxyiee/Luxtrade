@@ -237,6 +237,7 @@ export default function UjiStrategiPage() {
         : 'Jasa backtest lengkap, di dalam langganan PRO — plus semua yang sudah ada di PRO.',
       features: [
         isEnglish ? '2 backtests per month (full report)' : '2 backtest per bulan (laporan lengkap)',
+        isEnglish ? 'First backtest FREE — first 50 PRO signups only' : 'Backtest pertama GRATIS — 50 pendaftar PRO pertama',
         isEnglish ? '1 pair · XAUUSD H1 · Dukascopy data, 3 years' : '1 pair · XAUUSD H1 · data Dukascopy 3 tahun',
         'Win rate · Profit factor · Net',
         isEnglish ? 'Max drawdown + equity curve' : 'Max drawdown + equity curve',
