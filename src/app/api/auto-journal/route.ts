@@ -10,6 +10,7 @@ import { geminiVision, isGeminiAvailableAsync } from '@/lib/gemini'
 import { buildTradeAndJournalPrompt } from '@/lib/aiml-vision'
 import { runInBackground } from '@/lib/background'
 import { checkAIQuota, incrementAIQuota } from '@/lib/ai-quota'
+import { maybeWarnLossStreak } from '@/lib/loss-streak'
 
 // ==================== AUTH HELPER ====================
 
@@ -842,6 +843,20 @@ export async function POST(request: NextRequest) {
             }
           } catch (achErr) {
             console.warn(`⚠️ [AutoJournal BG] Achievement check failed:`, achErr)
+          }
+        })(),
+        // Peringatan loss beruntun (Business plan 30 Nov 2026, Bonus 2 PRO):
+        // email sekali sehari saat trade ini adalah loss ke-2 hari ini.
+        // PRO + owner saja; free user tidak dapat (ini benefit PRO).
+        (async () => {
+          if (!(pro || isOwner)) return
+          try {
+            const result = await createClientForApi(request)
+            const bgClient = result.supabase
+            if (!bgClient) return
+            await maybeWarnLossStreak(bgClient, userId, user.email, ai.profitLoss)
+          } catch (err: any) {
+            console.warn(`⚠️ [AutoJournal BG] Loss-streak check failed:`, err.message)
           }
         })(),
       ])
