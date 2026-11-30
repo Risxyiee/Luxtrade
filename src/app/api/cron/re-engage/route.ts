@@ -5,6 +5,7 @@ import {
   getReEngagementNoTradeHtml,
   getReEngagementHasTradeHtml,
   getReEngagementDay7Html,
+  getColdWinbackHtml,
 } from '@/lib/email'
 import { getCronAdmin, fetchAllRows, isMissingTableError, chunk } from '@/lib/cron-supabase'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -29,6 +30,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  * Supports ?dry=true for preview without sending.
  *
  * Cron: runs daily at 10:00 AM WIB (03:00 UTC) via Cloudflare Workers cron trigger
+ *
+ * ONE-TIME COLD WIN-BACK (30 Nov 2026): ?cohort=cold menarget user daftar
+ * >31 hari lalu dengan 0 trade — mereka jatuh di luar semua window drip di
+ * atas ("dead zone" audit aktivasi). HANYA jalan kalau ?cohort=cold disebut
+ * eksplisit (cron harian TIDAK mengirimnya); dedup via email_type
+ * 'cold_winback' + filter unsubscribe yang sama seperti drip.
  */
 export const dynamic = 'force-dynamic'
 
@@ -41,9 +48,9 @@ interface TargetUser {
   created_at: string
   last_sign_in_at: string | null
   trade_count: number
-  email_type: 'no_trade' | 'has_trade' | 'day7_autoimport' | 'day14_autoimport' | 'day30_final'
-  /** langkah drip asal kandidat: d1 = 24-48 jam, d7 = 7-8 hari, d14 = 14-15 hari, d30 = 30-31 hari */
-  step: 'd1' | 'd7' | 'd14' | 'd30'
+  email_type: 'no_trade' | 'has_trade' | 'day7_autoimport' | 'day14_autoimport' | 'day30_final' | 'cold_winback'
+  /** langkah drip asal kandidat: d1 = 24-48 jam, d7 = 7-8 hari, d14 = 14-15 hari, d30 = 30-31 hari, cold = >31 hari (win-back sekali kirim) */
+  step: 'd1' | 'd7' | 'd14' | 'd30' | 'cold'
 }
 
 /**
@@ -53,8 +60,9 @@ interface TargetUser {
  * auth.users is NOT exposed via PostgREST — use the admin Auth API listUsers()
  * pagination instead, then filter in JS. Trade counts come from public.trades.
  */
-async function getTargetUsers(admin: SupabaseClient, force: boolean): Promise<TargetUser[]> {
+async function getTargetUsers(admin: SupabaseClient, force: boolean, cohort?: string): Promise<TargetUser[]> {
   const now = Date.now()
+  const isCold = cohort === 'cold'
   // STEP D+1: daftar 24-48 jam lalu & tidak pernah balik setelah hari daftar
   const freshStart = new Date(now - 48 * 3600 * 1000)
   const freshEnd = new Date(now - 24 * 3600 * 1000)
@@ -86,6 +94,15 @@ async function getTargetUsers(admin: SupabaseClient, force: boolean): Promise<Ta
         created_at: u.created_at || '',
         last_sign_in_at: u.last_sign_in_at || null,
         trade_count: 0,
+      }
+      if (isCold) {
+        // ONE-TIME cold win-back: daftar >31 hari lalu (di luar semua window
+        // drip). 0-trade + unsubscribe + dedup dicek di bawah seperti drip.
+        const coldCutoff = new Date(now - 31 * 86400_000)
+        if (createdAt < coldCutoff) {
+          candidates.push({ ...base, email_type: 'cold_winback', step: 'cold' })
+        }
+        continue
       }
       if (force) {
         // mode tes: semua user terkonfirmasi = kandidat D+1 ( perilaku lama )
@@ -149,7 +166,7 @@ async function getTargetUsers(admin: SupabaseClient, force: boolean): Promise<Ta
     rows.forEach((r: any) => tradeCounts.set(r.user_id, (tradeCounts.get(r.user_id) || 0) + 1))
   }
 
-  // 4. Final: D+1 → no_trade/has_trade; D+7/D+14/D+30 → HANYA yang masih 0 trade
+  // 4. Final: D+1 → no_trade/has_trade; D+7/D+14/D+30/cold → HANYA yang masih 0 trade
   return candidates
     .filter(c => c.step === 'd1' || (tradeCounts.get(c.user_id) || 0) === 0)
     .filter(c => !unsubSet.has(c.user_id))
@@ -188,6 +205,9 @@ async function sendReEngagementEmail(user: TargetUser): Promise<boolean> {
     // Sentuhan terakhir (D+30) — isi tetap pitch cara otomatis.
     html = getReEngagementDay7Html(name, ctaUrl, unsubUrl)
     subject = `Sebulan lalu kamu daftar — 1 menit buat mulai 📸 — LuxTradee`
+  } else if (user.email_type === 'cold_winback') {
+    html = getColdWinbackHtml(name, ctaUrl, unsubUrl)
+    subject = `Daftar sebulan lalu, jurnal masih kosong — coba cara 1 menit ini`
   } else {
     html = getReEngagementNoTradeHtml(name, ctaUrl, unsubUrl)
     subject = `Yuk Coba LuxTradee! 👑 — Upload 1 trade, dapat 1 hari PRO gratis`
@@ -233,6 +253,7 @@ async function handleRequest(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const dry = searchParams.get('dry') === 'true'
   const force = searchParams.get('force') === 'true'
+  const cohort = searchParams.get('cohort') || ''
 
   // Auth check (getEnvVar reads CF bindings/secrets reliably on Workers)
   // NOTE: ?force=true no longer bypasses auth.
@@ -252,7 +273,7 @@ async function handleRequest(request: NextRequest) {
     if (!admin) {
       return NextResponse.json({ error: 'Database not available', sent: 0 })
     }
-    let users = await getTargetUsers(admin, force)
+    let users = await getTargetUsers(admin, force, cohort)
 
     if (users.length === 0) {
       return NextResponse.json({
