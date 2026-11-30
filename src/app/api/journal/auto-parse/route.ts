@@ -5,6 +5,7 @@ import { checkAIQuota, incrementAIQuota } from '@/lib/ai-quota'
 import { callLLM, extractJson } from '@/lib/ai-llm'
 import { analyzeImageWithAiml } from '@/lib/aiml-vision'
 import { analyzeImageWithZAIVision } from '@/lib/zai-vision'
+import { findGuestMistake, type GuestMistake } from '@/lib/guest-mistake'
 
 /**
  * ============================================================
@@ -247,6 +248,8 @@ async function handleImage(request: NextRequest): Promise<NextResponse> {
     missing,
     provider,
     note: buildNote(missing, 'screenshot'),
+    // 1 kesalahan spesifik (rules deterministik — tanpa LLM, tanpa biaya).
+    mistake: findGuestMistake(out.fields, out.extra || { exit: '', profit: '' }) as GuestMistake | null,
   })
 }
 
@@ -294,6 +297,8 @@ async function handleText(request: NextRequest): Promise<NextResponse> {
     missing,
     provider: res.provider,
     note: buildNote(missing, 'teks'),
+    // 1 kesalahan spesifik (rules deterministik — tanpa LLM, tanpa biaya).
+    mistake: findGuestMistake(out.fields, { exit: '', profit: '' }) as GuestMistake | null,
   })
 }
 

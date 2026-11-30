@@ -110,7 +110,22 @@ async function fetchCandles(
     limit: String(limit),
     ...(nocache ? { nocache: 'true' } : {}),
   })
-  const res = await fetch(`/api/candles?${qs.toString()}`)
+  /* Timeout 15 dtk — tanpa ini, fetch yang menggantung bikin chart mentok
+     "Memuat…" selamanya (laporan 1 Des 00:33). Timeout → error jujur +
+     tombol "Coba Lagi", bukan loading abadi. */
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 15_000)
+  let res: Response
+  try {
+    res = await fetch(`/api/candles?${qs.toString()}`, { signal: ctrl.signal })
+  } catch (e) {
+    if ((e as Error)?.name === 'AbortError') {
+      throw new Error(`Data candle ${symbol} ${interval} kelamaan (>15 dtk) — coba lagi.`)
+    }
+    throw e
+  } finally {
+    clearTimeout(timer)
+  }
   const json = (await res.json().catch(() => null)) as {
     success?: boolean
     data?: Candle[]

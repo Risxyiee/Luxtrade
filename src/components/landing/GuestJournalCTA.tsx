@@ -29,6 +29,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { PenLine, CheckCircle2, Trash2, Lock, Sparkles, Loader2, Upload, ImageIcon, X, Activity } from 'lucide-react'
+import { findGuestMistake, type GuestMistake } from '@/lib/guest-mistake'
 
 interface GuestJournalCTAProps {
   language?: 'id' | 'en'
@@ -46,6 +47,8 @@ type GuestTrade = {
   /** Ekstra dari Auto Jurnal FOTO (dashboard-style) — opsional. */
   profit?: string
   exit?: string
+  /** 1 kesalahan spesifik (rules deterministik) — dihitung saat simpan. */
+  mistake?: GuestMistake | null
   createdAt: string
 }
 
@@ -55,6 +58,8 @@ type AutoResult = {
   missing: string[]
   note: string
   source: 'image' | 'text'
+  /** 1 kesalahan spesifik dari server (auto-parse) — null kalau rapi. */
+  mistake?: GuestMistake | null
 }
 
 const STORAGE_KEY = 'luxtradee_guest_journal'
@@ -168,6 +173,8 @@ export default function GuestJournalCTA({ language = 'id' }: GuestJournalCTAProp
     setError('')
     const trade: GuestTrade = {
       ...form,
+      // 1 kesalahan spesifik — dihitung langsung di browser (rules murni).
+      mistake: findGuestMistake(form, { exit: '', profit: '' }),
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       createdAt: new Date().toISOString(),
     }
@@ -279,6 +286,7 @@ export default function GuestJournalCTA({ language = 'id' }: GuestJournalCTAProp
         missing: Array.isArray(data.missing) ? data.missing.map(String) : [],
         note: String(data.note || ''),
         source: data.source === 'text' ? 'text' : 'image',
+        mistake: (data.mistake ?? null) as GuestMistake | null,
       })
       setAutoNote('')
       setJustSaved(false)
@@ -300,6 +308,7 @@ export default function GuestJournalCTA({ language = 'id' }: GuestJournalCTAProp
       ...autoResult.fields,
       profit: autoResult.extra.profit,
       exit: autoResult.extra.exit,
+      mistake: autoResult.mistake ?? null,
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       createdAt: new Date().toISOString(),
     }
@@ -669,6 +678,28 @@ export default function GuestJournalCTA({ language = 'id' }: GuestJournalCTAProp
 
                     <p className="text-[11px] text-white/50 leading-relaxed mb-3">{autoResult.note}</p>
 
+                    {/* ── 1 KESALAHAN SPESIFIK (baru 1 Des 2026): rules
+                         deterministik dari angka trade — tanpa LLM, tanpa
+                         biaya. Muncul langsung di kartu hasil, tanpa daftar.
+                         Kalau trade rapi (mistake null) → tidak tampil. ── */}
+                    {autoResult.mistake && (
+                      <div className="rounded-lg border border-blue-400/40 bg-blue-500/10 px-3 py-2.5 mb-3">
+                        <div className="text-[10px] font-bold tracking-wider text-blue-300 uppercase mb-1">
+                          {isEn ? 'Mistake flagged' : 'Kesalahan yang ditandai'}
+                        </div>
+                        <p className="text-xs font-bold text-white">
+                          {isEn ? autoResult.mistake.titleEn : autoResult.mistake.title}
+                        </p>
+                        <p className="text-[11px] text-white/70 leading-relaxed mt-1">
+                          {isEn ? autoResult.mistake.detailEn : autoResult.mistake.detail}
+                        </p>
+                        <p className="text-[11px] text-blue-200 leading-relaxed mt-1.5">
+                          <span className="font-bold">{isEn ? 'Do this: ' : 'Lakukan ini: '}</span>
+                          {isEn ? autoResult.mistake.fixEn : autoResult.mistake.fix}
+                        </p>
+                      </div>
+                    )}
+
                     <div className="flex flex-col sm:flex-row gap-2">
                       <button
                         type="button"
@@ -935,6 +966,19 @@ export default function GuestJournalCTA({ language = 'id' }: GuestJournalCTAProp
                       {t.lot ? ` · ${t.lot} lot` : ''}
                     </span>
                     {t.note && <div className="text-white/50 mt-1">— {t.note}</div>}
+                    {t.mistake && (
+                      <div className="mt-2 rounded-lg border border-blue-400/30 bg-blue-500/[0.08] px-2.5 py-2">
+                        <div className="text-[10px] font-bold tracking-wider text-blue-300 uppercase">
+                          {isEn ? 'Mistake flagged' : 'Kesalahan yang ditandai'}
+                        </div>
+                        <div className="text-[11px] font-bold text-white mt-0.5">
+                          {isEn ? t.mistake.titleEn : t.mistake.title}
+                        </div>
+                        <div className="text-[11px] text-blue-200/90 mt-0.5">
+                          {isEn ? t.mistake.fixEn : t.mistake.fix}
+                        </div>
+                      </div>
+                    )}
                   </li>
                 ))}
                 {trades.length > 5 && (
