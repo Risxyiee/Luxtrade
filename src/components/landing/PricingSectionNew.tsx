@@ -40,15 +40,17 @@ export default function PricingSectionNew({
     }
   }
 
-  // Pricing constants — DISKON AKUISISI 30 Nov 2026 (Bos): bulanan Rp20K
-  // (dicoret Rp49K); tahunan Rp179K (hemat Rp61K vs 12× bulanan Rp240K).
-  // Harga promo = 50% dari harga baru (kode aktif LUX20K, 50% bulan pertama;
-  // angka ini cuma tampilan — diskon riil ikut DB promo_codes).
+  // Pricing constants — BUSINESS PLAN founder (30 Nov 2026): PRO Founding
+  // Rp20K/bln (dikunci seumur hidup, 100 kursi pertama, 88 tersisa; dicoret
+  // harga standar Rp35K); PRO Tahunan Rp350K (hemat Rp70K vs 12×Rp35K =
+  // Rp420K). Harga promo = 50% bulan pertama (kode aktif LUX20K; angka ini
+  // cuma tampilan — diskon riil ikut DB promo_codes).
   const monthlyPrice = 'Rp20K'
-  const monthlyOriginalPrice = 'Rp49K'
-  const annualPrice = 'Rp179K'
-  const annualSavings = 'Rp61K'
+  const monthlyOriginalPrice = 'Rp35K'
+  const annualPrice = 'Rp350K'
+  const annualSavings = 'Rp70K'
   const monthlyPromoPrice = 'Rp10K'
+  const foundingSeatsLeft = 88
 
   return (
     <section id="pricing" className="py-32 relative z-10">
@@ -145,8 +147,8 @@ export default function PricingSectionNew({
               <div className="absolute top-0 right-8 -translate-y-1/2 bg-gradient-to-r from-blue-500 to-blue-400 text-white text-xs px-3 py-1 rounded-full font-mono">
                 {language === 'en' ? 'MOST POPULAR' : 'PALING POPULER'}
               </div>
-              <h3 className="text-xl font-bold mb-2 text-blue-400">{language === 'en' ? 'PRO' : 'PRO'}</h3>
-              <p className="text-gray-400 text-sm mb-6">{language === 'en' ? 'For serious traders building an edge and passing prop firms.' : 'Untuk serius membangun edge dan lewati prop firm.'}</p>
+              <h3 className="text-xl font-bold mb-2 text-blue-400">{language === 'en' ? 'PRO Founding' : 'PRO Founding'}</h3>
+              <p className="text-gray-400 text-sm mb-6">{language === 'en' ? 'For serious traders building an edge and passing prop firms. Founding price locked for life — 100 seats only.' : 'Untuk serius membangun edge dan lewati prop firm. Harga founding dikunci seumur hidup — 100 kursi saja.'}</p>
 
               <div className="mb-6">
                 {promoApplied ? (
@@ -155,7 +157,7 @@ export default function PricingSectionNew({
                       {isAnnual ? annualPrice : monthlyPrice}
                     </span>
                     <span className="text-4xl font-bold text-blue-400">
-                      {isAnnual ? 'Rp90K' : monthlyPromoPrice}
+                      {isAnnual ? 'Rp175K' : monthlyPromoPrice}
                     </span>
                     <span className="text-gray-500 pb-1">
                       {isAnnual
@@ -172,7 +174,7 @@ export default function PricingSectionNew({
                     )}
                     {isAnnual && (
                       <span className="text-gray-500 line-through text-base mr-1 pb-0.5">
-                        Rp240K
+                        Rp420K
                       </span>
                     )}
                     <span className="text-4xl font-bold text-white">
@@ -192,9 +194,16 @@ export default function PricingSectionNew({
                     className="mt-1 text-xs text-blue-400 font-medium"
                   >
                     {language === 'en'
-                      ? '~34% off compared to monthly'
-                      : '~34% lebih murah dari bulanan'}
+                      ? '~17% off vs standard monthly (Rp35K × 12)'
+                      : '~17% lebih murah dari bulanan standar (Rp35K × 12)'}
                   </motion.p>
+                )}
+                {!isAnnual && !promoApplied && (
+                  <p className="mt-1 text-xs text-blue-400 font-medium">
+                    {language === 'en'
+                      ? `Founding price locked for life — ${foundingSeatsLeft} of 100 seats left. After that: Rp35K/month.`
+                      : `Harga founding dikunci seumur hidup — sisa ${foundingSeatsLeft} dari 100 kursi. Setelah penuh: Rp35K/bulan.`}
+                  </p>
                 )}
                 {promoApplied && (
                   <div className="mt-2 flex items-center gap-2 text-xs font-mono bg-blue-500/10 text-blue-400 border border-blue-500/20 px-3 py-1.5 rounded-full w-fit animate-float-lux">

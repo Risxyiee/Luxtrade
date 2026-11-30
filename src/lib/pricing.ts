@@ -6,19 +6,21 @@
  */
 
 export const PRICING = {
-  // PRO Subscription Plans — DISKON AKUISISI 30 Nov 2026 (Bos: "harga
-  // diskon lagi sampe banyak user yang daftar, baru dinaikin lagi 20 ribu
-  // aja" + "dicoret aja biar menarik" + "yang penting kalau diapply harga
-  // jadi 20 ribu"). Bulanan Rp20.000 (dicoret Rp49.000); 6 bln Rp99.000
-  // (dicoret Rp199.000); tahunan Rp179.000 (dicoret Rp390.000). RENCANA
-  // NAIK: kalau user sudah banyak, bulanan naik +Rp20.000 → Rp40.000
-  // (6 bln & tahunan ikut disesuaikan saat itu).
-  PRO_30_DAYS: 20000,      // Rp20.000 / Bulan (dicoret Rp49.000)
-  PRO_30_DAYS_ORIGINAL: 49000, // Harga normal bulanan — tampil DICORET
-  PRO_180_DAYS: 99000,    // Rp99.000 / 6 Bulan (dicoret Rp199.000)
-  PRO_180_DAYS_ORIGINAL: 199000, // Harga normal 6 bulan — tampil DICORET
-  PRO_ANNUAL: 179000,     // Rp179.000 / Tahun (dicoret Rp390.000)
-  PRO_ANNUAL_ORIGINAL: 390000, // Harga normal tahunan — tampil DICORET
+  // TANGGA HARGA — BUSINESS PLAN founder (30 Nov 2026, verdict Not yet):
+  // Lite gratis 1x → PRO Founding Rp20.000/bln (dikunci seumur hidup, 100
+  // kursi pertama; 12 sudah ada → 88 tersisa) → PRO standar Rp35.000/bln
+  // (berlaku setelah 100 kursi founding penuh) → PRO Tahunan Rp350.000/thn
+  // (2 bln gratis dari harga standar: 12×Rp35.000=Rp420.000). Bulanan yang
+  // ditagih SEKARANG = Rp20.000 (founding masih ada kursinya). JANGAN ubah
+  // PRO_30_DAYS ke 35000 sebelum kursi founding penuh — itu mematikan
+  // penawaran founding. LUX20K (50% bln pertama) tetap jalan di atasnya.
+  PRO_30_DAYS: 20000,      // Rp20.000 / Bulan — HARGA FOUNDING (aktif)
+  PRO_30_DAYS_STANDARD: 35000, // Rp35.000 / Bulan — harga standar pasca-founding
+  PRO_30_DAYS_ORIGINAL: 35000, // Harga standar — tampil DICORET di samping founding
+  PRO_180_DAYS: 99000,    // LEGACY (tidak di tangga plan) — dipertahankan utk
+  PRO_180_DAYS_ORIGINAL: 199000, // pelanggan 6-bln lama; JANGAN tampilkan di pricing
+  PRO_ANNUAL: 350000,     // Rp350.000 / Tahun (hemat Rp70.000 vs 12×Rp35.000)
+  PRO_ANNUAL_ORIGINAL: 420000, // 12× harga standar — tampil DICORET
   PRO_LIFETIME: 299000,    // Rp299.000 (Lifetime - Founding Member, 30 slot)
 
   // Uji Strategi — produk one-off (bukan langganan): 1 tes backtest tambahan
@@ -70,10 +72,9 @@ export function getPlanPrice(plan: PricingPlan): number {
 }
 
 /**
- * Harga normal (sebelum diskon) utk tampilan coret — Bos 30 Nov 2026:
- * bulanan ditampilkan "Rp49.000 dicoret → Rp20.000" biar menarik.
- * Tangga harga resmi (diskon akuisisi): 20rb/1bln → 99rb/6bln →
- * 179rb/12bln → 299rb lifetime.
+ * Harga normal (sebelum diskon) utk tampilan coret — Business plan 30 Nov
+ * 2026: bulanan ditampilkan "Rp35.000 dicoret → Rp20.000 founding";
+ * tahunan "Rp420.000 dicoret → Rp350.000".
  */
 export function getPlanOriginalPrice(plan: PricingPlan): number | null {
   if (plan === 'PRO_30_DAYS') return PRICING.PRO_30_DAYS_ORIGINAL
