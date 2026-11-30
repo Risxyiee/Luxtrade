@@ -68,6 +68,8 @@ export default function LuxTradeLanding() {
   const [promoRemaining, setPromoRemaining] = useState<number | null>(30)
   const [promoMax, setPromoMax] = useState<number>(30)
   const [promoActive, setPromoActive] = useState<boolean | null>(null)
+  const [promoDiscountPercent, setPromoDiscountPercent] = useState<number>(50)
+  const [promoDurationMonths, setPromoDurationMonths] = useState<number>(1)
 
   const [landingStats, setLandingStats] = useState<LandingStats | null>(null)
 
@@ -118,6 +120,8 @@ export default function LuxTradeLanding() {
           setPromoRemaining(promoData.remainingQuota)
           setPromoMax(promoData.maxQuota)
           setPromoActive(promoData.isActive)
+          if (typeof promoData.discountPercent === 'number') setPromoDiscountPercent(promoData.discountPercent)
+          if (typeof promoData.durationMonths === 'number') setPromoDurationMonths(promoData.durationMonths)
         }
       })
     }, 1000)
@@ -201,6 +205,8 @@ export default function LuxTradeLanding() {
             promoActive={promoActive}
             promoRemaining={promoRemaining}
             promoMax={promoMax}
+            promoDiscountPercent={promoDiscountPercent}
+            promoDurationMonths={promoDurationMonths}
             handleProUpgrade={handleProUpgrade}
             language={language}
           />

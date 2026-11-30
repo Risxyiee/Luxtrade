@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Check, X, XCircle, Ticket, Lock, ArrowRight, Zap, ShieldCheck } from 'lucide-react'
+import { Check, X, XCircle, Ticket, Lock, ArrowRight, Zap, ShieldCheck, Copy } from 'lucide-react'
 import Link from 'next/link'
 
 interface PricingSectionNewProps {
@@ -10,6 +10,8 @@ interface PricingSectionNewProps {
   promoActive: boolean | null
   promoRemaining: number | null
   promoMax: number
+  promoDiscountPercent?: number
+  promoDurationMonths?: number
   handleProUpgrade: () => void
   language?: 'id' | 'en'
 }
@@ -19,6 +21,8 @@ export default function PricingSectionNew({
   promoActive,
   promoRemaining,
   promoMax,
+  promoDiscountPercent = 50,
+  promoDurationMonths = 1,
   handleProUpgrade,
   language = 'id',
 }: PricingSectionNewProps) {
@@ -26,18 +30,42 @@ export default function PricingSectionNew({
   const [promoApplied, setPromoApplied] = useState(false)
   const [promoError, setPromoError] = useState(false)
   const [isAnnual, setIsAnnual] = useState(false)
+  const [copied, setCopied] = useState(false)
 
-  const applyPromo = () => {
-    if (localPromo.trim().toUpperCase() === promoCode && promoActive) {
+  const applyPromo = (code?: string) => {
+    const value = (code ?? localPromo).trim().toUpperCase()
+    if (value === promoCode && promoActive) {
       setPromoApplied(true)
       setPromoError(false)
-    } else if (localPromo.trim().toUpperCase() === 'LUX20K') {
+    } else if (value === 'LUX20K') {
       setPromoApplied(true)
       setPromoError(false)
     } else {
       setPromoApplied(false)
       setPromoError(true)
     }
+  }
+
+  /** Satu ketuk dari banner promo: isi + terapkan kode aktif, lalu
+   *  scroll ke kartu PRO supaya harga diskonnya langsung kelihatan. */
+  const applyActivePromo = () => {
+    if (!promoCode) return
+    setLocalPromo(promoCode)
+    setPromoError(false)
+    applyPromo(promoCode)
+    document.getElementById('pro-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }
+
+  /** Salin kode promo (clipboard; gagal = isi input saja). */
+  const copyCode = async () => {
+    if (!promoCode) return
+    try {
+      await navigator.clipboard.writeText(promoCode)
+    } catch {
+      setLocalPromo(promoCode)
+    }
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 2000)
   }
 
   // Pricing constants — BUSINESS PLAN founder (30 Nov 2026): PRO Founding
@@ -52,7 +80,11 @@ export default function PricingSectionNew({
   const monthlyOriginalPrice = 'Rp35K'
   const annualPrice = 'Rp350K'
   const annualSavings = 'Rp70K'
-  const monthlyPromoPrice = 'Rp10K'
+  // Harga promo dihitung dari diskon DB (bukan hardcode) supaya banner +
+  // kartu PRO selalu konsisten: 50% → Rp10K/bln, Rp175K/thn.
+  const discountFactor = 1 - (promoDiscountPercent ?? 50) / 100
+  const monthlyPromoPrice = `Rp${Math.round((20000 * discountFactor) / 1000)}K`
+  const annualPromoPrice = `Rp${Math.round((350000 * discountFactor) / 1000)}K`
 
   return (
     <section id="pricing" className="py-32 relative z-10">
@@ -100,6 +132,60 @@ export default function PricingSectionNew({
               </motion.span>
             )}
           </div>
+
+          {/* Banner promo launching — kode aktif DITAMPILKAN (bukan cuma
+              placeholder input): visitor langsung tahu kodenya, bisa salin
+              1 ketuk atau langsung pakai. Hanya bila promo AKTIF di DB dan
+              masih ada kuota (angka dari /api/promo/active). */}
+          {promoActive === true && promoCode && (promoRemaining ?? 0) > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="mt-8 mx-auto max-w-xl"
+            >
+              <div className="relative rounded-2xl border border-blue-500/30 bg-gradient-to-r from-blue-500/15 via-blue-500/10 to-transparent p-5 text-left shadow-[0_0_40px_rgba(59,130,246,0.15)]">
+                <div className="flex items-center gap-2 mb-2">
+                  <Ticket className="w-4 h-4 text-blue-400" />
+                  <span className="text-[11px] font-bold tracking-[0.2em] text-blue-400">
+                    {language === 'en' ? 'LAUNCH PROMO' : 'PROMO LAUNCHING'}
+                  </span>
+                  <span className="ml-auto text-[11px] font-medium text-gray-400">
+                    {language === 'en'
+                      ? `${promoRemaining} of ${promoMax} left`
+                      : `Sisa ${promoRemaining} dari ${promoMax} kuota`}
+                  </span>
+                </div>
+                <p className="text-white font-semibold">
+                  {language === 'en'
+                    ? `${promoDiscountPercent}% off your first ${promoDurationMonths === 1 ? 'month' : `${promoDurationMonths} months`} — only ${isAnnual ? annualPromoPrice : monthlyPromoPrice}`
+                    : `${promoDiscountPercent}% ${promoDurationMonths === 1 ? 'bulan pertama' : `${promoDurationMonths} bulan pertama`} — cuma ${isAnnual ? annualPromoPrice : monthlyPromoPrice}`}
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <button
+                    onClick={copyCode}
+                    title={language === 'en' ? 'Copy code' : 'Salin kode'}
+                    className="flex items-center gap-2 bg-black/40 border border-white/15 rounded-lg px-3 py-2 font-mono font-bold tracking-widest text-white hover:border-blue-400/60 transition-colors cursor-pointer"
+                  >
+                    {promoCode}
+                    {copied ? <Check className="w-4 h-4 text-blue-400" /> : <Copy className="w-4 h-4 text-gray-400" />}
+                  </button>
+                  <span className="text-xs text-gray-400">
+                    {copied
+                      ? (language === 'en' ? 'Copied!' : 'Disalin!')
+                      : (language === 'en' ? 'Tap to copy' : 'Ketuk untuk salin')}
+                  </span>
+                  <button
+                    onClick={applyActivePromo}
+                    className="ml-auto px-4 py-2 bg-gradient-to-r from-blue-500 to-blue-400 rounded-lg text-sm font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer"
+                  >
+                    {language === 'en' ? 'Use Code' : 'Pakai Kode'}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
         </motion.div>
 
         <div className="grid md:grid-cols-2 gap-8">
@@ -135,6 +221,7 @@ export default function PricingSectionNew({
 
           {/* PRO CARD with glow effect */}
           <motion.div
+            id="pro-card"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -159,7 +246,7 @@ export default function PricingSectionNew({
                       {isAnnual ? annualPrice : monthlyPrice}
                     </span>
                     <span className="text-4xl font-bold text-blue-400">
-                      {isAnnual ? 'Rp175K' : monthlyPromoPrice}
+                      {isAnnual ? annualPromoPrice : monthlyPromoPrice}
                     </span>
                     <span className="text-gray-500 pb-1">
                       {isAnnual
