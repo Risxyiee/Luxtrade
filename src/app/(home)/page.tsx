@@ -35,6 +35,7 @@ const InteractiveTutorial = dynamic(() => import('@/components/landing/Interacti
 const TestimonialsSection = dynamic(() => import('@/components/landing/TestimonialsSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const ContentArticles = dynamic(() => import('@/components/landing/ContentArticles').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const CaraKerjaSection = dynamic(() => import('@/components/landing/CaraKerjaSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
+const ContohAnalisisSection = dynamic(() => import('@/components/landing/ContohAnalisisSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const UjiStrategiSection = dynamic(() => import('@/components/landing/UjiStrategiSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const TradingViewShowcase = dynamic(() => import('@/components/landing/TradingViewShowcase').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const PricingSectionNew = dynamic(() => import('@/components/landing/PricingSectionNew').then(m => ({ default: m.default })), { loading: () => loadingDiv })
@@ -183,6 +184,11 @@ export default function LuxTradeLanding() {
           {/* GuestJournalCTA dipindah ke atas (tepat setelah HeroSection) —
               lihat komentar di atas. */}
           <CaraKerjaSection language={language} />
+          {/* 3 contoh analisis nyata + janji 1 baris + trial flow — Business
+              plan founder 30 Nov 2026 (tenggat 5 Des). Angka trade = data
+              Dukascopy H1 asli, terverifikasi dari xauusd_h1.csv. Ditaruh
+              setelah Cara Kerja (bukti AI bekerja) sebelum Uji Strategi. */}
+          <ContohAnalisisSection language={language} />
           {/* Uji Strategi (backtest lab) di landing page — 30 Nov 2026.
               Sebelumnya fitur ini cuma ada di navbar/sidebar, visitor yang
               scroll landing page tidak pernah tahu. Ditaruh sebelum Pricing
