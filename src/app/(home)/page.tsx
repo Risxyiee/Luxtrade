@@ -35,6 +35,7 @@ const InteractiveTutorial = dynamic(() => import('@/components/landing/Interacti
 const TestimonialsSection = dynamic(() => import('@/components/landing/TestimonialsSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const ContentArticles = dynamic(() => import('@/components/landing/ContentArticles').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const CaraKerjaSection = dynamic(() => import('@/components/landing/CaraKerjaSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
+const UjiStrategiSection = dynamic(() => import('@/components/landing/UjiStrategiSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const TradingViewShowcase = dynamic(() => import('@/components/landing/TradingViewShowcase').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const PricingSectionNew = dynamic(() => import('@/components/landing/PricingSectionNew').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const FAQSection = dynamic(() => import('@/components/landing/FAQSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
@@ -182,6 +183,11 @@ export default function LuxTradeLanding() {
           {/* GuestJournalCTA dipindah ke atas (tepat setelah HeroSection) —
               lihat komentar di atas. */}
           <CaraKerjaSection language={language} />
+          {/* Uji Strategi (backtest lab) di landing page — 30 Nov 2026.
+              Sebelumnya fitur ini cuma ada di navbar/sidebar, visitor yang
+              scroll landing page tidak pernah tahu. Ditaruh sebelum Pricing
+              karena ini fitur PRO/berbayar. */}
+          <UjiStrategiSection language={language} />
           {/* FIX Bos 6 Nov: chart demo dobel bikin bingung → cukup SATU
               (TradingViewShowcase di atas). */}
           <PricingSectionNew
