@@ -118,6 +118,28 @@ async function handle(request: NextRequest) {
     MAX_PER_RUN
   )
 
+  /* ── 0) Reschedule satu baris antrean (manual, sekali pakai) ──
+   * ?action=reschedule&id=<uuid>&at=<ISO 8601> — geser scheduled_for baris
+   * 'pending' (mis. Reel 2 yang dobel-jadwal 19:00 WIB dgn Reel 1 karena
+   * ig-video-post hanya cek cadence dari published_at, bukan antrean).
+   * Auth sama (CRON_SECRET Bearer). Tidak butuh token FB. */
+  if (url.searchParams.get('action') === 'reschedule') {
+    const rowId = url.searchParams.get('id') || ''
+    const at = url.searchParams.get('at') || ''
+    const atDate = new Date(at)
+    if (!rowId || Number.isNaN(atDate.getTime())) {
+      return NextResponse.json({ ok: false, error: 'param id & at (ISO 8601) wajib' }, { status: 400 })
+    }
+    const { data, error } = await admin
+      .from('instagram_posts')
+      .update({ scheduled_for: atDate.toISOString() })
+      .eq('id', rowId)
+      .eq('status', 'pending')
+      .select('id, scheduled_for')
+    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
+    return NextResponse.json({ ok: true, action: 'reschedule', updated: data?.length ?? 0, id: rowId, scheduled_for: atDate.toISOString() })
+  }
+
   try {
     /* ── 1) Token segar (auto-refresh > 55 hari) ── */
     const tok = await ensureFreshToken(admin)

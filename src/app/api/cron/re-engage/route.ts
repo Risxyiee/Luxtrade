@@ -307,7 +307,10 @@ async function handleRequest(request: NextRequest) {
     for (const user of users) {
       try {
         const success = await sendReEngagementEmail(user)
-        await logSentEmail(user, success)
+        // Hanya log yang BERHASIL — gagal kirim (mis. Resend 429) TIDAK
+        // dicatat, jadi tetap bisa di-retry. Sebelumnya gagal pun ter-log
+        // sehingga 6 user cold_winback 30 Nov tidak bisa dikirim ulang.
+        if (success) await logSentEmail(user, success)
 
         if (success) {
           sentCount++
@@ -319,9 +322,11 @@ async function handleRequest(request: NextRequest) {
 
         results.push({ email: user.email, success, type: user.email_type })
 
-        // Delay to avoid Resend rate limit (1 req/sec free tier)
+        // Delay to avoid Resend rate limit (1 req/sec free tier) — dulu
+        // 500ms (= 2/detik) lebih cepat dari batas, 6 kirim cold_winback
+        // 30 Nov kemungkinan gagal karena ini.
         if (users.indexOf(user) < users.length - 1) {
-          await new Promise(resolve => setTimeout(resolve, 500))
+          await new Promise(resolve => setTimeout(resolve, 1100))
         }
       } catch (err: any) {
         failCount++
