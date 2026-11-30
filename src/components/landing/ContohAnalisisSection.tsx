@@ -90,7 +90,7 @@ export default function ContohAnalisisSection({ language = 'id' }: ContohAnalisi
           className="text-center max-w-2xl mx-auto"
         >
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs font-medium mb-4">
-            <SearchCheck className="h-3.5 w-3.5" />
+            <SearchCheck className="h-3.5 w-3.5" aria-hidden="true" />
             {isEn ? 'Real Analysis Examples' : 'Contoh Analisis Nyata'}
           </div>
           <h2 className="text-2xl md:text-3xl font-bold text-white">
@@ -118,10 +118,10 @@ export default function ContohAnalisisSection({ language = 'id' }: ContohAnalisi
             >
               <div className="flex items-center justify-between mb-4">
                 <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-bold ${ex.resultColor}`}>
-                  <ex.icon className="h-3.5 w-3.5" />
+                  <ex.icon className="h-3.5 w-3.5" aria-hidden="true" />
                   {ex.result}
                 </span>
-                <span className={`text-xl font-bold font-mono ${ex.pnlColor}`}>{ex.pnl}</span>
+                <span className={`text-xl font-bold font-mono tabular-nums ${ex.pnlColor}`}>{ex.pnl}</span>
               </div>
               <div className="space-y-2 text-sm flex-grow">
                 <div className="flex justify-between gap-2">
@@ -134,7 +134,7 @@ export default function ContohAnalisisSection({ language = 'id' }: ContohAnalisi
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-gray-500">{isEn ? 'Entry price' : 'Harga entry'}</span>
-                  <span className="text-white font-mono">{ex.entryPrice}</span>
+                  <span className="text-white font-mono tabular-nums">{ex.entryPrice}</span>
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-gray-500">Exit</span>
@@ -142,7 +142,7 @@ export default function ContohAnalisisSection({ language = 'id' }: ContohAnalisi
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-gray-500">{isEn ? 'Exit price' : 'Harga exit'}</span>
-                  <span className="text-white font-mono">{ex.exitPrice}</span>
+                  <span className="text-white font-mono tabular-nums">{ex.exitPrice}</span>
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-gray-500">{isEn ? 'Duration' : 'Durasi'}</span>
@@ -166,13 +166,13 @@ export default function ContohAnalisisSection({ language = 'id' }: ContohAnalisi
           className="text-center mt-10"
         >
           <Link prefetch={false} href="/auth/signup">
-            <span className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-400 rounded-xl hover:opacity-90 transition-all text-sm font-medium text-white cursor-pointer">
+            <span className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-400 rounded-xl hover:opacity-90 transition-opacity text-sm font-medium text-white cursor-pointer">
               {isEn ? 'Try PRO free for 7 days' : 'Coba PRO gratis 7 hari'}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </span>
           </Link>
           <p className="mt-3 text-xs text-gray-500 flex items-center justify-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5" />
+            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
             {isEn
               ? 'No card required. 7-day trial, once per account. Upload your own screenshot and see your own analysis.'
               : 'Tanpa kartu. Trial 7 hari, sekali per akun. Upload screenshot kamu sendiri dan lihat analisis kamu sendiri.'}
