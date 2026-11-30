@@ -114,6 +114,7 @@ DO $$ BEGIN
   ALTER TABLE "profiles" ADD COLUMN IF NOT EXISTS "has_ever_been_pro" BOOLEAN NOT NULL DEFAULT false;
   ALTER TABLE "profiles" ADD COLUMN IF NOT EXISTS "commission_paid" BOOLEAN NOT NULL DEFAULT false;
   ALTER TABLE "profiles" ADD COLUMN IF NOT EXISTS "device_id" TEXT;
+  ALTER TABLE "profiles" ADD COLUMN IF NOT EXISTS "ai_free_quota_month" TEXT;
 EXCEPTION WHEN OTHERS THEN NULL;
 END $$;
 
@@ -169,7 +170,7 @@ export async function POST(request: NextRequest) {
       message: 'Database sync berhasil! Semua tabel & kolom sudah siap.',
       summary: {
         tablesChecked: 6,
-        profileColumnsChecked: 8,
+        profileColumnsChecked: 9,
         propFirmChallengeColumnsChecked: 2,
         indexesChecked: 4,
       },

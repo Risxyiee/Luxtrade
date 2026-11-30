@@ -149,18 +149,18 @@ export default function AITab({
                 </h3>
                 <p className="text-gray-400 dark:text-gray-500 mb-4">
                   {language === 'id'
-                    ? `Kamu punya ${aiQuota?.remaining || 3}x AI trial gratis tersedia!`
-                    : `You have ${aiQuota?.remaining || 3} free AI trials available!`}
+                    ? `Kamu punya ${aiQuota?.remaining ?? 10}x AI trial gratis bulan ini!`
+                    : `You have ${aiQuota?.remaining ?? 10} free AI trials this month!`}
                 </p>
                 <div className="flex items-center justify-center gap-2 text-sm text-gray-400 dark:text-gray-500 mb-4">
                   <span>{aiQuota?.used || 0}</span>
                   <div className="w-24 h-2 bg-gray-700 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all"
-                      style={{ width: `${((aiQuota?.used || 0) / 3) * 100}%` }}
+                      style={{ width: `${((aiQuota?.used || 0) / (aiQuota?.total || 10)) * 100}%` }}
                     />
                   </div>
-                  <span>3</span>
+                  <span>{aiQuota?.total || 10}</span>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-600">
                   {language === 'id'

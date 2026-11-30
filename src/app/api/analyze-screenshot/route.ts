@@ -3,6 +3,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { analyzeImageWithAiml } from '@/lib/aiml-vision'
 import { createClientForApi } from '@/lib/supabase/server'
 import { isUserPro } from '@/lib/pro-check'
+import { checkAIQuota, incrementAIQuota } from '@/lib/ai-quota'
 import { rateLimitByUser } from '@/lib/rate-limit'
 import { edgeCrypto } from '@/lib/edge-crypto'
 
@@ -142,13 +143,20 @@ export async function POST(request: NextRequest) {
     })
     if (rl) return rl
 
+    /* Kuota AI bulanan (10x/bulan, dipakai bersama AI chat + auto-jurnal):
+       DULU free user langsung 403 PRO_REQUIRED (0x gratis). Sekarang free
+       user boleh pakai selama kuota bulan ini masih ada; habis → 403
+       QUOTA_EXCEEDED. PRO unlimited. */
     const pro = await isUserPro(user.id)
     if (!pro) {
-      return NextResponse.json({
-        error: 'Fitur ini hanya untuk pengguna PRO. Upgrade ke PRO untuk akses!',
-        code: 'PRO_REQUIRED',
-        requiresUpgrade: true
-      }, { status: 403 })
+      const q = await checkAIQuota(user.id)
+      if (!q.hasQuota) {
+        return NextResponse.json({
+          error: 'Kuota AI gratis bulan ini habis (10x/bulan). Upgrade ke PRO untuk akses unlimited!',
+          code: 'QUOTA_EXCEEDED',
+          requiresUpgrade: true
+        }, { status: 403 })
+      }
     }
 
     // Parse form data
@@ -289,6 +297,11 @@ Important guidelines:
       console.log('✅ [Analyze Screenshot] Image uploaded:', uploadData.path)
     } catch (uploadErr) {
       console.warn('[Analyze Screenshot] Upload gagal (analisis tetap dikirim tanpa image_url):', uploadErr)
+    }
+
+    // Kuota AI bulanan: analisis BERHASIL kena 1x (free user saja; PRO tidak).
+    if (!pro) {
+      await incrementAIQuota(user.id)
     }
 
     return NextResponse.json({

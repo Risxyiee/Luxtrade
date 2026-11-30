@@ -9,6 +9,7 @@ import { checkAchievementsAfterTrade } from '@/lib/achievement-checker'
 import { geminiVision, isGeminiAvailableAsync } from '@/lib/gemini'
 import { buildTradeAndJournalPrompt } from '@/lib/aiml-vision'
 import { runInBackground } from '@/lib/background'
+import { checkAIQuota, incrementAIQuota } from '@/lib/ai-quota'
 
 // ==================== AUTH HELPER ====================
 
@@ -400,19 +401,30 @@ export async function POST(request: NextRequest) {
     const ownerEmail = (process.env.OWNER_EMAIL || 'luxtradee@gmail.com').toLowerCase().trim()
     const isOwner = String(user.email || '').toLowerCase().trim() === ownerEmail
 
+    /* Kuota AI bulanan (10x/bulan, dipakai bersama AI chat + analyze-screenshot):
+       DULU free user langsung 403 PRO_REQUIRED (0x gratis) — tapi jalur tamu
+       (/api/journal/auto-parse) tanpa batas, jadi pagarnya bocor. Sekarang
+       free user boleh pakai selama kuota bulan ini masih ada; habis → 403
+       QUOTA_EXCEEDED (upgrade). PRO/owner unlimited. Feature flag di atas
+       tetap jadi rem darurat (flag aktif → free tetap ditolak). */
     if (!pro && !isOwner) {
-      log('⛔', `User is NOT PRO`)
-      return NextResponse.json(
-        {
-          error: 'Auto-Journal adalah fitur PRO. Upgrade ke PRO untuk menggunakan AI auto-journal!',
-          code: 'PRO_REQUIRED',
-          requiresUpgrade: true,
-          step: 'pro_check',
-        },
-        { status: 403 }
-      )
+      const q = await checkAIQuota(user.id)
+      if (!q.hasQuota) {
+        log('⛔', `User is NOT PRO + kuota AI bulan ini habis`)
+        return NextResponse.json(
+          {
+            error: 'Kuota AI gratis bulan ini habis (10x/bulan). Upgrade ke PRO untuk akses unlimited!',
+            code: 'QUOTA_EXCEEDED',
+            requiresUpgrade: true,
+            step: 'quota',
+          },
+          { status: 403 }
+        )
+      }
+      log('✅', `User free, kuota AI bulan ini sisa ${q.remaining}x`)
+    } else {
+      log('✅', 'User is PRO')
     }
-    log('✅', 'User is PRO')
 
     // ── STEP 3: Parse form data ──
     log('📂', 'Parsing form data...')
@@ -851,6 +863,11 @@ export async function POST(request: NextRequest) {
         }
       },
       message: 'Auto-journal created successfully!'
+    }
+
+    // Kuota AI bulanan: parse BERHASIL kena 1x (free user saja; PRO/owner tidak).
+    if (!pro && !isOwner) {
+      await incrementAIQuota(user.id)
     }
 
     // PERF (F2): response TIDAK menunggu background tasks lagi —

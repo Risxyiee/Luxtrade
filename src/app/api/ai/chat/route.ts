@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'AI service not configured (GEMINI_API_KEY missing)' }, { status: 503 })
     }
 
-    // Check AI quota (PRO users have unlimited, free users have 3 trials)
+    // Check AI quota (PRO users have unlimited, free users have 10/month)
     const quotaCheck = await checkAIQuota(user.id)
     if (quotaCheck.requiresUpgrade) {
       const quotaInfo = await getAIQuotaInfo(user.id)

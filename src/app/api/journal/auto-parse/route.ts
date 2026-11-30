@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import { getAuthenticatedUser } from '@/lib/api-auth'
+import { checkAIQuota, incrementAIQuota } from '@/lib/ai-quota'
 import { callLLM, extractJson } from '@/lib/ai-llm'
 import { analyzeImageWithAiml } from '@/lib/aiml-vision'
 import { analyzeImageWithZAIVision } from '@/lib/zai-vision'
@@ -303,9 +305,46 @@ export async function POST(request: NextRequest) {
   })
   if (limited) return limited
 
-  const contentType = (request.headers.get('content-type') || '').toLowerCase()
-  if (contentType.includes('multipart/form-data')) {
-    return handleImage(request)
+  /* Kuota AI bulanan (10x/bulan, dipakai bersama AI chat + auto-jurnal):
+     DULU endpoint tamu ini tanpa cek apa pun selain rate limit IP — user
+     gratis (login) bisa parse tanpa batas lewat sini, melewati pagar PRO
+     di /api/auto-journal. Sekarang: user login dicek kuotanya (PRO
+     unlimited, ditangani di dalam checkAIQuota); tamu dibatasi 3
+     parse/hari/IP (sesuai "guest max 3 trades"). */
+  let quotaUserId: string | null = null
+  try {
+    const { user } = await getAuthenticatedUser(request)
+    if (user?.id) quotaUserId = user.id
+  } catch { /* tanpa sesi → tamu */ }
+
+  if (quotaUserId) {
+    const q = await checkAIQuota(quotaUserId)
+    if (!q.hasQuota) {
+      return NextResponse.json(
+        { ok: false, error: 'Kuota AI gratis bulan ini habis (10x/bulan). Upgrade ke PRO untuk akses unlimited!', code: 'QUOTA_EXCEEDED', requiresUpgrade: true },
+        { status: 403 }
+      )
+    }
+  } else {
+    // Tamu: 3 parse/hari/IP. Rate-limit ini in-memory per isolate
+    // (sama seperti throttle 10/10 menit di atas) — perkiraan, bukan
+    // hitungan mutlak; cukup buat menutup bocor biaya AI dari tamu.
+    const guestLimited = checkRateLimit(request, `auto-journal-guest-day:${getClientIp(request)}`, {
+      maxRequests: 3,
+      windowMs: 24 * 60 * 60 * 1000,
+      message: 'Batas parse gratis hari ini habis (3x/hari). Daftar gratis buat lanjut, atau upgrade ke PRO.',
+    })
+    if (guestLimited) return guestLimited
   }
-  return handleText(request)
+
+  const contentType = (request.headers.get('content-type') || '').toLowerCase()
+  const res = contentType.includes('multipart/form-data')
+    ? await handleImage(request)
+    : await handleText(request)
+
+  // Parse BERHASIL (HTTP 200) kena 1x kuota (user login saja; PRO tidak kena).
+  if (quotaUserId && res.status === 200) {
+    await incrementAIQuota(quotaUserId)
+  }
+  return res
 }
