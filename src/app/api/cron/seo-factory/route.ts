@@ -6,6 +6,8 @@ import {
   pickSeoPages,
   buildSeoPageHtml,
   seoInternalLinks,
+  SEO_SYMBOLS,
+  SEO_INTENTS,
   type SeoPagePlan,
   type SeoPageData,
 } from '@/lib/seo-factory'
@@ -302,7 +304,7 @@ async function handle(): Promise<NextResponse> {
   if (!plans.length) {
     return NextResponse.json({
       ok: true, action: 'skipped', ...obs,
-      note: 'semua 30 kombinasi symbol×intent sudah terbit — matriks penuh (evaluasi konten lama dulu)',
+      note: `semua ${SEO_SYMBOLS.length * SEO_INTENTS.length} kombinasi symbol×intent sudah terbit — matriks penuh (evaluasi konten lama dulu)`,
     })
   }
   const target = plans[0]

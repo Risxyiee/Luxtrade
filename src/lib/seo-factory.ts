@@ -6,7 +6,10 @@
  * TUGAS: tiap hari menerbitkan 2–4 halaman blog SEO dari DATA RIIL (tanpa
  * halusinasi) menarget keyword long-tail Indonesia: "sinyal XAUUSD hari
  * ini", "jam pasar forex wib", "strategi prop firm", "indikator tradingview
- * script xauusd", dst. Matriks = 5 simbol × 6 intent = 30 kombinasi;
+ * script xauusd", dst. Matriks = 9 simbol × 6 intent = 54 kombinasi
+ * (diperluas 30 Nov 2026: +ETHUSD, +SOLUSD, +USDJPY, +AUDUSD — matriks
+ * lama 30 kombinasi sudah terbit semua; XAGUSD TIDAK jadi dimasukkan —
+ * feed harga /api/candles tidak mengembalikan data XAGUSD, dites live);
  * urutan dirotasi per hari (daySeed = yyyymmdd WIB) supaya tiap hari
  * terbit halaman BERBEDA dan tidak pernah dobel.
  *
@@ -25,7 +28,7 @@
 
 /* ── KONFIG MATRIKS ──────────────────────────────────────────────────── */
 
-export const SEO_SYMBOLS = ['XAUUSD', 'BTCUSD', 'EURUSD', 'GBPUSD', 'US100']
+export const SEO_SYMBOLS = ['XAUUSD', 'BTCUSD', 'EURUSD', 'GBPUSD', 'US100', 'ETHUSD', 'SOLUSD', 'USDJPY', 'AUDUSD']
 
 export interface SeoPagePlan {
   slug: string
@@ -56,6 +59,10 @@ export const SYMBOL_ALIAS: Record<string, string> = {
   EURUSD: 'EURUSD (Euro/Dolar AS)',
   GBPUSD: 'GBPUSD (Pound Sterling)',
   US100: 'US100 (Nasdaq 100)',
+  ETHUSD: 'ETHUSD (Ethereum)',
+  SOLUSD: 'SOLUSD (Solana)',
+  USDJPY: 'USDJPY (Dolar AS/Yen Jepang)',
+  AUDUSD: 'AUDUSD (Dolar Australia/Dolar AS)',
 }
 
 export function symbolLabel(s: string): string {
@@ -208,7 +215,7 @@ export function slugifySeo(text: string): string {
  *   symbol-major lalu intent).
  * - SKIP slug yang sudah ada di existingSlugs (banding lowercase-trim).
  * - JANGAN pernah menghasilkan duplikat dalam satu panggilan.
- * - count di-clamp ke jumlah kombinasi (30) supaya tak pernah over.
+ * - count di-clamp ke jumlah kombinasi (simbol × intent) supaya tak pernah over.
  */
 export function pickSeoPages(existingSlugs: string[], count: number, daySeed: number): SeoPagePlan[] {
   const sudahAda = new Set<string>()
