@@ -92,6 +92,16 @@ export default function UjiStrategiPage() {
   const [formStatus, setFormStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
   const [formMsg, setFormMsg] = useState('')
   const [aiCheck, setAiCheck] = useState<null | { lengkap: boolean; kurang: string[]; catatan: string }>(null)
+  // Chat Gemini — susun strategi bareng AI (30 Nov 2026).
+  const [chatMsgs, setChatMsgs] = useState<{ role: 'user' | 'assistant'; text: string }[]>([])
+  const [chatInput, setChatInput] = useState('')
+  const [chatSending, setChatSending] = useState(false)
+  const [chatDone, setChatDone] = useState<null | { pair: string | null; timeframe: string | null; entry: string | null; stopLoss: string | null; takeProfit: string | null; riskPerTrade: string | null; extra: string | null }>(null)
+  const chatEndRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [chatMsgs, chatSending])
   const formRef = useRef<HTMLElement>(null)
   /* Sesi login (30 Nov 2026, keluhan Bos: halaman ini kayak landing page
      & "disuruh login lagi" — padahal form TIDAK butuh login, dan navbar
@@ -137,8 +147,8 @@ export default function UjiStrategiPage() {
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
   }
 
-  const submitRules = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const submitRules = async (e?: React.FormEvent, rulesOverride?: string) => {
+    e?.preventDefault()
     if (formStatus === 'sending') return
     setFormStatus('sending')
     setFormMsg('')
@@ -147,7 +157,7 @@ export default function UjiStrategiPage() {
       const res = await fetch('/api/backtest-request', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: formEmail, tier: formTier, rules: formRules, orderRef: formOrderRef }),
+        body: JSON.stringify({ email: formEmail, tier: formTier, rules: rulesOverride ?? formRules, orderRef: formOrderRef }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.success) {
@@ -169,6 +179,56 @@ export default function UjiStrategiPage() {
       setFormStatus('error')
       setFormMsg('Gagal mengirim. Periksa koneksi lalu coba lagi.')
     }
+  }
+
+  const sendChat = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    const text = chatInput.trim()
+    if (!text || chatSending) return
+    if (!formEmail.includes('@')) {
+      setChatMsgs((prev) => [...prev, { role: 'user', text }, { role: 'assistant', text: isEnglish ? 'Please fill in your email above first, so your report can be sent later.' : 'Isi email kamu dulu di atas ya, biar laporannya bisa dikirim nanti.' }])
+      setChatInput('')
+      return
+    }
+    const nextMsgs = [...chatMsgs, { role: 'user' as const, text }]
+    setChatMsgs(nextMsgs)
+    setChatInput('')
+    setChatSending(true)
+    try {
+      const res = await fetch('/api/backtest-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: formEmail, messages: nextMsgs }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.reply) {
+        setChatMsgs((prev) => [...prev, { role: 'assistant', text: data.error || 'Gemini lagi tidak tersedia. Coba lagi sebentar.' }])
+        return
+      }
+      setChatMsgs((prev) => [...prev, { role: 'assistant', text: data.reply }])
+      if (data.lengkap && data.terstruktur) setChatDone(data.terstruktur)
+      else setChatDone(null)
+    } catch {
+      setChatMsgs((prev) => [...prev, { role: 'assistant', text: 'Gagal mengirim. Periksa koneksi lalu coba lagi.' }])
+    } finally {
+      setChatSending(false)
+    }
+  }
+
+  // Kirim rules hasil chat lewat jalur form biasa (gate 422 tetap berlaku).
+  const submitChatRules = () => {
+    if (!chatDone) return
+    const lines = [
+      `Pair: ${chatDone.pair || '-'}`,
+      `Timeframe: ${chatDone.timeframe || '-'}`,
+      `Entry: ${chatDone.entry || '-'}`,
+      `Stop loss: ${chatDone.stopLoss || '-'}`,
+      `Take profit: ${chatDone.takeProfit || '-'}`,
+      `Risk per trade: ${chatDone.riskPerTrade || '-'}`,
+      chatDone.extra ? `Extra: ${chatDone.extra}` : null,
+    ].filter(Boolean).join('\n')
+    setFormRules(lines)
+    void submitRules(undefined, lines)
   }
 
   const fadeInUp = {
@@ -422,14 +482,85 @@ export default function UjiStrategiPage() {
                       </p>
                     )}
                     <Button
-                      onClick={() => { setFormStatus('idle'); setFormRules(''); setFormOrderRef(''); setAiCheck(null); setFormMsg('') }}
+                      onClick={() => { setFormStatus('idle'); setFormRules(''); setFormOrderRef(''); setAiCheck(null); setFormMsg(''); setChatDone(null); setChatMsgs([]) }}
                       className="mt-5 h-11 px-6 bg-white/10 hover:bg-white/15 text-white font-bold"
                     >
                       {isEnglish ? 'Send another ruleset' : 'Kirim rules lain'}
                     </Button>
                   </div>
                 ) : (
-                  <form onSubmit={submitRules} className="space-y-5">
+                  <>
+                    {/* Chat Gemini — susun strategi bareng AI (30 Nov 2026) */}
+                    <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/[0.04] p-5 sm:p-6 mb-6">
+                      <h3 className="text-lg font-extrabold text-white flex items-center gap-2 mb-1">
+                        <Sparkles className="w-5 h-5 text-cyan-400" />
+                        {isEnglish ? 'Chat with Gemini — build your strategy together' : 'Ngobrol sama Gemini — susun strategimu bareng'}
+                      </h3>
+                      <p className="text-sm text-white/50 leading-relaxed mb-4">
+                        {isEnglish
+                          ? 'Tell me your strategy in your own words. I will ask for anything missing, one at a time, until it is complete — then send it for testing.'
+                          : 'Ceritain strategimu dengan bahasamu sendiri. Aku akan nanya yang kurang, satu-satu, sampai lengkap — baru kamu kirim buat diuji.'}
+                      </p>
+                      <div className="mb-3">
+                        <input
+                          type="email"
+                          value={formEmail}
+                          onChange={(e) => setFormEmail(e.target.value)}
+                          placeholder="nama@email.com"
+                          aria-label="Email"
+                          className="w-full bg-black/30 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder:text-white/30 text-sm focus:outline-none focus:border-cyan-400"
+                        />
+                      </div>
+                      <div className="space-y-3 max-h-72 overflow-y-auto pr-1 mb-4">
+                        {chatMsgs.length === 0 && (
+                          <div className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white/70 leading-relaxed">
+                            {isEnglish
+                              ? 'Hi! What strategy do you want to test? For example: "Buy XAUUSD when EMA 9 crosses above EMA 21 on H1."'
+                              : 'Halo! Strategi apa yang mau kamu uji? Contoh: "Buy XAUUSD saat EMA 9 cross di atas EMA 21 di H1."'}
+                          </div>
+                        )}
+                        {chatMsgs.map((m, i) => (
+                          <div key={i} className={`rounded-xl px-4 py-3 text-sm leading-relaxed ${m.role === 'user' ? 'bg-blue-500/20 border border-blue-500/30 text-white ml-8' : 'bg-white/5 border border-white/10 text-white/80 mr-8'}`}>
+                            {m.text}
+                          </div>
+                        ))}
+                        {chatSending && (
+                          <div className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white/50 mr-8">Gemini lagi ngetik…</div>
+                        )}
+                        <div ref={chatEndRef} />
+                      </div>
+                      {chatDone && (
+                        <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-4 mb-4">
+                          <p className="text-sm font-bold text-emerald-300 mb-2">{isEnglish ? 'Your strategy is complete:' : 'Strategimu sudah lengkap:'}</p>
+                          <ul className="text-sm text-white/70 space-y-1 mb-3">
+                            <li>Pair: {chatDone.pair || '-'}</li>
+                            <li>Timeframe: {chatDone.timeframe || '-'}</li>
+                            <li>Entry: {chatDone.entry || '-'}</li>
+                            <li>Stop loss: {chatDone.stopLoss || '-'}</li>
+                            <li>Take profit: {chatDone.takeProfit || '-'}</li>
+                            <li>Risk: {chatDone.riskPerTrade || '-'}</li>
+                            {chatDone.extra && <li>Extra: {chatDone.extra}</li>}
+                          </ul>
+                          <Button type="button" onClick={submitChatRules} disabled={formStatus === 'sending'} className="h-11 px-6 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-extrabold disabled:opacity-50">
+                            <Send className="w-4 h-4 mr-2" />
+                            {isEnglish ? 'Send these rules for testing' : 'Kirim rules ini buat diuji'}
+                          </Button>
+                        </div>
+                      )}
+                      <form onSubmit={sendChat} className="flex gap-2">
+                        <input
+                          type="text"
+                          value={chatInput}
+                          onChange={(e) => setChatInput(e.target.value)}
+                          placeholder={isEnglish ? 'Type your strategy…' : 'Tulis strategimu…'}
+                          className="flex-1 min-w-0 bg-black/30 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:outline-none focus:border-cyan-400"
+                        />
+                        <Button type="submit" disabled={chatSending || !chatInput.trim()} className="h-12 px-5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-extrabold disabled:opacity-50">
+                          <Send className="w-4 h-4" />
+                        </Button>
+                      </form>
+                    </div>
+                    <form onSubmit={submitRules} className="space-y-5">
                     <div>
                       <label className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Test type' : 'Jenis tes'}</label>
                       <div className="flex flex-wrap gap-2">
@@ -502,6 +633,7 @@ export default function UjiStrategiPage() {
                         : (isEnglish ? 'Send my rules to the AI' : 'Kirim rules ke AI')}
                     </Button>
                   </form>
+                  </>
                 )}
               </Card>
             </motion.div>
