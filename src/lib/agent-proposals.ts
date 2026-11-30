@@ -444,11 +444,15 @@ export async function mayaWinbackProposal(cfg: SbConfig): Promise<DetectedPropos
   const activeIds = [...new Set(trades.rows.map((r: any) => String(r.user_id)).filter(Boolean))].slice(0, 500)
   if (activeIds.length === 0) return null
 
-  const prof = await sbSelect(cfg, 'profiles', `select=id,email,last_sign_in_at,is_pro&id=in.(${activeIds.join(',')})&limit=500`)
+  /* FIX audit CEO #2 (30 Nov 2026): kolomnya last_login_at, BUKAN
+     last_sign_in_at — yang terakhir itu field Auth, TIDAK ADA di tabel
+     profiles. Select lama gagal (PostgREST 400) → prof.ok false →
+     detektor winback mati permanen. */
+  const prof = await sbSelect(cfg, 'profiles', `select=id,email,last_login_at,is_pro&id=in.(${activeIds.join(',')})&limit=500`)
   if (!prof.ok) return null
   const cutoff = isoAgo(24 * 3)
   const candidates = prof.rows
-    .filter((p: any) => p.email && String(p.last_sign_in_at || '') < cutoff)
+    .filter((p: any) => p.email && String(p.last_login_at || '') < cutoff)
 
   /* 🔗 UNIFIKASI COOLDOWN MAYA (penutup temuan "dobel karyawan" — arah sama
      dgn unifikasi Bagas): kandidat yang baru di-winback 14 hari terakhir
@@ -483,9 +487,15 @@ export async function mayaWinbackProposal(cfg: SbConfig): Promise<DetectedPropos
     }
   } catch { /* fail-open */ }
 
+  /* FIX audit CEO #3 (30 Nov 2026): hormati unsubscribe — user yang minta
+     berhenti di-email JANGAN jadi target winback. Helper fetchUnsubscribedUserIds
+     sudah ada (union re_engagement_emails + daily_reminder_logs) tapi dulu
+     tidak dipakai di jalur ini. FAIL-OPEN: query gagal → set kosong. */
+  const unsub = await fetchUnsubscribedUserIds(cfg)
   const targets = candidates
     .filter((p: any) => {
       const em = String(p.email).toLowerCase()
+      if (unsub.has(String(p.id || ''))) return false // sudah unsubscribe
       if (wbRecent.has(`winback:${em}`)) return false // baru di-winback 14 hari
       if (bagasRecent.has(em)) return false // baru ditawarin PRO sama Bagas 7 hari
       return true

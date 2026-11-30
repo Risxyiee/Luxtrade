@@ -518,21 +518,19 @@ async function sbSel(e: Env, table: string, select: string, extra = ''): Promise
   } catch { return null }
 }
 
+/* Susunan AKTIF (audit CEO #4, 30 Nov 2026): hanya 4 karyawan — Alexander,
+   Sinta, Maya, Raka. Bagas (COO), Putri (CFO), Farhan (GH), Dewi (DA) dan
+   Kevin PENSIUN 14 Nov 2026 dan DIHAPUS dari roster aktif di sini (dulu
+   mereka masih tampil sebagai tim aktif dengan statistik 0/stale). */
 const KPI_TEAM: Array<{ id: string; nama: string; jabatan: string; color: string }> = [
-  { id: 'COO', nama: 'Bagas', jabatan: 'COO · Jualan', color: '#059669' },
   { id: 'CTO', nama: 'Raka', jabatan: 'CTO · IT & QA', color: '#0d9488' },
   { id: 'CSO', nama: 'Maya', jabatan: 'CSO · Customer Success', color: '#be185d' },
   { id: 'CMO', nama: 'Sinta', jabatan: 'CMO · Marketing & Konten', color: '#7c3aed' },
-  { id: 'CFO', nama: 'Putri', jabatan: 'CFO · Kuota & MRR', color: '#b45309' },
-  { id: 'DA', nama: 'Dewi', jabatan: 'DA · Analisis Trading', color: '#0891b2' },
-  { id: 'GH', nama: 'Farhan', jabatan: 'GH · Growth & SEO', color: '#ea580c' },
   { id: 'CEO', nama: 'Alexander', jabatan: 'CEO · Koordinator', color: '#64748b' },
-  { id: 'KEVIN', nama: 'Kevin', jabatan: 'Growth Hunter · Komentar', color: '#84cc16' },
 ]
 
 const KPI_MEM7D_SRC: Record<string, string> = {
-  COO: 'Bagas', CTO: 'Raka', CSO: 'Maya', CMO: 'Sinta', CFO: 'Putri',
-  DA: 'Dewi', GH: 'Farhan', CEO: 'Alexander',
+  CTO: 'Raka', CSO: 'Maya', CMO: 'Sinta', CEO: 'Alexander',
 }
 
 function kpiClip(s: unknown, n = 90): string {
@@ -544,18 +542,16 @@ async function kpiReport(e: Env) {
   const today = wibDay(0)
   const sevenIso = isoAgo(24 * 7)
 
-  const [om7, blogs, tt, apa, apt, bugs7, usersTotal, proTotal, kvBrief, kvDa, kvGh, kvDec, ...memAgents] = await Promise.all([
+  const [om7, blogs, tt, apa, bugs7, usersTotal, proTotal, proLifetime, kvBrief, kvDec, ...memAgents] = await Promise.all([
     sbSel(e, 'office_memory', 'agent_name,memory_type,run_date', `&run_date=gte.${d7}&order=created_at.desc&limit=600`),
     sbSel(e, 'blog_posts', 'title,created_at', '&order=created_at.desc&limit=200'),
     sbSel(e, 'tiktok_posts', 'caption,views,likes,comments,created_at', '&order=created_at.desc&limit=200'),
     sbSel(e, 'ai_pending_actions', 'agent_name,action_type,status,created_at', '&order=created_at.desc&limit=300'),
-    sbSel(e, 'ai_pending_tasks', 'agent_type,status,created_at', '&order=created_at.desc&limit=300'),
     supaCount(e, 'bug_reports', 'created_at=gte.' + sevenIso).catch(() => -1),
     supaCount(e, 'profiles').catch(() => -1),
     supaCount(e, 'profiles', 'is_pro=eq.true').catch(() => -1),
+    supaCount(e, 'profiles', 'is_pro=eq.true&plan=eq.LIFETIME').catch(() => -1),
     kvGet(e, 'briefing:last').catch(() => null),
-    kvGet(e, 'da:last').catch(() => null),
-    kvGet(e, 'gh:last').catch(() => null),
     kvGet(e, 'dec:log').catch(() => null),
     /* mem:agent:<key> — memori pribadi (maks 20 catatan) per karyawan */
     ...['coo', 'cto', 'cso', 'cmo', 'cfo', 'da', 'gh', 'ceo', 'kevin'].map((k) =>
@@ -631,36 +627,28 @@ async function kpiReport(e: Env) {
   const apaBy = (nama: string) => apa7.filter((r) => String(r.agent_name || '') === nama)
   const apaPendingAll = (apa || []).filter((r) => String(r.status || '') === 'pending').length
 
-  /* — Farhan: blog — */
+  /* — Blog (dipakai totals) — */
   const blogTotal = blogs?.length ?? -1
   const blog7 = (blogs || []).filter((r) => String(r.created_at || '') >= sevenIso).length
-  const blogLast = (blogs || [])[0]
 
-  /* — Bagas: ai_pending_tasks (agent_type COO) — */
-  const aptRows = (apt || []).filter((r) => String(r.agent_type || '') === 'COO')
-  const aptSt = (s: string, since = '') => aptRows.filter((r) => String(r.status || '') === s && (!since || String(r.created_at || '') >= since)).length
-
-  /* — Putri: kuota — */
-  const readKv = async (k: string) => parseInt((await kvGet(e, k).catch(() => '0')) || '0', 10) || 0
-  const visionLimit = parseInt(e.DAILY_VISION_LIMIT || '1400', 10)
-  const emailLimit = parseInt(e.RESEND_DAILY_LIMIT || '100', 10)
-  const [qVision, qEmail] = await Promise.all([readKv(`quota:${wibDay(0)}`), readKv(`email:${wibDay(0)}`)])
+  /* — Harga PRO + MRR (dulu blok "Putri: kuota" — kuotanya pindah ke CFO agent,
+     di sini tinggal harga buat hitung MRR) — */
   const proPrice = parseInt(e.PRO_PRICE_IDR || '49000', 10)
-  const fmtRp = (n: number) => 'Rp' + n.toLocaleString('id-ID')
+  /* MRR YANG BENAR (audit CEO #1, 30 Nov 2026): user LIFETIME bayar sekali
+     (Rp299rb) → kontribusinya Rp0/bulan, JANGAN dihitung × Rp49rb.
+     profiles.plan hanya membedakan 'LIFETIME' vs 'PRO' (webhook Midtrans
+     tidak menyimpan durasi 1/6/12 bulan di profiles), jadi MRR = PRO
+     recurring × harga bulanan. Catatan: user 6 bulan/tahunan ikut dihitung
+     × Rp49rb (bukan amortisasi ±Rp33rb/±Rp32,5rb) — datanya ada di
+     payment_orders kalau mau diperhalus nanti. */
+  const proRecurringN = proTotal >= 0 && proLifetime >= 0 ? Math.max(0, proTotal - proLifetime) : -1
+  const mrrNow = proRecurringN > 0 ? proRecurringN * proPrice : 0
 
   /* — Alexander: briefing + keputusan loop — */
   let briefAt = ''
   try { briefAt = String((JSON.parse(kvBrief || 'null') as { at?: string } | null)?.at || '').slice(0, 10) } catch { /* ignore */ }
   let decOpen = 0
   try { decOpen = ((JSON.parse(kvDec || '[]') as { status?: string }[]) || []).filter((x) => x.status === 'open' || x.status === 'proposed').length } catch { /* ignore */ }
-
-  const kvDate = (raw: string | null): string => {
-    try {
-      const o = JSON.parse(raw || 'null') as Record<string, unknown> | null
-      const t = String(o?.at || o?.generatedAt || o?.date || '')
-      return t.slice(0, 10)
-    } catch { return (raw || '').slice(0, 10) }
-  }
 
   const mk = (id: string, rows: KpiRow[], extra?: Partial<KpiAgentOut>): KpiAgentOut => {
     const meta = KPI_TEAM.find((t) => t.id === id)!
@@ -670,12 +658,9 @@ async function kpiReport(e: Env) {
     }
   }
 
+  /* Roster aktif: 4 karyawan. Panel Bagas/Putri/Dewi/Farhan/Kevin DIHAPUS
+     (audit CEO #4) — angka mereka (MRR, blog) tetap hidup di totals. */
   const agents: KpiAgentOut[] = [
-    mk('COO', [
-      { label: 'Draf penawaran PRO (total)', value: String(aptRows.length) },
-      { label: 'Terkirim / menunggu ACC', value: `${aptSt('approved')} / ${aptSt('pending')}` },
-      { label: 'Terkirim 7 hari', value: String(aptSt('approved', sevenIso)) },
-    ]),
     mk('CTO', [
       { label: 'Bug masuk 7 hari', value: bugs7 >= 0 ? String(bugs7) : '-' },
       { label: 'Laporan QA/security 7 hari', value: String(memByAgent.get('Raka')?.total || 0) },
@@ -690,30 +675,11 @@ async function kpiReport(e: Env) {
       { label: 'Views / like / komentar', value: ttTotal >= 0 ? `${fmtN(ttViews)} / ${fmtN(ttLikes)} / ${fmtN(ttComments)}` : '-' },
       { label: 'Draf skrip 7 hari', value: String(apaBy('Sinta').length) },
     ], tt && tt.length ? { lastOut: kpiClip(tt[0].caption) } : {}),
-    mk('CFO', [
-      { label: 'Estimasi MRR', value: proTotal > 0 ? `${fmtRp(proTotal * proPrice)} (${proTotal} PRO)` : proTotal === 0 ? 'Rp0 (0 PRO)' : '-' },
-      { label: 'User terdaftar', value: usersTotal >= 0 ? fmtN(usersTotal) : '-' },
-      { label: 'Kuota vision / email hari ini', value: `${qVision}/${visionLimit} · ${qEmail}/${emailLimit}` },
-    ]),
-    mk('DA', [
-      { label: 'Laporan analisis 7 hari', value: String(memByAgent.get('Dewi')?.total || 0) },
-      { label: 'Draf/insight 7 hari', value: String(apaBy('Dewi').length) },
-      { label: 'Analisis terakhir', value: kvDate(kvDa) || 'belum ada' },
-    ]),
-    mk('GH', [
-      { label: 'Artikel SEO terbit', value: blogTotal >= 0 ? `${blogTotal} (7 hari: ${blog7})` : '-' },
-      { label: 'Draf 7 hari', value: String(apaBy('Farhan').length) },
-      { label: 'Eksperimen growth terakhir', value: kvDate(kvGh) || 'belum ada' },
-    ], blogLast ? { lastOut: kpiClip(blogLast.title) } : {}),
     mk('CEO', [
       { label: 'Briefing terakhir', value: briefAt || 'belum ada' },
       { label: 'Keputusan loop belajar (open)', value: String(decOpen) },
       { label: 'Draf menunggu ACC (semua agen)', value: String(apaPendingAll) },
     ]),
-    mk('KEVIN', [], (() => {
-      const list = memAgents[8] || []
-      return list.length ? { lastOut: kpiClip(list[0].text, 110) } : {}
-    })()),
   ]
 
   return {
@@ -725,8 +691,8 @@ async function kpiReport(e: Env) {
       blog: blogTotal, blog7,
       tiktok: ttTotal, tiktok7: tt7,
       views: ttViews, likes: ttLikes, comments: ttComments,
-      pendingAcc: apaPendingAll + aptSt('pending'),
-      users: usersTotal, pro: proTotal, estMRR: proTotal > 0 ? proTotal * proPrice : 0,
+      pendingAcc: apaPendingAll,
+      users: usersTotal, pro: proTotal, proLifetime: proLifetime >= 0 ? proLifetime : 0, proRecurring: proRecurringN >= 0 ? proRecurringN : 0, estMRR: mrrNow,
     },
     agents,
   }
@@ -1752,8 +1718,11 @@ async function cfoAgent(e: Env) {
      (env PRO_PRICE_IDR, default 49.000) → estimasi MRR + progres
      target (env MRR_TARGET_IDR, default 10 juta). Tetap TANPA LLM —
      murni matematika hardcoded, tidak bisa halusinasi angka. */
-  let proCount = -1
+  let proCount = -1, proLifetimeCount = -1
   try { proCount = await supaCount(e, 'profiles', 'is_pro=eq.true') } catch { proCount = -1 }
+  /* MRR BENAR (audit CEO #1): lifetime bayar sekali → Rp0/bulan. */
+  try { proLifetimeCount = await supaCount(e, 'profiles', 'is_pro=eq.true&plan=eq.LIFETIME') } catch { proLifetimeCount = -1 }
+  const proRecurringCount = proCount >= 0 && proLifetimeCount >= 0 ? Math.max(0, proCount - proLifetimeCount) : -1
   const proPrice = parseInt(e.PRO_PRICE_IDR || '49000', 10)
   const mrrTarget = parseInt(e.MRR_TARGET_IDR || '10000000', 10)
   /* Titik impas (spec perbaikan kantor AI): biaya tetap ÷ harga PRO —
@@ -1766,7 +1735,7 @@ async function cfoAgent(e: Env) {
   return {
     title: 'CFO — API Quota Manager', limit, usedToday, usedYesterday, quota429,
     emailLimit, emailToday, emailYesterday, emailPct,
-    proCount, proPrice, mrrTarget, estMRR: proCount > 0 ? proCount * proPrice : 0,
+    proCount, proLifetime: proLifetimeCount, proRecurring: proRecurringCount, proPrice, mrrTarget, estMRR: proRecurringCount > 0 ? proRecurringCount * proPrice : 0,
     fixedCost, breakevenUsers,
     pnl24, pnl7,
     status: pct >= 95 ? 'KRITIS — hentikan upload sisa hari ini'
@@ -1873,7 +1842,7 @@ function buildBriefing(cto: any, cso: any, cmo: any, cfo: any, autoAcc = '', aut
          bisa dieksekusi (titik impas, matematika murni Putri). */
       L.push(`• 💵 Pendapatan: belum ada user PRO — titik impas: ${fmtN(cfo.breakevenUsers || 0)} user PRO (biaya tetap Rp${fmtN(cfo.fixedCost || 0)}/bulan ÷ harga PRO Rp${fmtN(cfo.proPrice)})${cfo.fixedCost ? '' : ' · set env FIXED_COST_IDR biar hitungannya jalan'}`)
     else
-      L.push(`• 💵 Pendapatan (estimasi): ${fmtN(cfo.proCount)} user PRO × Rp${fmtN(cfo.proPrice)} ≈ **Rp${fmtN(cfo.estMRR)}/bulan MRR**${cfo.mrrTarget > 0 ? ` (${Math.round(((cfo.estMRR || 0) / cfo.mrrTarget) * 100)}% dari target Rp${fmtN(cfo.mrrTarget)})` : ''}`)
+      L.push(`• 💵 Pendapatan (estimasi): ${fmtN(cfo.proRecurring ?? cfo.proCount)} user PRO recurring × Rp${fmtN(cfo.proPrice)} ≈ **Rp${fmtN(cfo.estMRR)}/bulan MRR**${cfo.mrrTarget > 0 ? ` (${Math.round(((cfo.estMRR || 0) / cfo.mrrTarget) * 100)}% dari target Rp${fmtN(cfo.mrrTarget)})` : ''}`)
   }
   /* Task 32: PnL NYATA dari tabel trades (matematika murni Putri) */
   if (cfo?.pnl24) L.push(pnlLine(cfo.pnl24))
@@ -3523,7 +3492,7 @@ function daToDiscord(d: DaInsight): string {
   if (d.stats?.emotion) L.push(`😤 Emosi & hasil: "${d.stats.emotion.best}" WR ${d.stats.emotion.bestWr}% paling profit · "${d.stats.emotion.worst}" WR ${d.stats.emotion.worstWr}% paling rugi (self-report user)`)
   if (d.patterns?.length) { L.push('📈 Pola 30 hari:'); d.patterns.slice(0, 3).forEach((p) => L.push(`• ${p}`)) }
   if (d.recommendations?.length) { L.push('💡 Rekomendasi minggu ini:'); d.recommendations.slice(0, 3).forEach((r, i) => L.push(`${i + 1}. ${r}`)) }
-  L.push('_(analisis otomatis tiap Senin 10:00 WIB — detail di Ruang Data Analyst /kantor-ceo)_')
+  L.push('_(Dewi sudah pensiun — analisis ini tidak lagi berjalan otomatis; hasil terakhir di Ruang Data Analyst /kantor-ceo)_')
   return L.join('\n').slice(0, 1900)
 }
 
@@ -3692,7 +3661,7 @@ function ghToDiscord(g: GhInsight): string {
     L.push('🧪 Eksperimen prioritas:')
     g.experiments.slice(0, 3).forEach((x, i) => L.push(`${i + 1}. **${x.name}** (effort ${x.effort}) → ${x.metric}\n   ${x.how}`))
   }
-  L.push('_(rancangan otomatis tiap Senin 10:00 WIB — detail di Ruang Growth /kantor-ceo)_')
+  L.push('_(Farhan sudah pensiun — rancangan ini tidak lagi berjalan otomatis; hasil terakhir di Ruang Growth /kantor-ceo)_')
   return L.join('\n').slice(0, 1900)
 }
 
@@ -4275,19 +4244,11 @@ async function handle(req: Request): Promise<Response> {
       try { return j({ agent: raw, mem: await agentMemList(e, raw) }) } catch { return j({ agent: raw, mem: [] }) }
     }
     case 'analyst': {
-      // Dewi (Data Analyst) — analisis trades 30 hari → insight + rekomendasi.
-      // Dedup per hari; kirim Discord (pesan terpisah) tiap hasil baru.
-      try {
-        const dk = `da:${wibDay()}`
-        if (await kvGet(e, dk)) {
-          const last = await kvGet(e, 'da:last')
-          return last ? j({ da: { ...JSON.parse(last), dupToday: true } }) : j({ da: await analystAgent(e) })
-        }
-        await kvSet(e, dk, new Date().toISOString())
-        const da = await analystAgent(e)
-        if (!da.skipped) try { await sendDiscord(e, daToDiscord(da)) } catch { /* ignore */ }
-        return j({ da })
-      } catch (x: any) { return j({ daError: String(x?.message || x).slice(0, 160) }, 200) }
+      // PENSIUN (audit CEO #4, 30 Nov 2026): Dewi (Data Analyst) sudah pensiun
+      // — handler ini TIDAK lagi menjalankan LLM. Hasil terakhir tetap bisa
+      // dibaca lewat action=analyst-last. Fungsi analystAgent dibiarkan
+      // (mati) supaya gampang dihidupkan lagi kalau Bos mau.
+      return j({ da: null, retired: true, error: 'Dewi sudah pensiun — analisis otomatis dihentikan (audit CEO 30 Nov 2026). Lihat hasil terakhir via action=analyst-last.' }, 410)
     }
     case 'analyst-last': {
       // Hasil analisis Dewi terakhir (panel Ruang Data Analyst saat dibuka)
@@ -4297,19 +4258,10 @@ async function handle(req: Request): Promise<Response> {
       } catch { return j({ da: null }) }
     }
     case 'growth': {
-      // Farhan (Growth Hacker) — funnel nyata + 3 eksperimen minggu ini.
-      // Dedup per hari; kirim Discord (pesan terpisah) tiap hasil baru.
-      try {
-        const gk = `gh:${wibDay()}`
-        if (await kvGet(e, gk)) {
-          const last = await kvGet(e, 'gh:last')
-          return last ? j({ gh: { ...JSON.parse(last), dupToday: true } }) : j({ gh: await growthAgent(e) })
-        }
-        await kvSet(e, gk, new Date().toISOString())
-        const gh = await growthAgent(e)
-        if (!gh.skipped) try { await sendDiscord(e, ghToDiscord(gh)) } catch { /* ignore */ }
-        return j({ gh })
-      } catch (x: any) { return j({ ghError: String(x?.message || x).slice(0, 160) }, 200) }
+      // PENSIUN (audit CEO #4, 30 Nov 2026): Farhan (Growth Hacker) sudah
+      // pensiun — handler ini TIDAK lagi menjalankan LLM. Hasil terakhir
+      // tetap bisa dibaca lewat action=growth-last.
+      return j({ gh: null, retired: true, error: 'Farhan sudah pensiun — rancangan growth otomatis dihentikan (audit CEO 30 Nov 2026). Lihat hasil terakhir via action=growth-last.' }, 410)
     }
     case 'growth-last': {
       // Hasil rancangan Farhan terakhir (panel Ruang Growth saat dibuka)
@@ -4516,9 +4468,9 @@ async function handle(req: Request): Promise<Response> {
           'action=talk — diskusi harian CSO × CMO: akar masalah user pasif + skrip konten (Ruang CSO)',
           'action=talk-last — hasil diskusi CSO × CMO terakhir',
           'action=mem-last — 🧠 Memori Kantor: kesimpulan bersama semua karyawan AI (Ruang Rapat)',
-          'action=analyst — Dewi (Data Analyst): trades 30 hari → insight + 3 rekomendasi (Ruang DA, cron Senin)',
+          'action=analyst — PENSIUN (Dewi): tidak lagi berjalan — pakai action=analyst-last untuk hasil terakhir',
           'action=analyst-last — hasil analisis Dewi terakhir',
-          'action=growth — Farhan (Growth Hacker): funnel + 3 eksperimen growth (Ruang GH, cron Senin)',
+          'action=growth — PENSIUN (Farhan): tidak lagi berjalan — pakai action=growth-last untuk hasil terakhir',
           'action=growth-last — hasil rancangan Farhan terakhir',
           'action=phase — fase bisnis saat ini (pre-launch/early/growth; env PHASE_OVERRIDE utk paksa)',
           'action=work [&only=<job-id>][&force=1] — artefak mingguan karyawan AI (kalender konten, onboarding, titik impas, outbound, eksperimen, artikel SEO, audit SEO, seeding) — otomatis tiap briefing via fase-2 step "work"',

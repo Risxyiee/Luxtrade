@@ -126,6 +126,20 @@ async function getTargetUsers(admin: SupabaseClient, force: boolean): Promise<Ta
     if (!isMissingTableError(err)) console.warn('[re-engage] log query failed:', err.message)
   }
 
+  // FIX audit CEO #3 (30 Nov 2026): hormati unsubscribe — user yang minta
+  // berhenti di-email (re_engagement_emails.unsubscribed) JANGAN dikirimi
+  // drip lagi. Query terpisah + try/catch sendiri supaya kegagalan di sini
+  // TIDAK merusak dedup di atas (fail-open: kirim seperti biasa).
+  const unsubSet = new Set<string>()
+  try {
+    const unsubRows = await fetchAllRows<any>((from, to) =>
+      admin.from('re_engagement_emails').select('user_id').eq('unsubscribed', true).range(from, to)
+    )
+    unsubRows.forEach((r: any) => { if (r.user_id) unsubSet.add(r.user_id) })
+  } catch (err: any) {
+    if (!isMissingTableError(err)) console.warn('[re-engage] unsubscribed query failed:', err.message)
+  }
+
   // 3. Count trades per candidate (chunked)
   const tradeCounts = new Map<string, number>()
   for (const c of chunk(candidates.map(f => f.user_id), 100)) {
@@ -138,6 +152,7 @@ async function getTargetUsers(admin: SupabaseClient, force: boolean): Promise<Ta
   // 4. Final: D+1 → no_trade/has_trade; D+7/D+14/D+30 → HANYA yang masih 0 trade
   return candidates
     .filter(c => c.step === 'd1' || (tradeCounts.get(c.user_id) || 0) === 0)
+    .filter(c => !unsubSet.has(c.user_id))
     .map(c => ({
       ...c,
       trade_count: tradeCounts.get(c.user_id) || 0,

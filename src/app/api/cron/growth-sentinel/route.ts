@@ -439,6 +439,10 @@ export async function GET(request: NextRequest) {
   if (!(await isAuthorized(request))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+  // PENSIUN (audit CEO #4, 30 Nov 2026): Kevin (Growth Hunter) sudah pensiun
+  // — route ini TIDAK lagi menjalankan LLM atau aksi growth apa pun.
+  // handleRequest dibiarkan (mati) supaya gampang dihidupkan lagi kalau Bos mau.
+  return NextResponse.json({ success: false, retired: true, error: 'Kevin sudah pensiun — growth-sentinel dihentikan (audit CEO 30 Nov 2026)' }, { status: 410 })
   try {
     return await handleRequest(request)
   } catch (error: unknown) {
