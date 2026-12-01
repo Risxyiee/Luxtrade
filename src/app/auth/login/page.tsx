@@ -7,6 +7,20 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle, Loader2, RefreshCw, ShieldCheck, Send, User, Tag, Sparkles, CheckCircle } from 'lucide-react'
 
 // ============================================
+// Google "G" logo (inline SVG — lucide tidak punya ikon brand)
+// ============================================
+function GoogleIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.49 12.27c0-.85-.08-1.66-.22-2.45H12v4.64h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.09 3.56-5.16 3.56-8.81z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.87-3c-1.07.72-2.44 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.29v3.1A12 12 0 0 0 12 24z" />
+      <path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.89 12c0-.79.14-1.56.38-2.28v-3.1H1.29a12 12 0 0 0 0 10.76l3.98-3.1z" />
+      <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.6 4.58 1.79l3.44-3.44A11.97 11.97 0 0 0 12 0 12 12 0 0 0 1.29 6.82l3.98 3.1C6.22 6.87 8.87 4.76 12 4.76z" />
+    </svg>
+  )
+}
+
+// ============================================
 // Device fingerprint
 // ============================================
 function generateDeviceId(): string {
@@ -99,6 +113,7 @@ function AuthPage() {
 
   // Login state
   const [loginLoading, setLoginLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
   const [loginError, setLoginError] = useState('')
   const [loginSuccess, setLoginSuccess] = useState('')
   const [isResending, setIsResending] = useState(false)
@@ -204,6 +219,38 @@ function AuthPage() {
         window.location.href = redirectPath
       } else { setLoginError('Login gagal.'); setLoginLoading(false) }
     } catch { setLoginError('Koneksi bermasalah. Cek internet kamu.'); setLoginLoading(false) }
+  }
+
+  // ---- GOOGLE OAUTH (1 Des 2026) ----
+  // Tombol "Lanjutkan dengan Google" → Supabase signInWithOAuth, balik ke
+  // /auth/callback yang SUDAH menangani penukaran ?code= jadi sesi (dipakai
+  // juga oleh link verifikasi email). Syarat server: provider Google harus
+  // AKTIF di Supabase Auth (Client ID + Secret dari Google Cloud Console).
+  // Kalau belum aktif, Supabase mengembalikan "provider is not enabled".
+  const handleGoogleAuth = async () => {
+    setLoginError(''); setRegError('')
+    setGoogleLoading(true)
+    const { getClientBrowserAsync } = await import('@/lib/supabase-browser')
+    const supabaseClient = await getClientBrowserAsync()
+    if (!supabaseClient) {
+      setLoginError('Gagal memuat Supabase. Silakan refresh halaman.')
+      setGoogleLoading(false)
+      return
+    }
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    })
+    if (error) {
+      const msg = error.message?.toLowerCase() || ''
+      if (msg.includes('not enabled') || msg.includes('unsupported provider')) {
+        setLoginError('Login Google belum diaktifkan di server. Aktifkan dulu provider Google di Supabase Auth.')
+      } else {
+        setLoginError(error.message || 'Login Google gagal.')
+      }
+      setGoogleLoading(false)
+    }
+    // Sukses → browser dialihkan ke Google, halaman ini ditinggalkan.
   }
 
   // ---- RESEND VERIFICATION ----
@@ -348,6 +395,19 @@ function AuthPage() {
                 </div>
               </form>
 
+              {/* ---- Login Google ---- */}
+              <div className="mt-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="h-px flex-1 bg-white/10" />
+                  <span className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest">atau</span>
+                  <div className="h-px flex-1 bg-white/10" />
+                </div>
+                <button type="button" onClick={handleGoogleAuth} disabled={googleLoading} className="w-full flex items-center justify-center gap-3 py-3 bg-white text-gray-800 text-sm font-semibold rounded-xl hover:bg-gray-100 transition-colors disabled:opacity-60">
+                  {googleLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GoogleIcon />}
+                  Lanjutkan dengan Google
+                </button>
+              </div>
+
               <div className="mt-6 text-center">
                 <p className="text-xs text-gray-500 font-light">Belum punya akun?
                   <button type="button" onClick={() => switchView('register')} className="text-cyan-400 font-medium hover:underline transition-all ml-1">Daftar gratis</button>
@@ -413,6 +473,19 @@ function AuthPage() {
                   </p>
                 </div>
               </form>
+
+              {/* ---- Daftar dengan Google ---- */}
+              <div className="mt-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="h-px flex-1 bg-white/10" />
+                  <span className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest">atau</span>
+                  <div className="h-px flex-1 bg-white/10" />
+                </div>
+                <button type="button" onClick={handleGoogleAuth} disabled={googleLoading} className="w-full flex items-center justify-center gap-3 py-3 bg-white text-gray-800 text-sm font-semibold rounded-xl hover:bg-gray-100 transition-colors disabled:opacity-60">
+                  {googleLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <GoogleIcon />}
+                  Daftar dengan Google
+                </button>
+              </div>
 
               <div className="mt-6 text-center">
                 <p className="text-xs text-gray-500 font-light">Sudah punya akun?
