@@ -9,7 +9,7 @@ export const PRICING = {
   // TANGGA HARGA — KEPUTUSAN USER 1 Des 2026 (menggantikan founding 30 Nov):
   // "harga itu 35 rb aja terus ada diskon, jangan 20 ribu terus diskon 50
   // jadi 10 ribu an" — harga founding Rp20.000/bln DIHAPUS. PRO bulanan =
-  // Rp35.000/bln untuk semua pembeli baru; LUX20K (50% bln pertama) tetap
+  // Rp35.000/bln untuk semua pembeli baru; LUXNEW (50% bln pertama) tetap
   // jalan di atasnya → bulan pertama Rp17.500, lalu Rp35.000. 12 PRO lama
   // yang PERNAH BAYAR sebelum 30 Nov 2026 tetap grandfathered Rp49.000
   // (PRO_30_DAYS_LEGACY); PRO gratis (uji coba/referral/promo) bukan

@@ -37,7 +37,7 @@ export default function PricingSectionNew({
     if (value === promoCode && promoActive) {
       setPromoApplied(true)
       setPromoError(false)
-    } else if (value === 'LUX20K') {
+    } else if (value === 'LUXNEW') {
       setPromoApplied(true)
       setPromoError(false)
     } else {
@@ -70,7 +70,7 @@ export default function PricingSectionNew({
 
   // Pricing — KEPUTUSAN USER 1 Des 2026: PRO Rp35K/bln (harga founding
   // Rp20K DIHAPUS); PRO Tahunan Rp350K (hemat Rp70K vs 12×Rp35K =
-  // Rp420K). Harga promo = 50% bulan pertama (kode aktif LUX20K; angka ini
+  // Rp420K). Harga promo = 50% bulan pertama (kode aktif LUXNEW; angka ini
   // cuma tampilan — diskon riil ikut DB promo_codes).
   const monthlyPrice = 'Rp35K'
   const annualPrice = 'Rp350K'
@@ -284,8 +284,8 @@ export default function PricingSectionNew({
                 {!isAnnual && !promoApplied && (
                   <p className="mt-1 text-xs text-blue-400 font-medium">
                     {language === 'en'
-                      ? 'First month 50% off with code LUX20K.'
-                      : 'Bulan pertama diskon 50% dengan kode LUX20K.'}
+                      ? 'First month 50% off with code LUXNEW.'
+                      : 'Bulan pertama diskon 50% dengan kode LUXNEW.'}
                   </p>
                 )}
                 {promoApplied && (
@@ -317,7 +317,7 @@ export default function PricingSectionNew({
                     type="text"
                     value={localPromo}
                     onChange={(e) => { setLocalPromo(e.target.value); setPromoError(false); setPromoApplied(false) }}
-                    placeholder={language === 'en' ? `Enter code (e.g. ${promoCode || 'LUX20K'})` : `Masukkan kode (cth: ${promoCode || 'LUX20K'})`}
+                    placeholder={language === 'en' ? `Enter code (e.g. ${promoCode || 'LUXNEW'})` : `Masukkan kode (cth: ${promoCode || 'LUXNEW'})`}
                     className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400 transition-colors font-mono text-white"
                     onKeyDown={(e) => e.key === 'Enter' && applyPromo()}
                   />
