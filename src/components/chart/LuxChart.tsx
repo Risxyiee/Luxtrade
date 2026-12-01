@@ -2231,6 +2231,7 @@ export default function LuxChart({
   const chartRef = useRef<IChartApi | null>(null)
   const candleRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
   const volumeRef = useRef<ISeriesApi<'Histogram'> | null>(null)
+  const volPaneRef = useRef<IPaneApi | null>(null)
   const smaRef = useRef<ISeriesApi<'Line'> | null>(null)
   const emaRef = useRef<ISeriesApi<'Line'> | null>(null)
   const bbUpperRef = useRef<ISeriesApi<'Line'> | null>(null)
@@ -2441,18 +2442,22 @@ export default function LuxChart({
     })
     candleRef.current = candles
 
-    const volume = chart.addSeries(HistogramSeries, {
+    /* Volume di PANE SENDIRI (bukan overlay di pane harga) — pola sama
+       seperti pane RSI/MACD. Percobaan scaleMargins di series (44da6774)
+       GAGAL: di lightweight-charts v5 scaleMargins bukan opsi series,
+       jadi bar volume tetap memakai overlay scale penuh pane dan
+       menutupi candle (bukti re-tes 21:33). Pane volume dibuat di sini
+       (init) supaya urutannya: harga, volume, RSI, MACD. */
+    const volPane = chart.addPane()
+    volPane.setStretchFactor(0.18)
+    const volume = volPane.addSeries(HistogramSeries, {
       priceFormat: { type: 'volume' },
-      priceScaleId: '',
       lastValueVisible: false,
       priceLineVisible: false,
     })
-    /* Volume di strip sendiri (82–100% tinggi pane) — JANGAN tumpang tindih
-       dengan candle (5–80%). Sebelumnya candle bottom 0.05 vs volume top
-       0.85 → bar volume menutupi sumbu/body candle di 85–95% (mengganggu). */
-    volume.applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } })
-    candles.applyOptions({ scaleMargins: { top: 0.05, bottom: 0.2 } })
+    volPaneRef.current = volPane
     volumeRef.current = volume
+    candles.applyOptions({ scaleMargins: { top: 0.05, bottom: 0.05 } })
 
     const smaLine = chart.addSeries(LineSeries, {
       color: '#3b82f6',
@@ -2652,6 +2657,7 @@ export default function LuxChart({
       chartRef.current = null
       candleRef.current = null
       volumeRef.current = null
+      volPaneRef.current = null
       smaRef.current = null
       emaRef.current = null
       bbUpperRef.current = null
