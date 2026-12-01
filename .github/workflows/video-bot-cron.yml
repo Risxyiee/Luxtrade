@@ -68,13 +68,17 @@ name: Sinta — Video TikTok + Instagram Reels + Carousel
 # ═══════════════════════════════════════════════════════════════════
 
 on:
-  schedule:
-    # 11:00 UTC = 18:00 WIB — SENIN–JUMAT saja (1-5), SABTU & MINGGU LIBUR.
-    # PERMINTAAN BOS: "tiktok ig posting bersama setiap senin sampe jumat
-    # sabtu minggu libur 1 konten sama jam 18 wib".
-    # Dulu: 50 11 * * * (tiap hari 18:50 WIB, rotasi platform) → kini
-    # tepat 18:00 WIB + cross-post TikTok + IG bersama.
-    - cron: '0 11 * * 1-5'
+  # DIMATIKAN 1 Des 2026 (permintaan Bos: postingan IG tidak ada
+  # penontonnya sama sekali) — Sinta tidak lagi bikin konten + posting
+  # otomatis tiap hari kerja. Manual tetap bisa via workflow_dispatch
+  # (Run workflow). Untuk mengaktifkan lagi, hapus tanda # di blok ini.
+  # schedule:
+  #   # 11:00 UTC = 18:00 WIB — SENIN–JUMAT saja (1-5), SABTU & MINGGU LIBUR.
+  #   # PERMINTAAN BOS: "tiktok ig posting bersama setiap senin sampe jumat
+  #   # sabtu minggu libur 1 konten sama jam 18 wib".
+  #   # Dulu: 50 11 * * * (tiap hari 18:50 WIB, rotasi platform) → kini
+  #   # tepat 18:00 WIB + cross-post TikTok + IG bersama.
+  #   - cron: '0 11 * * 1-5'
   workflow_dispatch:
     inputs:
       force:
