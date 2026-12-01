@@ -149,6 +149,14 @@ function AuthPage() {
       setView('login')
       setLoginSuccess('Email terverifikasi! Silakan login dengan password kamu.')
     }
+    /* FIX (1 Des): callback OAuth kini Route Handler server-side — gagal
+       tukar kode → balik ke sini dengan ?auth_error= (pesan Indonesia).
+       Tampilkan di banner error login yang sudah ada. */
+    const authError = searchParams.get('auth_error')
+    if (authError) {
+      setView('login')
+      setLoginError(authError)
+    }
   }, [searchParams])
 
   // 3D tilt handler
