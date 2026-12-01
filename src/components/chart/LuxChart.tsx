@@ -28,6 +28,14 @@
  *  - Gambar trendline: tombol Trendline → ketuk 2 titik di chart →
  *    garis diperpanjang se-lebar chart (primitive kustom v5),
  *    tersimpan per simbol di localStorage, tombol Hapus garis.
+ *
+ * v3 (2 Des — permintaan user "semua alat gambar TradingView"):
+ *  - ±30 alat gambar generik (Peralatan tren, Gann & Fibonacci, Motif,
+ *    Proyeksi) lewat satu primitive DrawingsPrimitive; menu "Gambar".
+ *  - Fix sumbu lebar: view 90 bar diterapkan lagi tiap resize (barSpacing
+ *    dihitung dari lebar — di layar lebar, spacing lama menampilkan >90 bar).
+ *  - Toolbar digeser dari sumbu harga (right-16) — tombol Fibo sempat
+ *    menutupi label harga teratas.
  * ============================================================
  */
 
@@ -117,7 +125,101 @@ interface Fibo {
   t2: number
   p2: number
 }
-type DrawMode = 'off' | 'trendline' | 'fibo'
+type DrawMode = 'off' | 'trendline' | 'fibo' | GenericKind
+
+/* ── Alat gambar generik (2 Des, permintaan user: semua alat TradingView) ──
+   Satu primitive + satu renderer untuk ±30 alat. Tiap alat = spec (jumlah
+   ketukan, kategori, warna) + fungsi geometri di drawGeneric(). Trendline
+   & Fibo lama DIBIARKAN apa adanya (sudah terverifikasi bekerja). */
+type GenericKind =
+  | 'segment' | 'ray' | 'info' | 'angle' | 'hline' | 'hray' | 'vline' | 'cross'
+  | 'extline' | 'channel' | 'regression' | 'flat'
+  | 'fibext' | 'fibchannel' | 'fibtime' | 'fibfan' | 'fibtime_trend'
+  | 'fibcircle' | 'fibspiral' | 'fibarc' | 'fibwedge' | 'pitchfork' | 'gannbox'
+  | 'xabcd' | 'abcd' | 'elliott'
+  | 'pricerange' | 'daterange' | 'pricedaterange' | 'longpos' | 'shortpos' | 'arrow'
+
+interface Drawing {
+  id: string
+  kind: GenericKind
+  anchors: Anchor[]
+  color: string
+}
+
+type ToolTab = 'tren' | 'fib' | 'motif' | 'proyeksi'
+
+interface ToolSpec {
+  kind: GenericKind
+  label: string
+  tab: ToolTab
+  taps: number
+  hint: string
+  color: string
+}
+
+const TOOL_SPECS: Record<GenericKind, ToolSpec> = {
+  segment: { kind: 'segment', label: 'Garis tren', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk garis tren (segmen)', color: '#f472b6' },
+  ray: { kind: 'ray', label: 'Sinar', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk sinar (memanjang ke kanan)', color: '#38bdf8' },
+  info: { kind: 'info', label: 'Garis Info', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk garis info (selisih harga)', color: '#fbbf24' },
+  angle: { kind: 'angle', label: 'Sudut Tren', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk sudut tren', color: '#a3e635' },
+  hline: { kind: 'hline', label: 'Garis Horizontal', tab: 'tren', taps: 1, hint: 'Ketuk 1 titik untuk garis horizontal', color: '#e2e8f0' },
+  hray: { kind: 'hray', label: 'Sinar Horizontal', tab: 'tren', taps: 1, hint: 'Ketuk 1 titik untuk sinar horizontal', color: '#e2e8f0' },
+  vline: { kind: 'vline', label: 'Garis vertikal', tab: 'tren', taps: 1, hint: 'Ketuk 1 titik untuk garis vertikal', color: '#fb923c' },
+  cross: { kind: 'cross', label: 'Garis persilangan', tab: 'tren', taps: 1, hint: 'Ketuk 1 titik untuk tanda silang', color: '#f87171' },
+  extline: { kind: 'extline', label: 'Garis perpanjangan', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk garis perpanjangan', color: '#f472b6' },
+  channel: { kind: 'channel', label: 'Kanal Paralel', tab: 'tren', taps: 3, hint: 'Ketuk 2 titik garis dasar, lalu 1 titik offset kanal', color: '#2dd4bf' },
+  regression: { kind: 'regression', label: 'Tren Regresi', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk tren regresi (rentang bar)', color: '#f59e0b' },
+  flat: { kind: 'flat', label: 'Puncak/Datar', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk garis datar (puncak/dasar)', color: '#e2e8f0' },
+  fibext: { kind: 'fibext', label: 'Fib Ekstensi', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Fib ekstensi (gerak + titik proyeksi)', color: '#10b981' },
+  fibchannel: { kind: 'fibchannel', label: 'Fib Kanal', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Fib kanal', color: '#10b981' },
+  fibtime: { kind: 'fibtime', label: 'Fib zona waktu', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk zona waktu Fib', color: '#34d399' },
+  fibfan: { kind: 'fibfan', label: 'Fib Kipas', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk kipas Fib', color: '#10b981' },
+  fibtime_trend: { kind: 'fibtime_trend', label: 'Fib Waktu Tren', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Fib waktu berbasis tren', color: '#34d399' },
+  fibcircle: { kind: 'fibcircle', label: 'Fib Lingkaran', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk lingkaran Fib', color: '#6ee7b7' },
+  fibspiral: { kind: 'fibspiral', label: 'Fib spiral', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk spiral Fib', color: '#6ee7b7' },
+  fibarc: { kind: 'fibarc', label: 'Fib Busur', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk busur Fib', color: '#10b981' },
+  fibwedge: { kind: 'fibwedge', label: 'Fib baji', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk baji Fib (puncak + 2 sisi)', color: '#fbbf24' },
+  pitchfork: { kind: 'pitchfork', label: 'Pitchfan', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Pitchfork', color: '#f59e0b' },
+  gannbox: { kind: 'gannbox', label: 'Kotak Gann', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk kotak Gann', color: '#38bdf8' },
+  xabcd: { kind: 'xabcd', label: 'Pola XABCD', tab: 'motif', taps: 5, hint: 'Ketuk 5 titik untuk pola XABCD (X-A-B-C-D)', color: '#f472b6' },
+  abcd: { kind: 'abcd', label: 'Pola ABCD', tab: 'motif', taps: 4, hint: 'Ketuk 4 titik untuk pola ABCD', color: '#fbbf24' },
+  elliott: { kind: 'elliott', label: 'Elliott Impuls', tab: 'motif', taps: 6, hint: 'Ketuk 6 titik untuk gelombang Elliott (0-1-2-3-4-5)', color: '#a3e635' },
+  pricerange: { kind: 'pricerange', label: 'Rentang Harga', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk rentang harga', color: '#38bdf8' },
+  daterange: { kind: 'daterange', label: 'Rentang Tanggal', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk rentang tanggal', color: '#a3e635' },
+  pricedaterange: { kind: 'pricedaterange', label: 'Rentang Harga/Tanggal', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk rentang harga & tanggal', color: '#fbbf24' },
+  longpos: { kind: 'longpos', label: 'Posisi Long', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk posisi Long (entry → target)', color: '#26a69a' },
+  shortpos: { kind: 'shortpos', label: 'Posisi Short', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk posisi Short (entry → target)', color: '#ef5350' },
+  arrow: { kind: 'arrow', label: 'Panah', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk panah', color: '#f472b6' },
+}
+
+const TOOL_TABS: Array<{ id: ToolTab; label: string }> = [
+  { id: 'tren', label: 'Peralatan tren' },
+  { id: 'fib', label: 'Gann & Fibonacci' },
+  { id: 'motif', label: 'Motif' },
+  { id: 'proyeksi', label: 'Proyeksi' },
+]
+
+const drawingKey = (symbol: string) => `lux:drawings:${symbol.toUpperCase()}`
+
+function loadDrawings(symbol: string): Drawing[] {
+  try {
+    const raw = window.localStorage.getItem(drawingKey(symbol))
+    if (!raw) return []
+    const arr = JSON.parse(raw) as Drawing[]
+    if (!Array.isArray(arr)) return []
+    return arr.filter(
+      (d) =>
+        d &&
+        typeof d.kind === 'string' &&
+        (TOOL_SPECS as Record<string, ToolSpec | undefined>)[d.kind] &&
+        Array.isArray(d.anchors) &&
+        d.anchors.length === (TOOL_SPECS as Record<string, ToolSpec>)[d.kind]!.taps &&
+        d.anchors.every((a) => Number.isFinite(a?.t) && Number.isFinite(a?.p)),
+    )
+  } catch {
+    return []
+  }
+}
 
 /* ── Matematika indikator (murni, tanpa dependensi) ─────────────────── */
 
@@ -531,6 +633,791 @@ class FiboPrimitive implements IPanePrimitive {
   updateAllViews(): void {}
 }
 
+/* ── Primitive alat gambar generik (satu renderer untuk semua jenis) ──── */
+
+interface DrawingsGetter {
+  chart: () => IChartApi | null
+  series: () => ISeriesApi<'Candlestick'> | null
+  bars: () => Candle[]
+  drawings: () => Drawing[]
+  pendingAnchors: () => Anchor[]
+  format: (p: number) => string
+}
+
+interface DrawHelpers {
+  X: (t: number) => number | null
+  Y: (p: number) => number | null
+  xL: number
+  xR: number
+  leftTime: number
+  rightTime: number
+  paneHPx: number
+  hr: number
+  vr: number
+  context: CanvasRenderingContext2D
+  bars: Candle[]
+  format: (p: number) => string
+}
+
+/* Util gambar — semua koordinat sudah dalam bitmap px (sudah × pixelRatio). */
+function dLine(
+  H: DrawHelpers,
+  x1: number | null,
+  y1: number | null,
+  x2: number | null,
+  y2: number | null,
+  color: string,
+  width = 1.5,
+  dash: number[] | null = null,
+): void {
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = width * hr
+  context.setLineDash(dash ? dash.map((d) => d * hr) : [])
+  context.beginPath()
+  context.moveTo(x1, y1)
+  context.lineTo(x2, y2)
+  context.stroke()
+  context.setLineDash([])
+}
+
+function dDot(H: DrawHelpers, x: number | null, y: number | null, color: string, r = 4): void {
+  if (x === null || y === null) return
+  const { context, hr } = H
+  context.fillStyle = color
+  context.beginPath()
+  context.arc(x, y, r * hr, 0, Math.PI * 2)
+  context.fill()
+}
+
+function dText(
+  H: DrawHelpers,
+  str: string,
+  x: number | null,
+  y: number | null,
+  color: string,
+  align: CanvasTextAlign = 'left',
+  size = 11,
+): void {
+  if (x === null || y === null) return
+  const { context, vr } = H
+  context.font = `${size * vr}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`
+  context.fillStyle = color
+  context.textAlign = align
+  context.textBaseline = 'middle'
+  context.fillText(str, x, y)
+}
+
+/** Label dengan latar gelap (terbaca di atas candle). */
+function dTag(
+  H: DrawHelpers,
+  str: string,
+  x: number | null,
+  y: number | null,
+  color: string,
+  align: CanvasTextAlign = 'left',
+  size = 11,
+): void {
+  if (x === null || y === null) return
+  const { context, hr, vr } = H
+  context.font = `${size * vr}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`
+  const w = context.measureText(str).width
+  const padX = 4 * hr
+  const padY = 3 * vr
+  const h = size * vr + padY * 2
+  let rx = x
+  if (align === 'right') rx = x - w - padX * 2
+  else if (align === 'center') rx = x - w / 2 - padX
+  context.fillStyle = 'rgba(0,0,0,0.65)'
+  context.fillRect(rx, y - h / 2, w + padX * 2, h)
+  context.fillStyle = color
+  context.textAlign = align
+  context.textBaseline = 'middle'
+  context.fillText(str, x, y)
+}
+
+function dFillRect(
+  H: DrawHelpers,
+  x1: number | null,
+  y1: number | null,
+  x2: number | null,
+  y2: number | null,
+  color: string,
+  alpha: number,
+): void {
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  const { context } = H
+  context.globalAlpha = alpha
+  context.fillStyle = color
+  context.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))
+  context.globalAlpha = 1
+}
+
+function nearestBarIndex(bars: Candle[], t: number): number {
+  let best = 0
+  let bestD = Infinity
+  for (let i = 0; i < bars.length; i++) {
+    const d = Math.abs(bars[i].time - t)
+    if (d < bestD) {
+      bestD = d
+      best = i
+    }
+  }
+  return best
+}
+
+/** Garis lurus lewat dua anchor → fungsi harga di waktu t. */
+function slopeFn(a: Anchor, b: Anchor): (t: number) => number {
+  const slope = b.t === a.t ? 0 : (b.p - a.p) / (b.t - a.t)
+  return (t: number) => a.p + slope * (t - a.t)
+}
+
+function drawSegment(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  dLine(H, H.X(a[0].t), H.Y(a[0].p), H.X(a[1].t), H.Y(a[1].p), color)
+  dDot(H, H.X(a[0].t), H.Y(a[0].p), color)
+  dDot(H, H.X(a[1].t), H.Y(a[1].p), color)
+}
+
+function drawRay(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const pAt = slopeFn(a[0], a[1])
+  dLine(H, H.X(a[0].t), H.Y(a[0].p), H.xR, H.Y(pAt(H.rightTime)), color)
+  dDot(H, H.X(a[0].t), H.Y(a[0].p), color)
+  dDot(H, H.X(a[1].t), H.Y(a[1].p), color)
+}
+
+function drawExtline(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const pAt = slopeFn(a[0], a[1])
+  dLine(H, H.xL, H.Y(pAt(H.leftTime)), H.xR, H.Y(pAt(H.rightTime)), color)
+  dDot(H, H.X(a[0].t), H.Y(a[0].p), color)
+  dDot(H, H.X(a[1].t), H.Y(a[1].p), color)
+}
+
+function drawInfo(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  drawSegment(H, a, color)
+  const dp = B.p - A.p
+  const pct = A.p !== 0 ? (dp / A.p) * 100 : 0
+  const nBars = Math.abs(nearestBarIndex(H.bars, B.t) - nearestBarIndex(H.bars, A.t))
+  const mx = ((H.X(A.t) ?? 0) + (H.X(B.t) ?? 0)) / 2
+  const my = ((H.Y(A.p) ?? 0) + (H.Y(B.p) ?? 0)) / 2
+  dTag(
+    H,
+    `${dp >= 0 ? '+' : ''}${H.format(dp)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%) · ${nBars} bar`,
+    mx,
+    my - 12 * H.vr,
+    '#ffffff',
+    'center',
+  )
+}
+
+function drawAngle(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  drawSegment(H, a, color)
+  const ax = H.X(A.t)
+  const ay = H.Y(A.p)
+  const bx = H.X(B.t)
+  const by = H.Y(B.p)
+  if (ax === null || ay === null || bx === null || by === null) return
+  /* Sudut visual di layar (harga naik = positif). */
+  const deg = (Math.atan2(-(by - ay), bx - ax) * 180) / Math.PI
+  dTag(H, `∠ ${deg.toFixed(1)}°`, bx, by - 12 * H.vr, '#ffffff', 'center')
+}
+
+function drawHline(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 1) return
+  const y = H.Y(a[0].p)
+  dLine(H, H.xL, y, H.xR, y, color)
+  dTag(H, H.format(a[0].p), H.xR - 4 * H.hr, (y ?? 0) - 10 * H.vr, '#ffffff', 'right')
+  dDot(H, H.X(a[0].t), y, color)
+}
+
+function drawHray(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 1) return
+  const y = H.Y(a[0].p)
+  dLine(H, H.X(a[0].t), y, H.xR, y, color)
+  dTag(H, H.format(a[0].p), H.xR - 4 * H.hr, (y ?? 0) - 10 * H.vr, '#ffffff', 'right')
+  dDot(H, H.X(a[0].t), y, color)
+}
+
+function drawVline(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 1) return
+  const x = H.X(a[0].t)
+  dLine(H, x, 0, x, H.paneHPx, color)
+  const date = new Date(a[0].t * 1000).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+  dTag(H, date, x, 12 * H.vr, '#ffffff', 'center')
+  dDot(H, x, H.Y(a[0].p), color)
+}
+
+function drawCross(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 1) return
+  const cx = H.X(a[0].t)
+  const cy = H.Y(a[0].p)
+  if (cx === null || cy === null) return
+  const arm = 24 * H.hr
+  dLine(H, cx - arm, cy, cx + arm, cy, color, 1.5)
+  dLine(H, cx, cy - arm, cx, cy + arm, color, 1.5)
+  dDot(H, cx, cy, color)
+}
+
+function drawChannel(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const pAt = slopeFn(A, B)
+  dLine(H, H.xL, H.Y(pAt(H.leftTime)), H.xR, H.Y(pAt(H.rightTime)), color)
+  const offset = C.p - pAt(C.t)
+  dLine(H, H.xL, H.Y(pAt(H.leftTime) + offset), H.xR, H.Y(pAt(H.rightTime) + offset), color, 1.5, [6, 4])
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+  dDot(H, H.X(C.t), H.Y(C.p), color)
+}
+
+function drawRegression(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const i1 = nearestBarIndex(H.bars, A.t)
+  const i2 = nearestBarIndex(H.bars, B.t)
+  const lo = Math.min(i1, i2)
+  const hi = Math.max(i1, i2)
+  const n = hi - lo + 1
+  if (n < 3) return
+  const xs: number[] = []
+  const ys: number[] = []
+  for (let i = lo; i <= hi; i++) {
+    xs.push(i - lo)
+    ys.push(H.bars[i].close)
+  }
+  const mx = (n - 1) / 2
+  const my = ys.reduce((s, v) => s + v, 0) / n
+  let num = 0
+  let den = 0
+  for (let i = 0; i < n; i++) {
+    num += (xs[i] - mx) * (ys[i] - my)
+    den += (xs[i] - mx) ** 2
+  }
+  const slope = den === 0 ? 0 : num / den
+  const inter = my - slope * mx
+  let sq = 0
+  for (let i = 0; i < n; i++) sq += (ys[i] - (inter + slope * xs[i])) ** 2
+  const sd = Math.sqrt(sq / n)
+  const t1 = H.bars[lo].time
+  const t2 = H.bars[hi].time
+  const p1 = inter
+  const p2 = inter + slope * (n - 1)
+  dLine(H, H.X(t1), H.Y(p1), H.X(t2), H.Y(p2), color, 2)
+  dLine(H, H.X(t1), H.Y(p1 + sd), H.X(t2), H.Y(p2 + sd), color, 1, [6, 4])
+  dLine(H, H.X(t1), H.Y(p1 - sd), H.X(t2), H.Y(p2 - sd), color, 1, [6, 4])
+  dTag(H, 'Regresi', H.X(t2), (H.Y(p2) ?? 0) - 10 * H.vr, '#ffffff', 'right')
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+}
+
+function drawFlat(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const y = H.Y(A.p)
+  dLine(H, H.X(A.t), y, H.X(B.t), y, color, 2)
+  dTag(H, H.format(A.p), ((H.X(A.t) ?? 0) + (H.X(B.t) ?? 0)) / 2, (y ?? 0) - 10 * H.vr, '#ffffff', 'center')
+  dDot(H, H.X(A.t), y, color)
+  dDot(H, H.X(B.t), y, color)
+}
+
+const FIB_EXT_RATIOS = [0, 0.382, 0.5, 0.618, 1, 1.272, 1.618, 2, 2.618]
+
+function drawFibext(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const move = B.p - A.p
+  for (const r of FIB_EXT_RATIOS) {
+    const price = C.p + move * r
+    const y = H.Y(price)
+    dLine(H, H.X(C.t), y, H.xR, y, color, 1, r === 0 || r === 1 ? [] : [4, 4])
+    dTag(H, `${r} · ${H.format(price)}`, H.xR - 4 * H.hr, (y ?? 0) - 3 * H.vr, r === 1.618 ? '#fbbf24' : '#a7f3d0', 'right')
+  }
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+  dDot(H, H.X(C.t), H.Y(C.p), color)
+}
+
+function drawFibchannel(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const x1 = H.X(A.t)
+  const y1 = H.Y(A.p)
+  const x2 = H.X(B.t)
+  const y2 = H.Y(B.p)
+  const cx = H.X(C.t)
+  const cy = H.Y(C.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null || cx === null || cy === null) return
+  if (x2 === x1) return
+  /* Jarak tegak lurus C ke garis dasar, dalam px layar. */
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const len = Math.hypot(dx, dy)
+  if (len === 0) return
+  const nx = -dy / len
+  const ny = dx / len
+  const dist = (cx - x1) * nx + (cy - y1) * ny
+  const baseYAt = (x: number) => y1 + (dy / dx) * (x - x1)
+  for (const r of [0, 0.382, 0.5, 0.618, 1, 1.618]) {
+    const off = dist * r
+    dLine(H, H.xL, baseYAt(H.xL) + ny * off, H.xR, baseYAt(H.xR) + ny * off, color, 1, r === 0 || r === 1 ? [] : [4, 4])
+    dTag(H, `${r}`, H.xR - 4 * H.hr, baseYAt(H.xR) + ny * off - 3 * H.vr, '#a7f3d0', 'right')
+  }
+  dDot(H, x1, y1, color)
+  dDot(H, x2, y2, color)
+  dDot(H, cx, cy, color)
+}
+
+function drawFibtime(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const iv = B.t - A.t
+  if (iv <= 0) return
+  for (const k of [1, 2, 3, 5, 8, 13, 21, 34]) {
+    const x = H.X(A.t + k * iv)
+    if (x === null || x < H.xL || x > H.xR) continue
+    dLine(H, x, 0, x, H.paneHPx, color, 1, [4, 4])
+    dTag(H, `${k}`, x, 12 * H.vr, '#a7f3d0', 'center')
+  }
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+}
+
+function drawFibfan(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const pAt = slopeFn(A, B)
+  dLine(H, H.X(A.t), H.Y(A.p), H.xR, H.Y(pAt(H.rightTime)), color)
+  for (const r of [0.382, 0.5, 0.618]) {
+    const pB = A.p + (B.p - A.p) * r
+    const slope = B.t === A.t ? 0 : (pB - A.p) / (B.t - A.t)
+    const pR = A.p + slope * (H.rightTime - A.t)
+    dLine(H, H.X(A.t), H.Y(A.p), H.xR, H.Y(pR), color, 1, [4, 4])
+    dTag(H, `${r * 100}%`, H.xR - 4 * H.hr, (H.Y(pR) ?? 0) - 3 * H.vr, '#a7f3d0', 'right')
+  }
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+}
+
+function drawFibtimeTrend(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const iv = B.t - A.t
+  if (iv <= 0) return
+  for (const k of [0, 1, 2, 3, 5, 8, 13, 21]) {
+    const x = H.X(C.t + k * iv)
+    if (x === null || x < H.xL || x > H.xR) continue
+    dLine(H, x, 0, x, H.paneHPx, color, 1, k === 0 ? [] : [4, 4])
+    dTag(H, `${k}`, x, 12 * H.vr, '#a7f3d0', 'center')
+  }
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+  dDot(H, H.X(C.t), H.Y(C.p), color)
+}
+
+function drawFibcircle(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const cx = H.X(A.t)
+  const cy = H.Y(A.p)
+  const bx = H.X(B.t)
+  const by = H.Y(B.p)
+  if (cx === null || cy === null || bx === null || by === null) return
+  const r0 = Math.hypot(bx - cx, by - cy)
+  if (r0 < 4) return
+  const { context, hr } = H
+  for (const r of [0.382, 0.5, 0.618, 1, 1.618]) {
+    context.strokeStyle = color
+    context.lineWidth = 1 * hr
+    context.beginPath()
+    context.arc(cx, cy, r0 * r, 0, Math.PI * 2)
+    context.stroke()
+  }
+  dDot(H, cx, cy, color)
+  dDot(H, bx, by, color)
+}
+
+function drawFibspiral(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const cx = H.X(A.t)
+  const cy = H.Y(A.p)
+  const bx = H.X(B.t)
+  const by = H.Y(B.p)
+  if (cx === null || cy === null || bx === null || by === null) return
+  const maxR = Math.hypot(bx - cx, by - cy)
+  if (maxR < 4) return
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  const turns = 4 * Math.PI
+  const steps = 240
+  for (let i = 0; i <= steps; i++) {
+    const th = (i / steps) * turns
+    const r = (maxR * th) / turns
+    const x = cx + r * Math.cos(th)
+    const y = cy + r * Math.sin(th)
+    if (i === 0) context.moveTo(x, y)
+    else context.lineTo(x, y)
+  }
+  context.stroke()
+  dDot(H, cx, cy, color)
+  dDot(H, bx, by, color)
+}
+
+function drawFibarc(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const cx = H.X(A.t)
+  const cy = H.Y(A.p)
+  const by = H.Y(B.p)
+  if (cx === null || cy === null || by === null) return
+  const rY = Math.abs(by - cy)
+  if (rY < 4) return
+  const upper = by < cy
+  const { context, hr } = H
+  for (const r of [0.382, 0.5, 0.618, 1, 1.618]) {
+    const rad = rY * r
+    context.strokeStyle = color
+    context.lineWidth = 1 * hr
+    context.beginPath()
+    context.arc(cx, cy, rad, upper ? Math.PI : 0, upper ? Math.PI * 2 : Math.PI)
+    context.stroke()
+    const labelY = upper ? cy - rad : cy + rad
+    dText(H, `${r}`, cx + 4 * hr, labelY, '#a7f3d0', 'left')
+  }
+  dDot(H, cx, cy, color)
+  dDot(H, H.X(B.t), by, color)
+}
+
+function drawFibwedge(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const pAB = slopeFn(A, B)
+  const pAC = slopeFn(A, C)
+  dLine(H, H.X(A.t), H.Y(A.p), H.xR, H.Y(pAB(H.rightTime)), color)
+  dLine(H, H.X(A.t), H.Y(A.p), H.xR, H.Y(pAC(H.rightTime)), color, 1.5, [6, 4])
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+  dDot(H, H.X(C.t), H.Y(C.p), color)
+}
+
+function drawPitchfork(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const mid: Anchor = { t: (B.t + C.t) / 2, p: (B.p + C.p) / 2 }
+  const pAt = slopeFn(A, mid)
+  dLine(H, H.xL, H.Y(pAt(H.leftTime)), H.xR, H.Y(pAt(H.rightTime)), color, 2)
+  const offB = B.p - pAt(B.t)
+  const offC = C.p - pAt(C.t)
+  dLine(H, H.xL, H.Y(pAt(H.leftTime) + offB), H.xR, H.Y(pAt(H.rightTime) + offB), color, 1, [6, 4])
+  dLine(H, H.xL, H.Y(pAt(H.leftTime) + offC), H.xR, H.Y(pAt(H.rightTime) + offC), color, 1, [6, 4])
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+  dDot(H, H.X(C.t), H.Y(C.p), color)
+}
+
+function drawGannbox(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const x1 = H.X(A.t)
+  const y1 = H.Y(A.p)
+  const x2 = H.X(B.t)
+  const y2 = H.Y(B.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1 * hr
+  context.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))
+  for (const f of [0.25, 0.5, 0.75]) {
+    const vx = x1 + (x2 - x1) * f
+    const hy = y1 + (y2 - y1) * f
+    dLine(H, vx, Math.min(y1, y2), vx, Math.max(y1, y2), color, 1, [4, 4])
+    dLine(H, Math.min(x1, x2), hy, Math.max(x1, x2), hy, color, 1, [4, 4])
+  }
+  dLine(H, x1, y1, x2, y2, color, 1)
+  dDot(H, x1, y1, color)
+  dDot(H, x2, y2, color)
+}
+
+function drawPattern(H: DrawHelpers, a: Anchor[], labels: string[], color: string): void {
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  let started = false
+  for (const p of a) {
+    const x = H.X(p.t)
+    const y = H.Y(p.p)
+    if (x === null || y === null) continue
+    if (!started) {
+      context.moveTo(x, y)
+      started = true
+    } else {
+      context.lineTo(x, y)
+    }
+  }
+  context.stroke()
+  a.forEach((p, i) => {
+    const x = H.X(p.t)
+    const y = H.Y(p.p)
+    dDot(H, x, y, color)
+    dTag(H, labels[i] ?? `${i}`, x, (y ?? 0) - 12 * H.vr, '#ffffff', 'center')
+  })
+}
+
+function drawRangeBox(
+  H: DrawHelpers,
+  a: Anchor[],
+  color: string,
+  lines: string[],
+): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const x1 = H.X(A.t)
+  const y1 = H.Y(A.p)
+  const x2 = H.X(B.t)
+  const y2 = H.Y(B.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  dFillRect(H, x1, y1, x2, y2, color, 0.12)
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1 * hr
+  context.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))
+  const cx = (x1 + x2) / 2
+  const cy = (y1 + y2) / 2
+  const tall = Math.abs(y2 - y1) > 34 * H.vr
+  lines.forEach((line, i) => {
+    const y = tall ? cy + (i - (lines.length - 1) / 2) * 14 * H.vr : Math.min(y1, y2) - (lines.length - i) * 14 * H.vr
+    dTag(H, line, cx, y, '#ffffff', 'center')
+  })
+  dDot(H, x1, y1, color)
+  dDot(H, x2, y2, color)
+}
+
+function drawPosition(H: DrawHelpers, a: Anchor[], color: string, isLong: boolean): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const dp = B.p - A.p
+  const pct = A.p !== 0 ? (dp / A.p) * 100 : 0
+  const x1 = H.X(A.t)
+  const x2 = H.X(B.t)
+  const yEntry = H.Y(A.p)
+  const yTarget = H.Y(B.p)
+  if (x1 === null || x2 === null || yEntry === null || yTarget === null) return
+  /* Kotak target (entry → target) + kotak risiko simetris (1R) di sisi lain entry. */
+  const yRisk = yEntry + (yEntry - yTarget)
+  const tpColor = isLong ? '#26a69a' : '#ef5350'
+  const riskColor = isLong ? '#ef5350' : '#26a69a'
+  dFillRect(H, x1, yEntry, x2, yTarget, tpColor, 0.15)
+  dFillRect(H, x1, yEntry, x2, yRisk, riskColor, 0.15)
+  const { context, hr } = H
+  context.strokeStyle = tpColor
+  context.lineWidth = 1 * hr
+  context.strokeRect(Math.min(x1, x2), Math.min(yEntry, yTarget), Math.abs(x2 - x1), Math.abs(yTarget - yEntry))
+  context.strokeStyle = riskColor
+  context.strokeRect(Math.min(x1, x2), Math.min(yEntry, yRisk), Math.abs(x2 - x1), Math.abs(yRisk - yEntry))
+  const sign = dp >= 0 ? '+' : ''
+  dTag(H, `TP ${sign}${H.format(dp)} (${sign}${pct.toFixed(2)}%)`, (x1 + x2) / 2, (yEntry + yTarget) / 2, '#ffffff', 'center')
+  dTag(H, `Risiko ${sign === '+' ? '-' : '+'}${H.format(Math.abs(dp))} · R:R 1:1`, (x1 + x2) / 2, (yEntry + yRisk) / 2, '#ffffff', 'center')
+  dDot(H, x1, yEntry, color)
+  dDot(H, x2, yTarget, color)
+}
+
+function drawArrow(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const x1 = H.X(A.t)
+  const y1 = H.Y(A.p)
+  const x2 = H.X(B.t)
+  const y2 = H.Y(B.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  dLine(H, x1, y1, x2, y2, color, 2)
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const len = Math.hypot(dx, dy)
+  if (len < 4) return
+  const ux = dx / len
+  const uy = dy / len
+  const vx = -uy
+  const vy = ux
+  const head = 12 * H.hr
+  const ang = (25 * Math.PI) / 180
+  const c = Math.cos(ang)
+  const s = Math.sin(ang)
+  const p1x = x2 - head * (c * ux - s * vx)
+  const p1y = y2 - head * (c * uy - s * vy)
+  const p2x = x2 - head * (c * ux + s * vx)
+  const p2y = y2 - head * (c * uy + s * vy)
+  dLine(H, x2, y2, p1x, p1y, color, 2)
+  dLine(H, x2, y2, p2x, p2y, color, 2)
+  dDot(H, x1, y1, color)
+}
+
+function drawGeneric(H: DrawHelpers, d: Drawing): void {
+  const a = d.anchors
+  const c = d.color
+  switch (d.kind) {
+    case 'segment': drawSegment(H, a, c); break
+    case 'ray': drawRay(H, a, c); break
+    case 'info': drawInfo(H, a, c); break
+    case 'angle': drawAngle(H, a, c); break
+    case 'hline': drawHline(H, a, c); break
+    case 'hray': drawHray(H, a, c); break
+    case 'vline': drawVline(H, a, c); break
+    case 'cross': drawCross(H, a, c); break
+    case 'extline': drawExtline(H, a, c); break
+    case 'channel': drawChannel(H, a, c); break
+    case 'regression': drawRegression(H, a, c); break
+    case 'flat': drawFlat(H, a, c); break
+    case 'fibext': drawFibext(H, a, c); break
+    case 'fibchannel': drawFibchannel(H, a, c); break
+    case 'fibtime': drawFibtime(H, a, c); break
+    case 'fibfan': drawFibfan(H, a, c); break
+    case 'fibtime_trend': drawFibtimeTrend(H, a, c); break
+    case 'fibcircle': drawFibcircle(H, a, c); break
+    case 'fibspiral': drawFibspiral(H, a, c); break
+    case 'fibarc': drawFibarc(H, a, c); break
+    case 'fibwedge': drawFibwedge(H, a, c); break
+    case 'pitchfork': drawPitchfork(H, a, c); break
+    case 'gannbox': drawGannbox(H, a, c); break
+    case 'xabcd': drawPattern(H, a, ['X', 'A', 'B', 'C', 'D'], c); break
+    case 'abcd': drawPattern(H, a, ['A', 'B', 'C', 'D'], c); break
+    case 'elliott': drawPattern(H, a, ['0', '1', '2', '3', '4', '5'], c); break
+    case 'pricerange': {
+      if (a.length < 2) break
+      const dp = a[1].p - a[0].p
+      const pct = a[0].p !== 0 ? (dp / a[0].p) * 100 : 0
+      const nBars = Math.abs(nearestBarIndex(H.bars, a[1].t) - nearestBarIndex(H.bars, a[0].t))
+      drawRangeBox(H, a, c, [`Δ ${dp >= 0 ? '+' : ''}${H.format(dp)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`, `${nBars} bar`])
+      break
+    }
+    case 'daterange': {
+      if (a.length < 2) break
+      const nBars = Math.abs(nearestBarIndex(H.bars, a[1].t) - nearestBarIndex(H.bars, a[0].t))
+      const days = Math.abs(a[1].t - a[0].t) / 86400
+      drawRangeBox(H, a, c, [`${nBars} bar`, `${days.toFixed(1)} hari`])
+      break
+    }
+    case 'pricedaterange': {
+      if (a.length < 2) break
+      const dp = a[1].p - a[0].p
+      const pct = a[0].p !== 0 ? (dp / a[0].p) * 100 : 0
+      const nBars = Math.abs(nearestBarIndex(H.bars, a[1].t) - nearestBarIndex(H.bars, a[0].t))
+      const days = Math.abs(a[1].t - a[0].t) / 86400
+      drawRangeBox(H, a, c, [`Δ ${dp >= 0 ? '+' : ''}${H.format(dp)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`, `${nBars} bar · ${days.toFixed(1)} hari`])
+      break
+    }
+    case 'longpos': drawPosition(H, a, c, true); break
+    case 'shortpos': drawPosition(H, a, c, false); break
+    case 'arrow': drawArrow(H, a, c); break
+  }
+}
+
+class DrawingsRenderer implements IPrimitivePaneRenderer {
+  constructor(private _get: DrawingsGetter) {}
+
+  draw(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {
+    const { chart, series, bars, drawings, pendingAnchors, format } = {
+      chart: this._get.chart(),
+      series: this._get.series(),
+      bars: this._get.bars(),
+      drawings: this._get.drawings(),
+      pendingAnchors: this._get.pendingAnchors(),
+      format: this._get.format,
+    }
+    if (!chart || !series || !bars.length) return
+    if (!drawings.length && !pendingAnchors.length) return
+    /* Error di satu gambar tidak boleh meruntuhkan render pane. */
+    try {
+      const timeScale = chart.timeScale()
+      const logical = timeScale.getVisibleLogicalRange()
+      const fromIdx = logical ? Math.max(0, Math.floor(logical.from)) : 0
+      const toIdx = logical ? Math.min(bars.length - 1, Math.ceil(logical.to)) : bars.length - 1
+      if (toIdx <= fromIdx) return
+      const leftTime = bars[fromIdx].time
+      const rightTime = bars[toIdx].time
+      const pane = chart.panes()[0]
+      const paneH = pane ? pane.getHeight() : 0
+
+      target.useBitmapCoordinateSpace(({ context, horizontalPixelRatio, verticalPixelRatio }) => {
+        const X = (t: number): number | null => {
+          const v = timeScale.timeToCoordinate(t as UTCTimestamp)
+          return v === null ? null : v * horizontalPixelRatio
+        }
+        const Y = (p: number): number | null => {
+          const v = series.priceToCoordinate(p)
+          return v === null ? null : v * verticalPixelRatio
+        }
+        const wPx = timeScale.width() * horizontalPixelRatio
+        const H: DrawHelpers = {
+          X,
+          Y,
+          xL: X(leftTime) ?? 0,
+          xR: X(rightTime) ?? wPx,
+          leftTime,
+          rightTime,
+          paneHPx: paneH * verticalPixelRatio,
+          hr: horizontalPixelRatio,
+          vr: verticalPixelRatio,
+          context,
+          bars,
+          format,
+        }
+        for (const d of drawings) drawGeneric(H, d)
+        /* Anchor yang sudah diketuk (gambar multi-ketuk yang belum selesai)
+           + garis putus-putus penghubung antar anchor. */
+        const pend = pendingAnchors
+        for (let i = 0; i < pend.length; i++) {
+          const px = X(pend[i].t)
+          const py = Y(pend[i].p)
+          if (px !== null && py !== null) {
+            context.fillStyle = '#ffffff'
+            context.beginPath()
+            context.arc(px, py, 4 * horizontalPixelRatio, 0, Math.PI * 2)
+            context.fill()
+          }
+          if (i > 0) {
+            const qx = X(pend[i - 1].t)
+            const qy = Y(pend[i - 1].p)
+            dLine(H, qx, qy, px, py, 'rgba(255,255,255,0.7)', 1, [4, 4])
+          }
+        }
+      })
+    } catch (e) {
+      console.error('[LuxChart] DrawingsRenderer draw error', e)
+    }
+  }
+}
+
+class DrawingsView implements IPanePrimitivePaneView {
+  private _renderer: DrawingsRenderer
+  constructor(getter: DrawingsGetter) {
+    this._renderer = new DrawingsRenderer(getter)
+  }
+  renderer(): IPrimitivePaneRenderer {
+    return this._renderer
+  }
+}
+
+class DrawingsPrimitive implements IPanePrimitive {
+  private _views: IPanePrimitivePaneView[]
+  constructor(getter: DrawingsGetter) {
+    this._views = [new DrawingsView(getter)]
+  }
+  paneViews(): readonly IPanePrimitivePaneView[] {
+    return this._views
+  }
+  updateAllViews(): void {}
+}
+
 /* ── Komponen ─────────────────────────────────────────────────────────── */
 
 interface LuxChartProps {
@@ -599,6 +1486,7 @@ export default function LuxChart({
   const hoveringRef = useRef(false)
   const primitiveRef = useRef<TrendlinePrimitive | null>(null)
   const fiboPrimitiveRef = useRef<FiboPrimitive | null>(null)
+  const drawingsPrimitiveRef = useRef<DrawingsPrimitive | null>(null)
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -607,14 +1495,20 @@ export default function LuxChart({
   const [drawMode, setDrawMode] = useState<DrawMode>('off')
   const [lines, setLines] = useState<Trendline[]>(() => loadTrendlines(symbol))
   const [fibos, setFibos] = useState<Fibo[]>(() => loadFibos(symbol))
+  const [drawings, setDrawings] = useState<Drawing[]>(() => loadDrawings(symbol))
   const [pendingAnchor, setPendingAnchor] = useState<Anchor | null>(null)
+  const [pendingAnchors, setPendingAnchors] = useState<Anchor[]>([])
+  const [toolsOpen, setToolsOpen] = useState(false)
+  const [toolsTab, setToolsTab] = useState<ToolTab>('tren')
   const [reloadTick, setReloadTick] = useState(0)
 
   /* Ref cermin (closure click-handler yang dipasang sekali saat mount). */
   const drawModeRef = useRef(drawMode)
   const linesRef = useRef(lines)
   const fibosRef = useRef(fibos)
+  const drawingsRef = useRef(drawings)
   const pendingRef = useRef<Anchor | null>(null)
+  const pendingAnchorsRef = useRef<Anchor[]>([])
   useEffect(() => {
     drawModeRef.current = drawMode
   }, [drawMode])
@@ -625,8 +1519,14 @@ export default function LuxChart({
     fibosRef.current = fibos
   }, [fibos])
   useEffect(() => {
+    drawingsRef.current = drawings
+  }, [drawings])
+  useEffect(() => {
     pendingRef.current = pendingAnchor
   }, [pendingAnchor])
+  useEffect(() => {
+    pendingAnchorsRef.current = pendingAnchors
+  }, [pendingAnchors])
 
   const decimals = DECIMALS[symbol?.toUpperCase() ?? ''] ?? 2
   const fmt = useCallback(
@@ -653,6 +1553,11 @@ export default function LuxChart({
       window.localStorage.setItem(fiboKey(symbol), JSON.stringify(fibos))
     } catch { /* abaikan */ }
   }, [fibos, symbol])
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(drawingKey(symbol), JSON.stringify(drawings))
+    } catch { /* abaikan */ }
+  }, [drawings, symbol])
 
   const requestPrimitiveRedraw = useCallback(() => {
     /* applyOptions kosong = paksa chart render ulang (termasuk primitive). */
@@ -855,7 +1760,19 @@ export default function LuxChart({
     fiboPrimitiveRef.current = fiboPrimitive
     chart.panes()[0].attachPrimitive(fiboPrimitive)
 
-    /* Klik = pasang anchor (trendline atau fibo, sesuai mode gambar aktif). */
+    /* Primitive alat gambar generik (semua jenis, satu renderer). */
+    const drawingsPrimitive = new DrawingsPrimitive({
+      chart: () => chartRef.current,
+      series: () => candleRef.current,
+      bars: () => barsRef.current,
+      drawings: () => drawingsRef.current,
+      pendingAnchors: () => pendingAnchorsRef.current,
+      format: (pr: number) => fmt(pr),
+    })
+    drawingsPrimitiveRef.current = drawingsPrimitive
+    chart.panes()[0].attachPrimitive(drawingsPrimitive)
+
+    /* Klik = pasang anchor (trendline, fibo, atau alat gambar generik). */
     const onClick = (param: MouseEventParams) => {
       const mode = drawModeRef.current
       if (mode === 'off') return
@@ -865,6 +1782,30 @@ export default function LuxChart({
       const price = candleRef.current?.coordinateToPrice(param.point.y)
       if (price === null || price === undefined || !Number.isFinite(price)) return
       const anchor: Anchor = { t: param.time as number, p: price }
+      /* Alat gambar generik: kumpulkan anchor sampai jumlah ketukan terpenuhi. */
+      const spec = (TOOL_SPECS as Record<string, ToolSpec | undefined>)[mode]
+      if (spec) {
+        const prev = pendingAnchorsRef.current
+        const last = prev[prev.length - 1]
+        if (last && last.t === anchor.t && last.p === anchor.p) return /* titik yang sama persis — abaikan */
+        const anchors = [...prev, anchor]
+        if (anchors.length < spec.taps) {
+          pendingAnchorsRef.current = anchors
+          setPendingAnchors(anchors)
+          requestPrimitiveRedraw()
+          return
+        }
+        const next: Drawing[] = [
+          ...drawingsRef.current,
+          { id: `${Date.now()}-${drawingsRef.current.length}`, kind: spec.kind, anchors, color: spec.color },
+        ]
+        drawingsRef.current = next
+        pendingAnchorsRef.current = []
+        setDrawings(next)
+        setPendingAnchors([])
+        requestPrimitiveRedraw()
+        return
+      }
       const pending = pendingRef.current
       if (!pending) {
         pendingRef.current = anchor
@@ -921,6 +1862,19 @@ export default function LuxChart({
         width: containerRef.current.clientWidth,
         height: containerRef.current.clientHeight,
       })
+      /* Lebar berubah → jumlah bar yang terlihat ikut berubah (barSpacing
+         dihitung dari lebar saat setVisibleLogicalRange dipanggil). Kalau
+         user sedang di tepi live, terapkan lagi view 90 bar + fit rapat;
+         kalau sedang melihat histori, jangan geser view-nya (fit saja).
+         Akar masalah sumbu lebar 1 Des: di layar lebar (focus mode /
+         browser desktop) barSpacing lama menampilkan >90 bar. */
+      const bars = barsRef.current
+      if (!bars.length) return
+      const r = chart.timeScale().getVisibleLogicalRange()
+      if (r && r.to >= bars.length - 1 && r.to - r.from > VISIBLE_BARS + 10) {
+        chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - VISIBLE_BARS), to: bars.length })
+      }
+      fitPriceRange()
     }
     resize()
     const ro = new ResizeObserver(resize)
@@ -948,6 +1902,7 @@ export default function LuxChart({
       macdHistRef.current = null
       primitiveRef.current = null
       fiboPrimitiveRef.current = null
+      drawingsPrimitiveRef.current = null
       barsRef.current = []
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1203,10 +2158,48 @@ export default function LuxChart({
     requestPrimitiveRedraw()
   }
 
+  const clearDrawings = () => {
+    drawingsRef.current = []
+    pendingAnchorsRef.current = []
+    setDrawings([])
+    setPendingAnchors([])
+    requestPrimitiveRedraw()
+  }
+
+  /** Batalkan mode gambar apa pun + bersihkan anchor yang sudah diketuk. */
+  const cancelDraw = useCallback(() => {
+    pendingRef.current = null
+    pendingAnchorsRef.current = []
+    setPendingAnchor(null)
+    setPendingAnchors([])
+    setDrawMode('off')
+    requestPrimitiveRedraw()
+  }, [requestPrimitiveRedraw])
+
+  /** Pilih mode gambar (ketuk lagi alat yang sama = batal). */
+  const pickDrawMode = useCallback(
+    (kind: DrawMode) => {
+      if (drawModeRef.current === kind) {
+        cancelDraw()
+        return
+      }
+      pendingRef.current = null
+      pendingAnchorsRef.current = []
+      setPendingAnchor(null)
+      setPendingAnchors([])
+      setToolsOpen(false)
+      setDrawMode(kind)
+      requestPrimitiveRedraw()
+    },
+    [cancelDraw, requestPrimitiveRedraw],
+  )
+
   const chip = (active: boolean, activeCls: string) =>
     `rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 ${
       active ? activeCls : 'bg-black/50 border-white/15 text-white/50 hover:text-white/80'
     }`
+
+  const genericSpec = (TOOL_SPECS as Record<string, ToolSpec | undefined>)[drawMode]
 
   return (
     <div className={`relative w-full h-full ${className}`} aria-label={`Chart Luxtradee ${symbol}`}>
@@ -1214,8 +2207,9 @@ export default function LuxChart({
       <style>{'#tv-attr-logo{display:none!important}'}</style>
       <div ref={containerRef} className="relative z-0 w-full h-full" />
 
-      {/* Legenda OHLC + toolbar indikator/gambar */}
-      <div className="absolute top-2 left-2 right-2 z-20 flex flex-col gap-1.5 pointer-events-none">
+      {/* Legenda OHLC + toolbar indikator/gambar — right-16 supaya toolbar
+          tidak menutupi label sumbu harga (tombol Fibo sempat menutupinya). */}
+      <div className="absolute top-2 left-2 right-16 z-20 flex flex-col gap-1.5 pointer-events-none">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="bg-black/50 backdrop-blur-sm rounded-lg px-2.5 py-1.5 text-[11px] leading-4 text-white/80 min-w-0">
             <span className="font-bold text-white">{symbol}</span>
@@ -1233,14 +2227,10 @@ export default function LuxChart({
               </span>
             )}
           </div>
+          <div className="flex gap-1.5 shrink-0 pointer-events-auto">
           <button
             type="button"
-            onClick={() => {
-              setDrawMode((v) => (v === 'trendline' ? 'off' : 'trendline'))
-              setPendingAnchor(null)
-              pendingRef.current = null
-              requestPrimitiveRedraw()
-            }}
+            onClick={() => pickDrawMode('trendline')}
             aria-pressed={drawMode === 'trendline'}
             className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
               drawMode === 'trendline'
@@ -1252,12 +2242,7 @@ export default function LuxChart({
           </button>
           <button
             type="button"
-            onClick={() => {
-              setDrawMode((v) => (v === 'fibo' ? 'off' : 'fibo'))
-              setPendingAnchor(null)
-              pendingRef.current = null
-              requestPrimitiveRedraw()
-            }}
+            onClick={() => pickDrawMode('fibo')}
             aria-pressed={drawMode === 'fibo'}
             className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
               drawMode === 'fibo'
@@ -1267,6 +2252,19 @@ export default function LuxChart({
           >
             Fibo
           </button>
+          <button
+            type="button"
+            onClick={() => setToolsOpen((v) => !v)}
+            aria-pressed={toolsOpen}
+            className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
+              toolsOpen || genericSpec
+                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                : 'bg-black/50 border-white/15 text-white/70 hover:text-white'
+            }`}
+          >
+            Gambar ▾
+          </button>
+          </div>
         </div>
         <div className="flex gap-1.5 overflow-x-auto pointer-events-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button type="button" onClick={() => togglePref('sma')} aria-pressed={prefs.sma} className={chip(prefs.sma, 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200')}>
@@ -1302,16 +2300,90 @@ export default function LuxChart({
               Hapus fibo ({fibos.length})
             </button>
           )}
+          {genericSpec && (
+            <button
+              type="button"
+              onClick={cancelDraw}
+              className="rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 bg-emerald-500/25 border-emerald-400/50 text-emerald-200"
+            >
+              {genericSpec.label} ×
+            </button>
+          )}
+          {drawings.length > 0 && (
+            <button
+              type="button"
+              onClick={clearDrawings}
+              className="rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 bg-red-500/20 border-red-400/40 text-red-200"
+            >
+              Hapus gambar ({drawings.length})
+            </button>
+          )}
         </div>
       </div>
 
-      {drawMode !== 'off' && (
+      {drawMode !== 'off' && !toolsOpen && (
         <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 bg-emerald-500/25 border border-emerald-400/50 backdrop-blur-sm rounded-lg px-3 py-1.5 text-[11px] font-medium text-emerald-100 whitespace-nowrap pointer-events-none">
-          {pendingAnchor
-            ? 'Titik pertama dipasang — ketuk titik kedua'
-            : drawMode === 'fibo'
-              ? 'Ketuk 2 titik (swing high/low) untuk menggambar Fibonacci'
-              : 'Ketuk 2 titik di chart untuk menggambar garis tren'}
+          {genericSpec
+            ? pendingAnchors.length > 0
+              ? `Titik ${pendingAnchors.length}/${genericSpec.taps} dipasang — ketuk titik ke-${pendingAnchors.length + 1}`
+              : genericSpec.hint
+            : pendingAnchor
+              ? 'Titik pertama dipasang — ketuk titik kedua'
+              : drawMode === 'fibo'
+                ? 'Ketuk 2 titik (swing high/low) untuk menggambar Fibonacci'
+                : 'Ketuk 2 titik di chart untuk menggambar garis tren'}
+        </div>
+      )}
+
+      {toolsOpen && (
+        <div className="absolute bottom-0 left-0 right-0 z-30 bg-[#12121c]/97 backdrop-blur border-t border-white/10 rounded-t-xl max-h-[55%] overflow-y-auto">
+          <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
+            <span className="text-[11px] font-bold text-white/80">Alat gambar</span>
+            <button
+              type="button"
+              onClick={() => setToolsOpen(false)}
+              className="text-white/50 hover:text-white text-xs px-2 py-0.5 cursor-pointer"
+            >
+              ✕ Tutup
+            </button>
+          </div>
+          <div className="flex gap-1 px-3 pb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {TOOL_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setToolsTab(t.id)}
+                className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 ${
+                  toolsTab === t.id
+                    ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                    : 'bg-black/40 border-white/10 text-white/60 hover:text-white'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 px-3 pb-3">
+            {(Object.values(TOOL_SPECS) as ToolSpec[])
+              .filter((s) => s.tab === toolsTab)
+              .map((s) => (
+                <button
+                  key={s.kind}
+                  type="button"
+                  onClick={() => pickDrawMode(s.kind)}
+                  className={`text-left rounded-md px-2.5 py-2 text-[11px] font-semibold border cursor-pointer ${
+                    drawMode === s.kind
+                      ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                      : 'bg-black/40 border-white/10 text-white/75 hover:text-white hover:border-white/25'
+                  }`}
+                >
+                  {s.label}
+                  <span className="block text-[10px] font-normal text-white/40 mt-0.5">
+                    {s.taps === 1 ? '1 ketuk' : `${s.taps} ketuk`}
+                  </span>
+                </button>
+              ))}
+          </div>
         </div>
       )}
 
