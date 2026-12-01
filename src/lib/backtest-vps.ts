@@ -222,6 +222,77 @@ function shell(inner: string): string {
   return `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;max-width:600px;margin:0 auto;color:#1a1a2e">${inner}<p style="color:#8b8da0;font-size:12px;line-height:1.6;margin-top:24px">Bukan nasihat keuangan. Hasil backtest adalah apa yang terjadi di masa lalu dengan data historis — bukan jaminan hasil live (spread, slippage, dan perubahan kondisi pasar bisa beda).<br>© ${new Date().getFullYear()} LuxTradee · luxtradee.web.id</p></div>`
 }
 
+function num(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null
+}
+
+/**
+ * Penjelasan hasil backtest dalam bahasa awam: penilaian jujur +
+ * arti tiap angka + langkah selanjutnya. Murni dari angka metrik —
+ * tidak ada angka yang dikarang; bila metrik kunci hilang, kembalikan ''.
+ */
+function buildExplanation(m: Record<string, unknown>): string {
+  const trades = num(m.trades)
+  const winRate = num(m.winRate)
+  const pf = num(m.profitFactor)
+  const net = num(m.netPnl)
+  const avgWin = num(m.avgWin)
+  const avgLoss = num(m.avgLoss)
+  const ddUsd = num(m.maxDrawdownUsd)
+  const ddPct = num(m.maxDrawdownPct)
+  const finalEq = num(m.finalEquity)
+  const tpm = num(m.tradesPerMonth)
+  if (trades === null || winRate === null || pf === null || ddPct === null) return ''
+
+  const wins = Math.round((trades * winRate) / 100)
+  const losses = Math.max(trades - wins, 0)
+
+  let verdict = ''
+  let verdictWhy = ''
+  let next = ''
+  if (pf >= 1.5 && ddPct <= 20) {
+    verdict = 'Menjanjikan ✅'
+    verdictWhy = `Profit factor ${fmtNum(pf)} (di atas 1,5) dan drawdown cuma ${fmtPct(ddPct)} — kombinasi yang sehat.`
+    next = `Langkah berikutnya: uji di data yang lebih baru atau forward test kecil dulu sebelum dipakai live.`
+  } else if (pf >= 1.2 && ddPct <= 35) {
+    verdict = 'Bisa diuji lanjut, tapi hati-hati ⚠️'
+    verdictWhy = `Strateginya profit (PF ${fmtNum(pf)}), tapi drawdown ${fmtPct(ddPct)} masih lumayan besar — jangan langsung pakai lot besar.`
+    next = `Coba uji variasi SL/TP atau tambah filter, dan perhatikan drawdown-nya sebelum naik lot.`
+  } else {
+    verdict = 'Belum layak dipakai ⛔'
+    verdictWhy =
+      ddPct > 35
+        ? `Drawdown ${fmtPct(ddPct)} terlalu besar — modal sempat turun ${fmtMoney(ddUsd)} dari puncaknya. Profitnya tidak sebanding dengan risiko yang diambil.`
+        : `Profit factor ${fmtNum(pf)} terlalu tipis (di bawah 1,2) — strateginya hampir impas, sekali kondisi pasar berubah bisa jadi rugi.`
+    next = `Jangan dipakai uang asli dulu. Perbaiki dulu: coba risk per trade lebih kecil, SL lebih ketat, atau tambah filter — lalu uji lagi lewat Uji Strategi.`
+  }
+
+  const lines: string[] = []
+  lines.push(`Dari ${fmtNum(trades, 0)} trade, ${fmtNum(wins, 0)} menang dan ${fmtNum(losses, 0)} kalah — win rate ${fmtPct(winRate)}.`)
+  lines.push(
+    `Profit factor ${fmtNum(pf)} artinya total profit ${fmtNum(pf)}x total kerugian. Patokan yang sehat biasanya di atas 1,5; di bawah 1,2 artinya strategi hampir impas.`,
+  )
+  if (net !== null && finalEq !== null)
+    lines.push(`Modal $1.000 jadi ${fmtMoney(finalEq)} dalam 3 tahun (net ${fmtMoney(net)}).`)
+  if (ddUsd !== null)
+    lines.push(
+      `Di titik terburuk, ekuitas sempat turun ${fmtMoney(ddUsd)} (${fmtPct(ddPct)}) dari puncaknya — itu risiko terbesar strategi ini.`,
+    )
+  if (avgWin !== null && avgLoss !== null)
+    lines.push(
+      `Sekali menang rata-rata ${fmtMoney(avgWin)}, sekali kalah ${fmtMoney(avgLoss)} — menangnya lebih besar dari kalahnya, itu yang bikin tetap profit walau win rate di bawah 50%.`,
+    )
+  if (tpm !== null)
+    lines.push(`Frekuensi entry sekitar ${fmtNum(tpm, 1)} trade per bulan — ${tpm < 10 ? 'termasuk jarang, jadi butuh sabar.' : 'cukup aktif.'}`)
+
+  return (
+    `<h3 style="margin:20px 0 6px">Penjelasan hasilnya</h3>` +
+    `<p style="color:#555770;line-height:1.6;margin:0 0 6px"><b>Penilaian: ${verdict}</b><br>${verdictWhy}</p>` +
+    `<p style="color:#555770;line-height:1.6;margin:0 0 6px">Artinya:<br>• ${lines.join('<br>• ')}</p>` +
+    `<p style="color:#555770;line-height:1.6;margin:0"><b>Langkah selanjutnya:</b> ${next}</p>`
+  )
+}
+
 /**
  * Susun email laporan dari job VPS. Mengembalikan null bila bentuk
  * job tidak dikenali (caller biarkan job tetap antre / tangani basi).
@@ -243,7 +314,7 @@ export function buildBacktestReportEmail(
     const subject = `Hasil backtest ${title} — ${fmtNum(m.trades, 0)} trade, PF ${fmtNum(m.profitFactor)}`
     const html = shell(
       `<h2 style="margin:0 0 8px">Hasil backtest kamu sudah jadi ✅</h2>` +
-        `<p style="color:#555770;line-height:1.6">Strategi <b>${esc(title)}</b> diuji di data historis XAUUSD 22 Nov 2023 – 20 Nov 2026 (Dukascopy, modal awal $1.000). Ini ringkasannya:</p>` +
+        `<p style="color:#555770;line-height:1.6">Strategi <b>${esc(title)}</b> diuji di data historis ${esc(pair || 'XAUUSD')} 22 Nov 2023 – 20 Nov 2026 (Dukascopy, modal awal $1.000). Ini ringkasannya:</p>` +
         `<table style="width:100%;border-collapse:collapse;margin:16px 0">` +
         row('Jumlah trade', fmtNum(m.trades, 0)) +
         row('Win rate', fmtPct(m.winRate)) +
@@ -254,6 +325,7 @@ export function buildBacktestReportEmail(
         row('Ekuitas akhir', fmtMoney(m.finalEquity)) +
         row('Trade per bulan', fmtNum(m.tradesPerMonth, 1)) +
         `</table>` +
+        buildExplanation(m) +
         `<p style="color:#555770;line-height:1.6"><b>Rules yang diuji:</b><br>` +
         `Entry: ${esc(s.entry ?? '—')}<br>` +
         `Stop loss: ${esc(s.stop_loss ?? '—')} · Take profit: ${esc(s.take_profit ?? '—')}<br>` +
