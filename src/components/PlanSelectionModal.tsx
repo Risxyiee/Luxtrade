@@ -421,8 +421,8 @@ export default function PlanSelectionModal({ isOpen, onClose, onSelectPlan, onPa
                           <div className="text-2xl font-bold text-white tracking-tight">FREE</div>
                         ) : (
                           <div>
-                            {/* Coret harga normal Rp100.000 utk bulanan (diskon biar menarik) */}
-                            {plan.originalPrice && !hasDiscount && (
+                            {/* Coret harga normal hanya bila memang lebih tinggi dari harga. */}
+                            {plan.originalPrice && plan.originalPrice > plan.price && !hasDiscount && (
                               <div className="text-xs text-white/30 line-through mb-1">{formatRupiah(plan.originalPrice)}</div>
                             )}
                             {hasDiscount && (

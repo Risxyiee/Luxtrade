@@ -6,23 +6,24 @@
  */
 
 export const PRICING = {
-  // TANGGA HARGA — BUSINESS PLAN founder (30 Nov 2026, verdict Not yet):
-  // Lite gratis 1x → PRO Founding Rp20.000/bln (dikunci seumur hidup, 100
-  // kursi pertama — dihitung dari PEMBELIAN PERTAMA yang bayar, BUKAN dari
-  // uji coba/bonus referral/promo gratis; 12 PRO lama itu PRO gratis, bukan
-  // founding, jadi tidak makan kursi) → PRO standar Rp35.000/bln
-  // (berlaku setelah 100 kursi founding penuh) → PRO Tahunan Rp350.000/thn
-  // (2 bln gratis dari harga standar: 12×Rp35.000=Rp420.000). Bulanan yang
-  // ditagih SEKARANG = Rp20.000 (founding masih ada kursinya). JANGAN ubah
-  // PRO_30_DAYS ke 35000 sebelum kursi founding penuh — itu mematikan
-  // penawaran founding. LUX20K (50% bln pertama) tetap jalan di atasnya.
-  PRO_30_DAYS: 20000,      // Rp20.000 / Bulan — HARGA FOUNDING (aktif)
-  PRO_30_DAYS_STANDARD: 35000, // Rp35.000 / Bulan — harga standar pasca-founding
-  PRO_30_DAYS_ORIGINAL: 35000, // Harga standar — tampil DICORET di samping founding
+  // TANGGA HARGA — KEPUTUSAN USER 1 Des 2026 (menggantikan founding 30 Nov):
+  // "harga itu 35 rb aja terus ada diskon, jangan 20 ribu terus diskon 50
+  // jadi 10 ribu an" — harga founding Rp20.000/bln DIHAPUS. PRO bulanan =
+  // Rp35.000/bln untuk semua pembeli baru; LUX20K (50% bln pertama) tetap
+  // jalan di atasnya → bulan pertama Rp17.500, lalu Rp35.000. 12 PRO lama
+  // yang PERNAH BAYAR sebelum 30 Nov 2026 tetap grandfathered Rp49.000
+  // (PRO_30_DAYS_LEGACY); PRO gratis (uji coba/referral/promo) bukan
+  // founding dan tidak makan kursi apa pun — konsep kursi founding sudah
+  // tidak ada. PRO Tahunan Rp350.000/thn (2 bln gratis dari harga standar:
+  // 12×Rp35.000=Rp420.000).
+  PRO_30_DAYS: 35000,      // Rp35.000 / Bulan — HARGA PRO (aktif, 1 Des 2026)
+  PRO_30_DAYS_STANDARD: 35000, // Rp35.000 / Bulan — sama dengan harga aktif
+  PRO_30_DAYS_ORIGINAL: 35000, // Harga "normal" — SAMA dengan harga aktif,
+  // jadi TIDAK ada coretan (semua render coret wajib guard original > price).
   PRO_30_DAYS_LEGACY: 49000, // Rp49.000 / Bulan — GRANDFATHERED utk 12 PRO lama
   // (keputusan user 30 Nov 2026: "tetap 49 ribu"). 12 PRO yang langganan
-  // SEBELUM launching founding (30 Nov 2026) tetap bayar Rp49.000 saat
-  // perpanjang, TIDAK turun ke Rp20.000. User baru bayar Rp20.000.
+  // SEBELUM 30 Nov 2026 tetap bayar Rp49.000 saat perpanjang, TIDAK turun
+  // ke Rp35.000. User baru bayar Rp35.000.
   PRO_180_DAYS: 99000,    // LEGACY (tidak di tangga plan) — dipertahankan utk
   PRO_180_DAYS_ORIGINAL: 199000, // pelanggan 6-bln lama; JANGAN tampilkan di pricing
   PRO_ANNUAL: 350000,     // Rp350.000 / Tahun (hemat Rp70.000 vs 12×Rp35.000)
@@ -78,12 +79,12 @@ export function getPlanPrice(plan: PricingPlan): number {
 }
 
 /**
- * Harga normal (sebelum diskon) utk tampilan coret — Business plan 30 Nov
- * 2026: bulanan ditampilkan "Rp35.000 dicoret → Rp20.000 founding";
+ * Harga normal (sebelum diskon) utk tampilan coret — sejak 1 Des 2026
+ * bulanan TIDAK punya harga coret (harga aktif = harga normal = Rp35.000);
  * tahunan "Rp420.000 dicoret → Rp350.000".
  */
 export function getPlanOriginalPrice(plan: PricingPlan): number | null {
-  if (plan === 'PRO_30_DAYS') return PRICING.PRO_30_DAYS_ORIGINAL
+  if (plan === 'PRO_30_DAYS') return null
   if (plan === 'PRO_180_DAYS') return PRICING.PRO_180_DAYS_ORIGINAL
   if (plan === 'PRO_ANNUAL') return PRICING.PRO_ANNUAL_ORIGINAL
   return null

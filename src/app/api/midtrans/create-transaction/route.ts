@@ -88,16 +88,16 @@ export async function POST(request: NextRequest) {
     let discountPercent = 0
 
     // ── 5b. Grandfathering (keputusan user 30 Nov 2026: "tetap 49 ribu") ──
-    // HANYA untuk yang PERNAH BAYAR sebelum launching founding (30 Nov 2026).
+    // HANYA untuk yang PERNAH BAYAR sebelum 30 Nov 2026.
     // Bedakan dari PRO gratis (uji coba 7 hari, bonus referral, promo, aktivasi
     // admin): semua itu TIDAK bayar, jadi TIDAK grandfathered — mereka bayar
-    // founding Rp20.000 saat pertama kali beli. Cek lewat payment_orders
+    // Rp35.000 saat pertama kali beli. Cek lewat payment_orders
     // (status SUCCESS + plan PRO + paid_at/created_at < cutoff), BUKAN lewat
     // user_subscriptions — tabel itu juga diisi grant gratis (bonus referral
     // & promo/apply), jadi tidak bisa bedakan bayar vs gratis. User yang
-    // pertama kali langganan sesudah cutoff bayar Rp20.000.
+    // pertama kali langganan sesudah cutoff bayar Rp35.000.
     // Ditaruh SEBELUM validasi promo supaya diskon (kalau ada) dihitung dari
-    // harga legacy, bukan dari harga founding.
+    // harga legacy, bukan dari harga standar.
     if (plan === 'PRO_30_DAYS' && adminClient) {
       try {
         const { data: paidOrders } = await adminClient
@@ -117,8 +117,8 @@ export async function POST(request: NextRequest) {
           grossAmount = PRICING.PRO_30_DAYS_LEGACY // Rp49.000 (grandfathered)
         }
       } catch (gfErr) {
-        // Gagal cek = anggap user baru (bayar founding). Jangan blokir checkout.
-        console.warn('[Midtrans create-transaction] Grandfathering check failed, using founding price:', gfErr)
+        // Gagal cek = anggap user baru (bayar harga standar). Jangan blokir checkout.
+        console.warn('[Midtrans create-transaction] Grandfathering check failed, using standard price:', gfErr)
       }
     }
 

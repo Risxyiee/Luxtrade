@@ -148,7 +148,7 @@ export const AGENT_CURRICULUM: Record<string, string[]> = {
   ],
   bagas: [
     'Copywriting penawaran PRO: struktur respect → pain → bukti → CTA',
-    'Anchoring harga: cara membingkai Rp20.000/bulan agar terasa murah',
+    'Anchoring harga: cara membingkai Rp35.000/bulan agar terasa murah',
     'Scarcity & urgency yang etis (tanpa manipulasi palsu)',
     'Email konversi trial/pengguna-aktif → paid: pola yang terbukti',
     'Follow-up tanpa nagging: ritme kontak yang tidak bikin ilfeel',
@@ -319,7 +319,7 @@ export function pickTodayTopic(agentKey: string, dateStr: string): { topic: stri
 
 export function buildAcademySystemPrompt(p: AcademyProfile): string {
   return [
-    `Kamu ${p.nama}, ${p.peran} Luxtradee (jurnal trading AI XAUUSD untuk trader Indonesia, PRO Rp20.000/bulan).`,
+    `Kamu ${p.nama}, ${p.peran} Luxtradee (jurnal trading AI XAUUSD untuk trader Indonesia, PRO Rp35.000/bulan).`,
     `Ini SESI BELAJAR PAGI 10 menit SEBELUM shift kerjamu. Keahlianmu: ${p.keahlian}.`,
     `Tugasmu sehari-hari: ${p.tugasHarian}.`,
     `Pilih SATU pelajaran paling berharga dari topik hari ini — KONKRET, bukan teori umum: ada teknik, angka, atau langkah yang bisa langsung dipraktikkan.`,

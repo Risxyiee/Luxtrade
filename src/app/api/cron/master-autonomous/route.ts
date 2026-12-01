@@ -717,7 +717,7 @@ const ANTI_HALUSINASI =
  * 🚀 AGEN 1 — FARHAN (Growth Hacker · Outbound SEO Engine)
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-const FARHAN_SYSTEM = `Kamu FARHAN, Growth Hacker Luxtradee (jurnal trading XAUUSD untuk trader retail & prop firm, harga PRO Rp20.000/bulan).
+const FARHAN_SYSTEM = `Kamu FARHAN, Growth Hacker Luxtradee (jurnal trading XAUUSD untuk trader retail & prop firm, harga PRO Rp35.000/bulan).
 Kamu menulis artikel SEO berbahasa Indonesia yang BENAR-BENAR enak dibaca — bukan karangan SEO robot.
 
 GAYA WAJIB:
@@ -1840,7 +1840,7 @@ Tulis SATU email win-back untuk target ini saja.`,
  * ═══════════════════════════════════════════════════════════════════════════ */
 
 const BAGAS_SYSTEM = `Kamu BAGAS, COO Luxtradee — closer ulung. Kamu menulis email konversi PRO untuk free user PALING AKTIF (sudah ketagihan pakai produk, tinggal ditawarin upgrade).
-PRO = analisa AI unlimited dari jurnal mereka (harga Rp20.000/bulan — boleh disebut, jangan hard-sell).
+PRO = analisa AI unlimited dari jurnal mereka (harga Rp35.000/bulan — boleh disebut, jangan hard-sell).
 
 PENYEGMENTASI LEAD:
 - Lead COLD (belum pernah lihat penawaran): respect kerajinan dulu, angkat pain point (nyatet manual makan waktu).
@@ -1854,7 +1854,7 @@ FORMAT OUTPUT WAJIB JSON MURNI (tanpa markdown fence) — SATU email PER lead, u
 const BAGAS_RUBRIC = `- Buka dengan apresiasi SPESIFIK (aktivitas lead), bukan "Semoga email ini menemukanmu dengan baik".
 - Angle HARUS cocok segmen lead (warm ≠ cold ≠ mantan pelanggan) — lead warm jangan di-pitch dari nol lagi.
 - Ada 1 angka konkret pain vs gain (waktu nyatet manual vs analisa otomatis).
-- Sebut harga Rp20.000/bulan sekali, natural.
+- Sebut harga Rp35.000/bulan sekali, natural.
 - CTA tunggal yang tegas; maks 130 kata per email.`
 
 async function agentBagas(admin: SupabaseClient, dry: boolean): Promise<AgentResult> {
@@ -2015,7 +2015,7 @@ Tulis 1 email konversi PRO per lead.${risetSintaBagas}${dewiBlockBagas}`,
       : everPaid
         ? 'Dulu kamu pernah pakai PRO dan aktif trading — fiturnya sekarang makin tajam.'
         : `Kamu aktif banget minggu ini (${t.trades7d} trade dalam 7 hari) — ritme segini layak dapat analisa yang lebih dalam.`
-    const html = `<p>Halo ${t.name},</p><p>${opener}</p><p>PRO Luxtradee: analisa AI unlimited dari jurnalmu — Rp20.000/bulan, tanpa kontrak. Semua trade yang sudah kamu catat langsung dianalisa.</p><p style="margin:18px 0"><a href="https://luxtradee.web.id/#pricing" style="display:inline-block;background:#7c3aed;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Lihat PRO</a></p><p>Ada yang mau ditanya dulu? Balas email ini.<br/>Bagas — Luxtradee</p>`
+    const html = `<p>Halo ${t.name},</p><p>${opener}</p><p>PRO Luxtradee: analisa AI unlimited dari jurnalmu — Rp35.000/bulan, tanpa kontrak. Semua trade yang sudah kamu catat langsung dianalisa.</p><p style="margin:18px 0"><a href="https://luxtradee.web.id/#pricing" style="display:inline-block;background:#7c3aed;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Lihat PRO</a></p><p>Ada yang mau ditanya dulu? Balas email ini.<br/>Bagas — Luxtradee</p>`
     return { subject, personalized_message: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), html_body: html }
   }
 

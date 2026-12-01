@@ -16,6 +16,7 @@ interface LandingCheckoutModalProps {
   onClose: () => void
   promoCode: string
   promoActive: boolean | null
+  promoDiscountPercent?: number
   language?: 'id' | 'en'
 }
 
@@ -62,6 +63,7 @@ export default function LandingCheckoutModal({
   onClose,
   promoCode,
   promoActive,
+  promoDiscountPercent = 50,
   language = 'id',
 }: LandingCheckoutModalProps) {
   const isEn = language === 'en'
@@ -96,7 +98,12 @@ export default function LandingCheckoutModal({
 
   const selectedPlanInfo = PLANS.find(p => p.key === selectedPlan)!
   const isPromoPlan = selectedPlan === 'PRO_30_DAYS' && promoApplied
-  const finalPrice = isPromoPlan ? 25000 : selectedPlanInfo.price
+  // Harga promo dihitung dari diskon DB (bukan hardcode): 50% dari Rp35.000
+  // = Rp17.500. Tagihan riil dihitung server di create-transaction — angka
+  // di sini HANYA tampilan, tapi harus sama dengan yang ditagih.
+  const promoPriceFor = (price: number) =>
+    Math.round(price * (1 - (promoDiscountPercent ?? 50) / 100))
+  const finalPrice = isPromoPlan ? promoPriceFor(selectedPlanInfo.price) : selectedPlanInfo.price
 
   // ── Reset when modal opens ─────────────────────
   useEffect(() => {
@@ -556,13 +563,13 @@ export default function LandingCheckoutModal({
                             <p className="text-white/30 text-[11px] mt-0.5">{isEn ? plan.durationEn : plan.duration}</p>
                           </div>
                           <div className="text-right flex-shrink-0">
-                            {/* Coret harga normal Rp100.000 utk bulanan (Bos: "awal 100 rb terus dicoret diskon") */}
-                            {(showPromoPrice || plan.originalPrice) && (
+                            {/* Coret harga normal hanya bila memang lebih tinggi dari harga (sejak 1 Des 2026 harga = Rp35.000, tidak ada coretan). */}
+                            {(showPromoPrice || (plan.originalPrice && plan.originalPrice > plan.price)) && (
                               <span className="text-[11px] text-white/20 line-through block">
                                 {formatRupiah(showPromoPrice ? plan.price : plan.originalPrice!)}
                               </span>
                             )}
-                            <span className={`font-bold text-sm ${isSelected ? 'text-blue-300' : 'text-white/70'}`}>{formatRupiah(showPromoPrice ? 25000 : plan.price)}</span>
+                            <span className={`font-bold text-sm ${isSelected ? 'text-blue-300' : 'text-white/70'}`}>{formatRupiah(showPromoPrice ? promoPriceFor(plan.price) : plan.price)}</span>
                           </div>
                           <ChevronRight className={`w-4 h-4 flex-shrink-0 transition-colors ${isSelected ? 'text-blue-400' : 'text-white/15'}`} />
                         </div>
@@ -643,9 +650,9 @@ export default function LandingCheckoutModal({
                   {/* Price */}
                   <div className="border-t border-white/5 pt-3">
                     {isPromoPlan && <div className="flex justify-between items-center mb-1"><span className="text-[11px] text-white/30">{isEn ? 'Original' : 'Normal'}</span><span className="text-xs text-white/30 line-through">{formatRupiah(selectedPlanInfo.price)}</span></div>}
-                    {isPromoPlan && <div className="flex justify-between items-center mb-1"><span className="text-[11px] text-blue-400/70">{isEn ? 'Promo Discount' : 'Diskon Promo'}</span><span className="text-xs text-blue-400/70">-{formatRupiah(selectedPlanInfo.price - 25000)}</span></div>}
-                    {/* Bulanan tanpa promo — tetap tampil coret harga normal Rp100.000 (Bos: diskon biar menarik) */}
-                    {!isPromoPlan && selectedPlanInfo.originalPrice && (
+                    {isPromoPlan && <div className="flex justify-between items-center mb-1"><span className="text-[11px] text-blue-400/70">{isEn ? 'Promo Discount' : 'Diskon Promo'}</span><span className="text-xs text-blue-400/70">-{formatRupiah(selectedPlanInfo.price - finalPrice)}</span></div>}
+                    {/* Bulanan tanpa promo — coret hanya bila harga normal > harga (tidak ada sejak 1 Des 2026). */}
+                    {!isPromoPlan && selectedPlanInfo.originalPrice && selectedPlanInfo.originalPrice > selectedPlanInfo.price && (
                       <>
                         <div className="flex justify-between items-center mb-1"><span className="text-[11px] text-white/30">{isEn ? 'Original' : 'Normal'}</span><span className="text-xs text-white/30 line-through">{formatRupiah(selectedPlanInfo.originalPrice)}</span></div>
                         <div className="flex justify-between items-center mb-1"><span className="text-[11px] text-blue-400/70">{isEn ? 'Discount' : 'Diskon'}</span><span className="text-xs text-blue-400/70">-{formatRupiah(selectedPlanInfo.originalPrice - selectedPlanInfo.price)}</span></div>

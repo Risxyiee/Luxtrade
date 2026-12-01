@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
  * Peringatan loss beruntun — Business plan founder (30 Nov 2026, tenggat 6 Des).
- * Bonus 2 penawaran PRO Founding: notifikasi saat user sudah loss 2x dalam
+ * Bonus 2 penawaran PRO: notifikasi saat user sudah loss 2x dalam
  * sehari — pengingat berhenti sebelum loss ketiga (revenge trading).
  *
  * Cara kerja:

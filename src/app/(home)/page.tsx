@@ -247,6 +247,7 @@ export default function LuxTradeLanding() {
           onClose={() => setShowCheckoutModal(false)}
           promoCode={promoCode}
           promoActive={promoActive}
+          promoDiscountPercent={promoDiscountPercent}
           language={language}
         />
       </div>

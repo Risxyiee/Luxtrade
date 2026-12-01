@@ -866,7 +866,7 @@ export default function AIWeeklyReport({
                           className="mt-1 bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-500/25 hover:from-blue-500 hover:to-cyan-400"
                         >
                           <Sparkles className="mr-2 h-4 w-4" />
-                          Upgrade ke Pro — Rp20rb/bln
+                          Upgrade ke Pro — Rp35rb/bln
                         </Button>
                       </div>
                     )}

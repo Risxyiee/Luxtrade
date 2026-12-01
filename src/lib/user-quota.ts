@@ -145,5 +145,5 @@ export async function commitAlertQuota(userId: string): Promise<void> {
 }
 
 export function alertQuotaExceededMessage(): string {
-  return 'Batas kirim alert gratis hari ini habis (2x/hari). Upgrade ke Pro (Rp20rb/bulan) untuk kirim alert sepuasnya!'
+  return 'Batas kirim alert gratis hari ini habis (2x/hari). Upgrade ke Pro (Rp35rb/bulan) untuk kirim alert sepuasnya!'
 }

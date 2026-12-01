@@ -115,7 +115,7 @@ const translations = {
 
     // Pricing
     'pricing.title': 'Investasi Kecil, Perubahan Besar di Akun Kamu',
-    'pricing.subtitle': `Satu bulan Elite Pro cuma ${formatRupiah(PRICING.PRO_30_DAYS)} — harga normal ${formatRupiah(PRICING.PRO_30_DAYS_ORIGINAL)}, sekarang diskon. Kurang dari satu loss yang seharusnya bisa kamu hindari kalau jurnalnya rapi.`,
+    'pricing.subtitle': `Satu bulan Elite Pro cuma ${formatRupiah(PRICING.PRO_30_DAYS)}. Kurang dari satu loss yang seharusnya bisa kamu hindari kalau jurnalnya rapi.`,
     'pricing.free.title': 'GRATIS',
     'pricing.free.price': 'Rp 0 / Selamanya',
     'pricing.free.desc': 'Untuk pemula yang ingin mulai',

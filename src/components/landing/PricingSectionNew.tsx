@@ -68,23 +68,22 @@ export default function PricingSectionNew({
     window.setTimeout(() => setCopied(false), 2000)
   }
 
-  // Pricing constants — BUSINESS PLAN founder (30 Nov 2026): PRO Founding
-  // Rp20K/bln (dikunci seumur hidup, 100 kursi pertama; dicoret
-  // harga standar Rp35K); PRO Tahunan Rp350K (hemat Rp70K vs 12×Rp35K =
+  // Pricing — KEPUTUSAN USER 1 Des 2026: PRO Rp35K/bln (harga founding
+  // Rp20K DIHAPUS); PRO Tahunan Rp350K (hemat Rp70K vs 12×Rp35K =
   // Rp420K). Harga promo = 50% bulan pertama (kode aktif LUX20K; angka ini
   // cuma tampilan — diskon riil ikut DB promo_codes).
-  // FIX (audit CRO 30 Nov 2026): "sisa 88 kursi" DIHAPUS — angka hardcoded,
-  // 0 kursi founding terisi (LUX20K dipakai 0x). Jangan tampilkan sisa kursi
-  // sampai ada hitungan nyata dari DB.
-  const monthlyPrice = 'Rp20K'
-  const monthlyOriginalPrice = 'Rp35K'
+  const monthlyPrice = 'Rp35K'
   const annualPrice = 'Rp350K'
   const annualSavings = 'Rp70K'
   // Harga promo dihitung dari diskon DB (bukan hardcode) supaya banner +
-  // kartu PRO selalu konsisten: 50% → Rp10K/bln, Rp175K/thn.
+  // kartu PRO selalu konsisten: 50% → Rp17.500/bln, Rp175K/thn.
   const discountFactor = 1 - (promoDiscountPercent ?? 50) / 100
-  const monthlyPromoPrice = `Rp${Math.round((20000 * discountFactor) / 1000)}K`
-  const annualPromoPrice = `Rp${Math.round((350000 * discountFactor) / 1000)}K`
+  // Format harga promo: genap ribuan → "Rp17K", kalau ada ratusan →
+  // "Rp17.500" (jangan dibulatkan ke "Rp18K").
+  const formatPromoPrice = (amount: number) =>
+    amount % 1000 === 0 ? `Rp${amount / 1000}K` : `Rp${amount.toLocaleString('id-ID')}`
+  const monthlyPromoPrice = formatPromoPrice(Math.round(35000 * discountFactor))
+  const annualPromoPrice = formatPromoPrice(Math.round(350000 * discountFactor))
 
   return (
     <section id="pricing" className="py-32 relative z-10">
@@ -236,8 +235,8 @@ export default function PricingSectionNew({
               <div className="absolute top-0 right-8 -translate-y-1/2 bg-gradient-to-r from-blue-500 to-blue-400 text-white text-xs px-3 py-1 rounded-full font-mono">
                 {language === 'en' ? 'MOST POPULAR' : 'PALING POPULER'}
               </div>
-              <h3 className="text-xl font-bold mb-2 text-blue-400">{language === 'en' ? 'PRO Founding' : 'PRO Founding'}</h3>
-              <p className="text-gray-400 text-sm mb-6">{language === 'en' ? 'For serious traders building an edge and passing prop firms. Founding price locked for life — 100 seats only.' : 'Untuk serius membangun edge dan lewati prop firm. Harga founding dikunci seumur hidup — 100 kursi saja.'}</p>
+              <h3 className="text-xl font-bold mb-2 text-blue-400">{language === 'en' ? 'PRO' : 'PRO'}</h3>
+              <p className="text-gray-400 text-sm mb-6">{language === 'en' ? 'For serious traders building an edge and passing prop firms.' : 'Untuk trader serius membangun edge dan lewati prop firm.'}</p>
 
               <div className="mb-6">
                 {promoApplied ? (
@@ -256,11 +255,6 @@ export default function PricingSectionNew({
                   </div>
                 ) : (
                   <div className="flex items-end gap-2">
-                    {!isAnnual && (
-                      <span className="text-gray-500 line-through text-base mr-1 pb-0.5">
-                        {monthlyOriginalPrice}
-                      </span>
-                    )}
                     {isAnnual && (
                       <span className="text-gray-500 line-through text-base mr-1 pb-0.5">
                         Rp420K
@@ -290,8 +284,8 @@ export default function PricingSectionNew({
                 {!isAnnual && !promoApplied && (
                   <p className="mt-1 text-xs text-blue-400 font-medium">
                     {language === 'en'
-                      ? 'Founding price locked for life — for the first 100 seats. After that: Rp35K/month.'
-                      : 'Harga founding dikunci seumur hidup — untuk 100 kursi pertama. Setelah penuh: Rp35K/bulan.'}
+                      ? 'First month 50% off with code LUX20K.'
+                      : 'Bulan pertama diskon 50% dengan kode LUX20K.'}
                   </p>
                 )}
                 {promoApplied && (

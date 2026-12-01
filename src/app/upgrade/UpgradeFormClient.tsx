@@ -218,8 +218,8 @@ function UpgradeFormClient({ user }: UpgradeFormClientProps) {
                           </div>
                         </div>
                         <div className="text-right flex-shrink-0">
-                          {/* Coret harga normal Rp100.000 utk bulanan (diskon biar menarik) */}
-                          {'originalPrice' in plan && plan.originalPrice && (
+                          {/* Coret harga normal hanya bila memang lebih tinggi dari harga. */}
+                          {'originalPrice' in plan && plan.originalPrice && plan.originalPrice > plan.price && (
                             <p className="text-gray-500 text-xs line-through">{formatRupiah(plan.originalPrice)}</p>
                           )}
                           <p className="text-white font-bold text-base">{formatRupiah(plan.price)}</p>

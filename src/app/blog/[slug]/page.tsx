@@ -302,8 +302,8 @@ export default function BlogPostPage({ params }: { params: Promise<{ slug: strin
               </h2>
               <p className="text-white/60 mb-8 max-w-xl mx-auto">
                 {isEnglish
-                  ? 'Track every XAUUSD trade with AI-powered journaling — free to start, PRO from Rp20.000/month.'
-                  : 'Catat setiap trade XAUUSD dengan jurnal bertenaga AI — gratis mulai, PRO dari Rp20.000/bulan.'}
+                  ? 'Track every XAUUSD trade with AI-powered journaling — free to start, PRO from Rp35.000/month.'
+                  : 'Catat setiap trade XAUUSD dengan jurnal bertenaga AI — gratis mulai, PRO dari Rp35.000/bulan.'}
               </p>
               <Link prefetch={false} href="/auth/signup">
                 <Button className="h-14 px-8 text-lg bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-600 hover:to-cyan-700 text-white font-extrabold shadow-lg shadow-emerald-500/30 hover:shadow-[0_0_40px_rgba(16,185,129,0.5)] transition-all duration-300">
