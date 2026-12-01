@@ -2447,8 +2447,11 @@ export default function LuxChart({
       lastValueVisible: false,
       priceLineVisible: false,
     })
-    volume.applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } })
-    candles.applyOptions({ scaleMargins: { top: 0.05, bottom: 0.05 } })
+    /* Volume di strip sendiri (82–100% tinggi pane) — JANGAN tumpang tindih
+       dengan candle (5–80%). Sebelumnya candle bottom 0.05 vs volume top
+       0.85 → bar volume menutupi sumbu/body candle di 85–95% (mengganggu). */
+    volume.applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } })
+    candles.applyOptions({ scaleMargins: { top: 0.05, bottom: 0.2 } })
     volumeRef.current = volume
 
     const smaLine = chart.addSeries(LineSeries, {
