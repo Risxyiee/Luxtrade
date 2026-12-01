@@ -428,10 +428,13 @@ class FiboRenderer implements IPrimitivePaneRenderer {
       bars: this._get.bars(),
       fibos: this._get.fibos(),
       pending: this._get.pending(),
-      format: this._get.format(),
+      format: this._get.format,
     }
     if (!chart || !series || !bars.length) return
     if (!fibos.length && !pending) return
+    /* Jangan biarkan error di primitive ini meruntuhkan render pane
+       (gejala 1 Des: candle hilang begitu Fibo digambar). */
+    try {
     const timeScale = chart.timeScale()
     const logical = timeScale.getVisibleLogicalRange()
     const fromIdx = logical ? Math.max(0, Math.floor(logical.from)) : 0
@@ -501,6 +504,9 @@ class FiboRenderer implements IPrimitivePaneRenderer {
         }
       }
     })
+    } catch (e) {
+      console.error('[LuxChart] FiboRenderer draw error', e)
+    }
   }
 }
 
