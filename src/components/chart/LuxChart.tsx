@@ -105,6 +105,20 @@ interface Anchor {
   p: number
 }
 
+/* ── Fibonacci retracement (1 Des, permintaan user: tools garis fibo) ── */
+const FIBO_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1]
+const FIBO_COLOR = '#10b981'
+const fiboKey = (symbol: string) => `lux:fibos:${symbol.toUpperCase()}`
+
+interface Fibo {
+  id: string
+  t1: number
+  p1: number
+  t2: number
+  p2: number
+}
+type DrawMode = 'off' | 'trendline' | 'fibo'
+
 /* ── Matematika indikator (murni, tanpa dependensi) ─────────────────── */
 
 function sma(values: number[], period: number): Array<{ time: number; value: number }> {
@@ -393,6 +407,124 @@ class TrendlinePrimitive implements IPanePrimitive {
   }
 }
 
+/* ── Primitive Fibonacci (level horizontal 0–100%, memanjang ke kanan) ── */
+
+interface FiboGetter {
+  chart: () => IChartApi | null
+  series: () => ISeriesApi<'Candlestick'> | null
+  bars: () => Candle[]
+  fibos: () => Fibo[]
+  pending: () => Anchor | null
+  format: (p: number) => string
+}
+
+class FiboRenderer implements IPrimitivePaneRenderer {
+  constructor(private _get: FiboGetter) {}
+
+  draw(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {
+    const { chart, series, bars, fibos, pending, format } = {
+      chart: this._get.chart(),
+      series: this._get.series(),
+      bars: this._get.bars(),
+      fibos: this._get.fibos(),
+      pending: this._get.pending(),
+      format: this._get.format(),
+    }
+    if (!chart || !series || !bars.length) return
+    if (!fibos.length && !pending) return
+    const timeScale = chart.timeScale()
+    const logical = timeScale.getVisibleLogicalRange()
+    const fromIdx = logical ? Math.max(0, Math.floor(logical.from)) : 0
+    const toIdx = logical ? Math.min(bars.length - 1, Math.ceil(logical.to)) : bars.length - 1
+    if (toIdx <= fromIdx) return
+    const rightTime = bars[toIdx].time
+
+    target.useBitmapCoordinateSpace(({ context, horizontalPixelRatio, verticalPixelRatio }) => {
+      const X = (t: number): number | null => {
+        const c = timeScale.timeToCoordinate(t as UTCTimestamp)
+        return c === null ? null : c * horizontalPixelRatio
+      }
+      const Y = (p: number): number | null => {
+        const c = series.priceToCoordinate(p)
+        return c === null ? null : c * verticalPixelRatio
+      }
+      const drawOne = (t1: number, p1: number, t2: number, p2: number) => {
+        const x1 = X(t1)
+        const xR = X(rightTime)
+        if (x1 === null || xR === null) return
+        for (const level of FIBO_LEVELS) {
+          const price = p1 + (p2 - p1) * level
+          const y = Y(price)
+          if (y === null) continue
+          context.strokeStyle = FIBO_COLOR
+          context.lineWidth = 1 * horizontalPixelRatio
+          /* Level 0% dan 100% garis penuh, sisanya putus-putus. */
+          context.setLineDash(level === 0 || level === 1 ? [] : [4 * horizontalPixelRatio, 4 * horizontalPixelRatio])
+          context.beginPath()
+          context.moveTo(x1, y)
+          context.lineTo(xR, y)
+          context.stroke()
+          context.setLineDash([])
+          const pct = (level * 100).toFixed(1).replace(/\.0$/, '')
+          const label = `${pct}% · ${format(price)}`
+          context.font = `${11 * verticalPixelRatio}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`
+          context.fillStyle = level === 0.618 ? '#fbbf24' : '#a7f3d0'
+          context.textAlign = 'right'
+          context.textBaseline = 'bottom'
+          context.fillText(label, xR - 4 * horizontalPixelRatio, y - 3 * verticalPixelRatio)
+        }
+        for (const [t, pr] of [[t1, p1], [t2, p2]] as const) {
+          const x = X(t)
+          const y = Y(pr)
+          if (x === null || y === null) continue
+          context.fillStyle = FIBO_COLOR
+          context.beginPath()
+          context.arc(x, y, 4 * horizontalPixelRatio, 0, Math.PI * 2)
+          context.fill()
+        }
+      }
+      for (const f of fibos) {
+        if (f.t2 === f.t1) continue
+        drawOne(f.t1, f.p1, f.t2, f.p2)
+      }
+      if (pending) {
+        const x = X(pending.t)
+        const y = Y(pending.p)
+        if (x !== null && y !== null) {
+          context.fillStyle = '#ffffff'
+          context.beginPath()
+          context.arc(x, y, 4 * horizontalPixelRatio, 0, Math.PI * 2)
+          context.fill()
+          context.strokeStyle = 'rgba(255,255,255,0.7)'
+          context.lineWidth = 1 * horizontalPixelRatio
+          context.stroke()
+        }
+      }
+    })
+  }
+}
+
+class FiboView implements IPanePrimitivePaneView {
+  private _renderer: FiboRenderer
+  constructor(getter: FiboGetter) {
+    this._renderer = new FiboRenderer(getter)
+  }
+  renderer(): IPrimitivePaneRenderer {
+    return this._renderer
+  }
+}
+
+class FiboPrimitive implements IPanePrimitive {
+  private _views: IPanePrimitivePaneView[]
+  constructor(getter: FiboGetter) {
+    this._views = [new FiboView(getter)]
+  }
+  paneViews(): readonly IPanePrimitivePaneView[] {
+    return this._views
+  }
+  updateAllViews(): void {}
+}
+
 /* ── Komponen ─────────────────────────────────────────────────────────── */
 
 interface LuxChartProps {
@@ -410,6 +542,17 @@ function loadIndicatorPrefs(): { sma: boolean; ema: boolean; bb: boolean; rsi: b
     return { ...fallback, ...p }
   } catch {
     return fallback
+  }
+}
+
+function loadFibos(symbol: string): Fibo[] {
+  try {
+    const raw = window.localStorage.getItem(fiboKey(symbol))
+    if (!raw) return []
+    const arr = JSON.parse(raw) as Fibo[]
+    return Array.isArray(arr) ? arr.filter((f) => f && f.t1 !== f.t2) : []
+  } catch {
+    return []
   }
 }
 
@@ -449,19 +592,22 @@ export default function LuxChart({
   const barsRef = useRef<Candle[]>([])
   const hoveringRef = useRef(false)
   const primitiveRef = useRef<TrendlinePrimitive | null>(null)
+  const fiboPrimitiveRef = useRef<FiboPrimitive | null>(null)
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [ohlc, setOhlc] = useState<Candle | null>(null)
   const [prefs, setPrefs] = useState(loadIndicatorPrefs)
-  const [drawMode, setDrawMode] = useState(false)
+  const [drawMode, setDrawMode] = useState<DrawMode>('off')
   const [lines, setLines] = useState<Trendline[]>(() => loadTrendlines(symbol))
+  const [fibos, setFibos] = useState<Fibo[]>(() => loadFibos(symbol))
   const [pendingAnchor, setPendingAnchor] = useState<Anchor | null>(null)
   const [reloadTick, setReloadTick] = useState(0)
 
   /* Ref cermin (closure click-handler yang dipasang sekali saat mount). */
   const drawModeRef = useRef(drawMode)
   const linesRef = useRef(lines)
+  const fibosRef = useRef(fibos)
   const pendingRef = useRef<Anchor | null>(null)
   useEffect(() => {
     drawModeRef.current = drawMode
@@ -469,6 +615,9 @@ export default function LuxChart({
   useEffect(() => {
     linesRef.current = lines
   }, [lines])
+  useEffect(() => {
+    fibosRef.current = fibos
+  }, [fibos])
   useEffect(() => {
     pendingRef.current = pendingAnchor
   }, [pendingAnchor])
@@ -493,6 +642,11 @@ export default function LuxChart({
       window.localStorage.setItem(trendlineKey(symbol), JSON.stringify(lines))
     } catch { /* abaikan */ }
   }, [lines, symbol])
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(fiboKey(symbol), JSON.stringify(fibos))
+    } catch { /* abaikan */ }
+  }, [fibos, symbol])
 
   const requestPrimitiveRedraw = useCallback(() => {
     /* applyOptions kosong = paksa chart render ulang (termasuk primitive). */
@@ -683,9 +837,22 @@ export default function LuxChart({
     primitiveRef.current = primitive
     chart.panes()[0].attachPrimitive(primitive)
 
-    /* Klik = pasang anchor trendline (hanya saat mode gambar aktif). */
+    /* Primitive Fibonacci (digambar di pane utama, di samping trendline). */
+    const fiboPrimitive = new FiboPrimitive({
+      chart: () => chartRef.current,
+      series: () => candleRef.current,
+      bars: () => barsRef.current,
+      fibos: () => fibosRef.current,
+      pending: () => pendingRef.current,
+      format: (pr: number) => fmt(pr),
+    })
+    fiboPrimitiveRef.current = fiboPrimitive
+    chart.panes()[0].attachPrimitive(fiboPrimitive)
+
+    /* Klik = pasang anchor (trendline atau fibo, sesuai mode gambar aktif). */
     const onClick = (param: MouseEventParams) => {
-      if (!drawModeRef.current) return
+      const mode = drawModeRef.current
+      if (mode === 'off') return
       if (!param || !param.point || typeof param.time !== 'number') return
       const mainPane = chartRef.current?.panes()[0]
       if (mainPane && param.point.y > mainPane.getHeight()) return /* ketuk di pane RSI/MACD — abaikan */
@@ -700,6 +867,18 @@ export default function LuxChart({
         return
       }
       if (pending.t === anchor.t) return /* titik kedua di bar yang sama — abaikan */
+      if (mode === 'fibo') {
+        const next: Fibo[] = [
+          ...fibosRef.current,
+          { id: `${Date.now()}-${fibosRef.current.length}`, t1: pending.t, p1: pending.p, t2: anchor.t, p2: anchor.p },
+        ]
+        fibosRef.current = next
+        pendingRef.current = null
+        setFibos(next)
+        setPendingAnchor(null)
+        requestPrimitiveRedraw()
+        return
+      }
       const color = TRENDLINE_COLORS[linesRef.current.length % TRENDLINE_COLORS.length]
       const next: Trendline[] = [
         ...linesRef.current,
@@ -762,6 +941,7 @@ export default function LuxChart({
       macdSignalRef.current = null
       macdHistRef.current = null
       primitiveRef.current = null
+      fiboPrimitiveRef.current = null
       barsRef.current = []
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -990,6 +1170,14 @@ export default function LuxChart({
     requestPrimitiveRedraw()
   }
 
+  const clearFibos = () => {
+    fibosRef.current = []
+    pendingRef.current = null
+    setFibos([])
+    setPendingAnchor(null)
+    requestPrimitiveRedraw()
+  }
+
   const chip = (active: boolean, activeCls: string) =>
     `rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 ${
       active ? activeCls : 'bg-black/50 border-white/15 text-white/50 hover:text-white/80'
@@ -1023,19 +1211,36 @@ export default function LuxChart({
           <button
             type="button"
             onClick={() => {
-              setDrawMode((v) => !v)
+              setDrawMode((v) => (v === 'trendline' ? 'off' : 'trendline'))
               setPendingAnchor(null)
               pendingRef.current = null
               requestPrimitiveRedraw()
             }}
-            aria-pressed={drawMode}
+            aria-pressed={drawMode === 'trendline'}
             className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
-              drawMode
+              drawMode === 'trendline'
                 ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
                 : 'bg-black/50 border-white/15 text-white/70 hover:text-white'
             }`}
           >
             Trendline
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDrawMode((v) => (v === 'fibo' ? 'off' : 'fibo'))
+              setPendingAnchor(null)
+              pendingRef.current = null
+              requestPrimitiveRedraw()
+            }}
+            aria-pressed={drawMode === 'fibo'}
+            className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
+              drawMode === 'fibo'
+                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                : 'bg-black/50 border-white/15 text-white/70 hover:text-white'
+            }`}
+          >
+            Fibo
           </button>
         </div>
         <div className="flex gap-1.5 overflow-x-auto pointer-events-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -1063,12 +1268,25 @@ export default function LuxChart({
               Hapus garis ({lines.length})
             </button>
           )}
+          {fibos.length > 0 && (
+            <button
+              type="button"
+              onClick={clearFibos}
+              className="rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 bg-red-500/20 border-red-400/40 text-red-200"
+            >
+              Hapus fibo ({fibos.length})
+            </button>
+          )}
         </div>
       </div>
 
-      {drawMode && (
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-emerald-500/25 border border-emerald-400/50 backdrop-blur-sm rounded-lg px-3 py-1.5 text-[11px] font-medium text-emerald-100 whitespace-nowrap pointer-events-none">
-          {pendingAnchor ? 'Titik pertama dipasang — ketuk titik kedua' : 'Ketuk 2 titik di chart untuk menggambar garis tren'}
+      {drawMode !== 'off' && (
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 bg-emerald-500/25 border border-emerald-400/50 backdrop-blur-sm rounded-lg px-3 py-1.5 text-[11px] font-medium text-emerald-100 whitespace-nowrap pointer-events-none">
+          {pendingAnchor
+            ? 'Titik pertama dipasang — ketuk titik kedua'
+            : drawMode === 'fibo'
+              ? 'Ketuk 2 titik (swing high/low) untuk menggambar Fibonacci'
+              : 'Ketuk 2 titik di chart untuk menggambar garis tren'}
         </div>
       )}
 
