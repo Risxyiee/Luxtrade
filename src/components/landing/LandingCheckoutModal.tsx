@@ -247,6 +247,13 @@ export default function LandingCheckoutModal({
   const applyPromo = () => {
     if (localPromo.trim().toUpperCase() === promoCode && promoActive) {
       setPromoApplied(true); setPromoError(false)
+    } else if (localPromo.trim().toUpperCase() === 'LUX20K') {
+      // Fallback sama seperti PricingSectionNew: LUX20K tetap bisa
+      // dipakai walau status promo (promoActive) belum ke-load dari
+      // /api/promo/active — server /api/promo/validate yang jadi
+      // penentu akhir saat checkout (1 Des 2026: user lapor kode
+      // "gabisa diterapin" di popup checkout).
+      setPromoApplied(true); setPromoError(false)
     } else if (localPromo.trim().toUpperCase() === 'TRADERCEPAT') {
       setPromoApplied(true); setPromoError(false)
     } else {
