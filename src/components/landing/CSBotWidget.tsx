@@ -323,7 +323,7 @@ export default function CSBotWidget({ language }: CSBotWidgetProps) {
                 <div
                   className={`text-sm px-3 py-2 max-w-[85%] whitespace-pre-wrap break-words ${
                     msg.role === 'user'
-                      ? 'bg-blue-500/20 text-white rounded-2xl rounded-br-sm'
+                      ? 'bg-emerald-500/20 text-white rounded-2xl rounded-br-sm'
                       : 'bg-white/[0.06] text-gray-200 rounded-2xl rounded-bl-sm'
                   }`}
                 >
@@ -365,7 +365,7 @@ export default function CSBotWidget({ language }: CSBotWidgetProps) {
               <button
                 onClick={sendMessage}
                 disabled={!input.trim() || isLoading}
-                className="w-9 h-9 rounded-xl bg-gradient-to-r from-blue-500 to-blue-400 flex items-center justify-center transition-all hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex-shrink-0"
+                className="w-9 h-9 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-400 flex items-center justify-center transition-all hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex-shrink-0"
                 aria-label="Send message"
               >
                 <Send className="w-4 h-4 text-white" />
@@ -379,12 +379,12 @@ export default function CSBotWidget({ language }: CSBotWidgetProps) {
       {!isOpen && (
         <button
           onClick={() => { setIsOpen(true); setShowTeaser(false) }}
-          className={`fixed ${bottomOffset} right-4 z-40 w-12 h-12 rounded-full bg-gradient-to-r from-blue-500 to-blue-400 shadow-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer group`}
+          className={`fixed ${bottomOffset} right-4 z-40 w-12 h-12 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 shadow-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer group`}
           aria-label="Open chat"
         >
           <Image src="/logo.png" alt="LuxTradee" width={48} height={48} className="w-12 h-12 rounded-full object-cover" />
           {/* Pulse ring */}
-          <span className="absolute inset-0 rounded-full bg-gradient-to-r from-blue-500 to-blue-400 animate-ping opacity-20" />
+          <span className="absolute inset-0 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 animate-ping opacity-20" />
         </button>
       )}
     </>

@@ -32,7 +32,7 @@ const LuxChartClient = dynamic(() => import('@/components/chart/LuxChart'), {
   loading: () => (
     <div className="flex items-center justify-center h-full rounded-2xl border border-white/5 bg-white/[0.02]">
       <div className="flex flex-col items-center gap-2">
-        <div className="w-6 h-6 border-2 border-purple-400 border-t-transparent rounded-full animate-spin" />
+        <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
         <span className="text-white/40 text-xs">Memuat chart Luxtradee…</span>
       </div>
     </div>
@@ -129,11 +129,14 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
-  /* ESC untuk keluar dari fallback fullscreen CSS (desktop) */
+  /* ESC keluar dari mode fokus — CSS fallback MAUPUN native fullscreen.
+     FIX (1 Des): handler lama cuma jalan saat cssFullscreen aktif, jadi ESC
+     tidak keluar dari mode fokus native. */
   useEffect(() => {
-    if (!cssFullscreen) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCssFullscreen(false)
+      if (e.key !== 'Escape') return
+      if (cssFullscreen) setCssFullscreen(false)
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -242,7 +245,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold flex items-center gap-2">
-            <TrendingUp className="w-6 h-6 text-purple-400" />
+            <TrendingUp className="w-6 h-6 text-emerald-400" />
             Luxtradee Trading Terminal
           </h2>
           <p className="text-white/60 text-sm">
@@ -270,7 +273,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-purple-500/20 border border-purple-400/30 px-4 py-2.5 text-xs font-semibold text-purple-200 hover:bg-purple-500/30 hover:text-purple-100 transition-colors min-h-[44px]"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30 px-4 py-2.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 hover:text-emerald-100 transition-colors min-h-[44px]"
             title={isFullscreen || cssFullscreen ? 'Keluar dari mode fokus (ESC)' : 'Mode fokus — chart penuh 1 layar, bebas gangguan'}
           >
             {isFullscreen || cssFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -297,7 +300,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="inline-flex items-center gap-2 rounded-lg bg-purple-500/20 border border-purple-400/30 px-3 py-2 text-xs font-semibold text-purple-200 hover:bg-purple-500/30 min-h-[40px]"
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 min-h-[40px]"
             >
               <Minimize2 className="w-4 h-4" />
               Keluar Fokus
@@ -316,7 +319,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
                   aria-pressed={symbol === c.id}
                   className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors border min-h-[32px] ${
                     symbol === c.id
-                      ? 'bg-purple-500/20 text-purple-200 border-purple-400/40'
+                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
                       : 'bg-white/[0.03] text-white/60 border-white/10 hover:bg-white/10 hover:text-white/90'
                   }`}
                 >
@@ -336,7 +339,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
                   aria-pressed={tf === c.id}
                   className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors border min-h-[32px] ${
                     tf === c.id
-                      ? 'bg-purple-500/20 text-purple-200 border-purple-400/40'
+                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
                       : 'bg-white/[0.03] text-white/60 border-white/10 hover:bg-white/10 hover:text-white/90'
                   }`}
                 >
@@ -385,7 +388,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
         <p>
           Di HP halaman otomatis <span className="text-emerald-300 font-semibold">terkunci</span> saat tab chart aktif —
           geser/zoom chart aman, halaman tidak ikut bergeser. Matikan lewat tombol <span className="text-emerald-300 font-semibold">Kunci Geser</span> kalau mau scroll,
-          atau pakai <span className="text-purple-300 font-semibold">Mode Fokus</span> untuk chart penuh satu layar. Berfungsi juga di iPhone.
+          atau pakai <span className="text-emerald-300 font-semibold">Mode Fokus</span> untuk chart penuh satu layar. Berfungsi juga di iPhone.
         </p>
       </div>
     </div>

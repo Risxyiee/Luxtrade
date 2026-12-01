@@ -505,7 +505,9 @@ export default function LuxChart({
     const bars = barsRef.current
     if (!chart || !bars.length) return
     const range = chart.timeScale().getVisibleLogicalRange()
-    const from = range ? Math.max(0, Math.floor(range.from)) : 0
+    /* Kalau time scale belum settle (range null) JANGAN fit seluruh data —
+       pakai VISIBLE_BARS bar terakhir, sesuai yang tampil di layar. */
+    const from = range ? Math.max(0, Math.floor(range.from)) : Math.max(0, bars.length - VISIBLE_BARS)
     const to = range ? Math.min(bars.length - 1, Math.ceil(range.to)) : bars.length - 1
     let lo = Infinity
     let hi = -Infinity
@@ -587,8 +589,8 @@ export default function LuxChart({
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: 'rgba(255,255,255,0.35)', labelBackgroundColor: '#3b82f6' },
-        horzLine: { color: 'rgba(255,255,255,0.35)', labelBackgroundColor: '#3b82f6' },
+        vertLine: { color: 'rgba(255,255,255,0.35)', labelBackgroundColor: '#10b981' },
+        horzLine: { color: 'rgba(255,255,255,0.35)', labelBackgroundColor: '#10b981' },
       },
       rightPriceScale: { borderColor: 'rgba(255,255,255,0.10)' },
       timeScale: { borderColor: 'rgba(255,255,255,0.10)', timeVisible: true, secondsVisible: false },
@@ -668,24 +670,8 @@ export default function LuxChart({
     bbMiddleRef.current = bbM
     bbLowerRef.current = bbL
 
-    /* Watermark "Luxtradee" — identitas chart (bukan TradingView). */
-    try {
-      createTextWatermark(chart.panes()[0], {
-        visible: true,
-        horzAlign: 'center',
-        vertAlign: 'center',
-        lines: [
-          {
-            text: 'Luxtradee',
-            color: 'rgba(255,255,255,0.05)',
-            fontSize: 48,
-            fontFamily: `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`,
-            fontStyle: 'bold',
-          },
-        ],
-      })
-    } catch { /* watermark opsional — chart tetap jalan tanpanya */ }
-
+    /* Watermark DIHAPUS (1 Des): teks besar di tengah chart dikomplain
+       menutupi candle — branding cukup dari judul + legenda OHLC. */
     /* Primitive trendline (digambar di pane utama). */
     const primitive = new TrendlinePrimitive({
       chart: () => chartRef.current,
@@ -922,6 +908,9 @@ export default function LuxChart({
           ?.timeScale()
           .setVisibleLogicalRange({ from: Math.max(0, bars.length - VISIBLE_BARS), to: bars.length })
         fitPriceRange()
+        /* Time scale kadang belum settle saat fit pertama — ulangi sekali
+           di frame berikutnya supaya sumbu harga benar-benar rapat. */
+        requestAnimationFrame(() => fitPriceRange())
         setLoading(false)
       })
       .catch((e) => {
@@ -1010,10 +999,10 @@ export default function LuxChart({
     <div className={`relative w-full h-full ${className}`} aria-label={`Chart Luxtradee ${symbol}`}>
       {/* Safety net: sembunyikan logo attribution TradingView apa pun yang terjadi. */}
       <style>{'#tv-attr-logo{display:none!important}'}</style>
-      <div ref={containerRef} className="w-full h-full" />
+      <div ref={containerRef} className="relative z-0 w-full h-full" />
 
       {/* Legenda OHLC + toolbar indikator/gambar */}
-      <div className="absolute top-2 left-2 right-2 flex flex-col gap-1.5 pointer-events-none">
+      <div className="absolute top-2 left-2 right-2 z-20 flex flex-col gap-1.5 pointer-events-none">
         <div className="flex items-start justify-between gap-2">
           <div className="bg-black/50 backdrop-blur-sm rounded-lg px-2.5 py-1.5 text-[11px] leading-4 text-white/80 min-w-0">
             <span className="font-bold text-white">{symbol}</span>
@@ -1042,7 +1031,7 @@ export default function LuxChart({
             aria-pressed={drawMode}
             className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
               drawMode
-                ? 'bg-pink-500/25 border-pink-400/50 text-pink-200'
+                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
                 : 'bg-black/50 border-white/15 text-white/70 hover:text-white'
             }`}
           >
@@ -1050,19 +1039,19 @@ export default function LuxChart({
           </button>
         </div>
         <div className="flex gap-1.5 overflow-x-auto pointer-events-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <button type="button" onClick={() => togglePref('sma')} aria-pressed={prefs.sma} className={chip(prefs.sma, 'bg-blue-500/25 border-blue-400/50 text-blue-200')}>
+          <button type="button" onClick={() => togglePref('sma')} aria-pressed={prefs.sma} className={chip(prefs.sma, 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200')}>
             SMA 20
           </button>
           <button type="button" onClick={() => togglePref('ema')} aria-pressed={prefs.ema} className={chip(prefs.ema, 'bg-amber-500/25 border-amber-400/50 text-amber-200')}>
             EMA 50
           </button>
-          <button type="button" onClick={() => togglePref('bb')} aria-pressed={prefs.bb} className={chip(prefs.bb, 'bg-violet-500/25 border-violet-400/50 text-violet-200')}>
+          <button type="button" onClick={() => togglePref('bb')} aria-pressed={prefs.bb} className={chip(prefs.bb, 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200')}>
             Bollinger
           </button>
-          <button type="button" onClick={() => togglePref('rsi')} aria-pressed={prefs.rsi} className={chip(prefs.rsi, 'bg-purple-500/25 border-purple-400/50 text-purple-200')}>
+          <button type="button" onClick={() => togglePref('rsi')} aria-pressed={prefs.rsi} className={chip(prefs.rsi, 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200')}>
             RSI 14
           </button>
-          <button type="button" onClick={() => togglePref('macd')} aria-pressed={prefs.macd} className={chip(prefs.macd, 'bg-cyan-500/25 border-cyan-400/50 text-cyan-200')}>
+          <button type="button" onClick={() => togglePref('macd')} aria-pressed={prefs.macd} className={chip(prefs.macd, 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200')}>
             MACD
           </button>
           {lines.length > 0 && (
@@ -1078,29 +1067,29 @@ export default function LuxChart({
       </div>
 
       {drawMode && (
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-pink-500/25 border border-pink-400/50 backdrop-blur-sm rounded-lg px-3 py-1.5 text-[11px] font-medium text-pink-100 whitespace-nowrap pointer-events-none">
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-emerald-500/25 border border-emerald-400/50 backdrop-blur-sm rounded-lg px-3 py-1.5 text-[11px] font-medium text-emerald-100 whitespace-nowrap pointer-events-none">
           {pendingAnchor ? 'Titik pertama dipasang — ketuk titik kedua' : 'Ketuk 2 titik di chart untuk menggambar garis tren'}
         </div>
       )}
 
       {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#0b0b12]/80">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0b0b12]/80">
           <div className="flex flex-col items-center gap-2">
-            <div className="w-6 h-6 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+            <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
             <span className="text-white/40 text-xs">Memuat chart Luxtradee…</span>
           </div>
         </div>
       )}
 
       {error && !loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#0b0b12]">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0b0b12]">
           <div className="text-center px-6">
             <p className="text-white/70 text-sm font-medium">Chart Luxtradee gagal dimuat</p>
             <p className="text-white/40 text-xs mt-1 max-w-xs mx-auto">{error}</p>
             <button
               type="button"
               onClick={() => setReloadTick((t) => t + 1)}
-              className="mt-4 px-4 py-2 bg-blue-500/20 border border-blue-400/40 rounded-lg text-xs font-semibold text-blue-200 hover:bg-blue-500/30 transition-colors cursor-pointer"
+              className="mt-4 px-4 py-2 bg-emerald-500/20 border border-emerald-400/40 rounded-lg text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 transition-colors cursor-pointer"
             >
               Coba Lagi
             </button>

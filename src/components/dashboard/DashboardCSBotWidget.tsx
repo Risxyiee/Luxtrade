@@ -204,9 +204,9 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
           style={{ maxHeight: 'min(480px, calc(100vh - 80px))' }}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08] bg-gradient-to-r from-blue-500/5 to-cyan-500/5">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08] bg-gradient-to-r from-emerald-500/5 to-emerald-400/5">
             <div className="flex items-center gap-2.5">
-              <Image src="/logo.png" alt="LuxTradee" width={32} height={32} className="w-8 h-8 rounded-full object-cover shadow-lg shadow-blue-500/20" />
+              <Image src="/logo.png" alt="LuxTradee" width={32} height={32} className="w-8 h-8 rounded-full object-cover shadow-lg shadow-emerald-500/20" />
               <div>
                 <span className="text-sm font-semibold text-white block leading-tight">
                   {language === 'id' ? 'Bantuan LuxTradee' : 'LuxTradee Support'}
@@ -252,7 +252,7 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
                     <button
                       key={i}
                       onClick={() => sendMessage(action.message)}
-                      className="text-[11px] px-2.5 py-1.5 rounded-full bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 border border-blue-500/20 transition-colors cursor-pointer"
+                      className="text-[11px] px-2.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/20 transition-colors cursor-pointer"
                     >
                       {action.label}
                     </button>
@@ -272,7 +272,7 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
                 <div
                   className={`text-sm px-3 py-2 max-w-[85%] whitespace-pre-wrap break-words ${
                     msg.role === 'user'
-                      ? 'bg-blue-500/20 text-white rounded-2xl rounded-br-sm'
+                      ? 'bg-emerald-500/20 text-white rounded-2xl rounded-br-sm'
                       : 'bg-white/[0.06] text-gray-200 rounded-2xl rounded-bl-sm'
                   }`}
                 >
@@ -322,12 +322,12 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
                 onKeyDown={handleKeyDown}
                 placeholder={language === 'id' ? 'Ketik pesan...' : 'Type a message...'}
                 disabled={isLoading}
-                className="flex-1 bg-white/[0.04] border border-white/[0.08] text-white text-sm rounded-xl px-3 py-2.5 placeholder:text-white/30 focus:outline-none focus:border-blue-500/30 transition-colors disabled:opacity-50"
+                className="flex-1 bg-white/[0.04] border border-white/[0.08] text-white text-sm rounded-xl px-3 py-2.5 placeholder:text-white/30 focus:outline-none focus:border-emerald-500/30 transition-colors disabled:opacity-50"
               />
               <button
                 onClick={() => sendMessage()}
                 disabled={!input.trim() || isLoading}
-                className="w-9 h-9 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-400 flex items-center justify-center transition-all hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex-shrink-0"
+                className="w-9 h-9 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-400 flex items-center justify-center transition-all hover:opacity-90 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex-shrink-0"
                 aria-label="Send message"
               >
                 <Send className="w-4 h-4 text-white" />
@@ -341,14 +341,14 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
       {isOpen && isMinimized && (
         <button
           onClick={handleRestore}
-          className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0d1117]/98 border border-white/[0.08] backdrop-blur-xl shadow-2xl shadow-black/40 hover:border-blue-500/30 transition-all cursor-pointer group"
+          className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0d1117]/98 border border-white/[0.08] backdrop-blur-xl shadow-2xl shadow-black/40 hover:border-emerald-500/30 transition-all cursor-pointer group"
         >
           <Image src="/logo.png" alt="LuxTradee" width={28} height={28} className="w-7 h-7 rounded-full object-cover" />
           <span className="text-xs font-medium text-white/80 group-hover:text-white transition-colors">
             {language === 'id' ? 'Bantuan' : 'Support'}
           </span>
           {unreadCount > 0 && (
-            <span className="w-5 h-5 rounded-full bg-blue-500 text-white text-[10px] flex items-center justify-center font-bold">
+            <span className="w-5 h-5 rounded-full bg-emerald-500 text-white text-[10px] flex items-center justify-center font-bold">
               {unreadCount}
             </span>
           )}
@@ -359,12 +359,12 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
       {!isOpen && (
         <button
           onClick={handleOpen}
-          className="fixed bottom-4 right-4 z-50 w-11 h-11 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 shadow-lg shadow-blue-500/20 flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer group"
+          className="fixed bottom-4 right-4 z-50 w-11 h-11 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 shadow-lg shadow-emerald-500/20 flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer group"
           aria-label={language === 'id' ? 'Buka bantuan' : 'Open support chat'}
         >
           <Image src="/logo.png" alt="LuxTradee" width={44} height={44} className="w-11 h-11 rounded-full object-cover" />
           {/* Pulse ring */}
-          <span className="absolute inset-0 rounded-full bg-gradient-to-r from-blue-500 to-cyan-400 animate-ping opacity-20" />
+          <span className="absolute inset-0 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 animate-ping opacity-20" />
           {/* Tooltip */}
           <span className="absolute right-full mr-3 top-1/2 -translate-y-1/2 bg-[#0d1117]/95 border border-white/[0.08] text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
             {language === 'id' ? '💬 Butuh bantuan?' : '💬 Need help?'}
