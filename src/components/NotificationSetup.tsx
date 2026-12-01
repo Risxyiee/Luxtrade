@@ -114,7 +114,7 @@ export default function NotificationSetup({ compact = false, onShowIOSInstall }:
         <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
           <div className="flex items-center gap-2.5">
             {isSubscribed ? (
-              <Bell className="w-4 h-4 text-emerald-400" />
+              <Bell className="w-4 h-4 text-blue-400" />
             ) : (
               <BellOff className="w-4 h-4 text-white/40" />
             )}
@@ -135,7 +135,7 @@ export default function NotificationSetup({ compact = false, onShowIOSInstall }:
               onClick={() => isSubscribed ? handleDisable() : handleEnable()}
               disabled={isLoading}
               className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                isSubscribed ? 'bg-emerald-500' : 'bg-white/20'
+                isSubscribed ? 'bg-blue-500' : 'bg-white/20'
               } ${isLoading ? 'opacity-50' : ''}`}
             >
               {isLoading ? (
@@ -183,10 +183,10 @@ export default function NotificationSetup({ compact = false, onShowIOSInstall }:
         <div className="flex items-start gap-4">
           {/* Icon */}
           <div className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${
-            isSubscribed ? 'bg-emerald-500/20' : 'bg-white/10'
+            isSubscribed ? 'bg-blue-500/20' : 'bg-white/10'
           }`}>
             {isSubscribed ? (
-              <Bell className="w-5 h-5 text-emerald-400" />
+              <Bell className="w-5 h-5 text-blue-400" />
             ) : (
               <BellOff className="w-5 h-5 text-white/60" />
             )}
@@ -237,7 +237,7 @@ export default function NotificationSetup({ compact = false, onShowIOSInstall }:
               <button
                 onClick={handleEnable}
                 disabled={isLoading}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 text-sm font-bold text-white hover:bg-emerald-400 active:scale-[0.97] transition-all disabled:opacity-50 disabled:pointer-events-none"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-500 text-sm font-bold text-white hover:bg-blue-400 active:scale-[0.97] transition-all disabled:opacity-50 disabled:pointer-events-none"
               >
                 {isLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

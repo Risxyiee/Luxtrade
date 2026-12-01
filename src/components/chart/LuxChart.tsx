@@ -96,7 +96,7 @@ const INITIAL_LIMIT = 300
 const LIVE_POLL_MS = 10_000
 const VISIBLE_BARS = 90
 
-const TRENDLINE_COLORS = ['#f472b6', '#38bdf8', '#a3e635', '#fbbf24', '#c084fc']
+const TRENDLINE_COLORS = ['#f472b6', '#38bdf8', '#60a5fa', '#fbbf24', '#c084fc']
 const INDICATOR_STORE_KEY = 'lux:chart-indicators'
 const trendlineKey = (symbol: string) => `lux:trendlines:${symbol.toUpperCase()}`
 
@@ -115,7 +115,7 @@ interface Anchor {
 
 /* ── Fibonacci retracement (1 Des, permintaan user: tools garis fibo) ── */
 const FIBO_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1]
-const FIBO_COLOR = '#10b981'
+const FIBO_COLOR = '#60a5fa'
 const fiboKey = (symbol: string) => `lux:fibos:${symbol.toUpperCase()}`
 
 interface Fibo {
@@ -134,10 +134,18 @@ type DrawMode = 'off' | 'trendline' | 'fibo' | GenericKind
 type GenericKind =
   | 'segment' | 'ray' | 'info' | 'angle' | 'hline' | 'hray' | 'vline' | 'cross'
   | 'extline' | 'channel' | 'regression' | 'flat'
+  | 'disjoin' | 'schiff' | 'schiffmod' | 'inside'
   | 'fibext' | 'fibchannel' | 'fibtime' | 'fibfan' | 'fibtime_trend'
   | 'fibcircle' | 'fibspiral' | 'fibarc' | 'fibwedge' | 'pitchfork' | 'gannbox'
+  | 'gannboxpat' | 'gannsquare' | 'gannfan'
   | 'xabcd' | 'abcd' | 'elliott'
+  | 'cypher' | 'hs' | 'trimotif' | 'threedrives' | 'elliottcorr' | 'elliotttri'
+  | 'elliottdouble' | 'elliotttriple' | 'cycleline' | 'cycletime' | 'sine'
   | 'pricerange' | 'daterange' | 'pricedaterange' | 'longpos' | 'shortpos' | 'arrow'
+  | 'predpos' | 'barpattern' | 'ghost' | 'sector' | 'vwap' | 'vpfr' | 'vpa'
+  | 'brush' | 'marker' | 'arrowmarker' | 'uparrow' | 'downarrow' | 'rect'
+  | 'rectrot' | 'path' | 'circle' | 'ellipse' | 'polyline' | 'triangle'
+  | 'arc' | 'curve' | 'curve2'
 
 interface Drawing {
   id: string
@@ -146,7 +154,7 @@ interface Drawing {
   color: string
 }
 
-type ToolTab = 'tren' | 'fib' | 'motif' | 'proyeksi'
+type ToolTab = 'tren' | 'fib' | 'motif' | 'proyeksi' | 'geometris'
 
 interface ToolSpec {
   kind: GenericKind
@@ -161,35 +169,75 @@ const TOOL_SPECS: Record<GenericKind, ToolSpec> = {
   segment: { kind: 'segment', label: 'Garis tren', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk garis tren (segmen)', color: '#f472b6' },
   ray: { kind: 'ray', label: 'Sinar', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk sinar (memanjang ke kanan)', color: '#38bdf8' },
   info: { kind: 'info', label: 'Garis Info', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk garis info (selisih harga)', color: '#fbbf24' },
-  angle: { kind: 'angle', label: 'Sudut Tren', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk sudut tren', color: '#a3e635' },
+  angle: { kind: 'angle', label: 'Sudut Tren', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk sudut tren', color: '#60a5fa' },
   hline: { kind: 'hline', label: 'Garis Horizontal', tab: 'tren', taps: 1, hint: 'Ketuk 1 titik untuk garis horizontal', color: '#e2e8f0' },
   hray: { kind: 'hray', label: 'Sinar Horizontal', tab: 'tren', taps: 1, hint: 'Ketuk 1 titik untuk sinar horizontal', color: '#e2e8f0' },
   vline: { kind: 'vline', label: 'Garis vertikal', tab: 'tren', taps: 1, hint: 'Ketuk 1 titik untuk garis vertikal', color: '#fb923c' },
   cross: { kind: 'cross', label: 'Garis persilangan', tab: 'tren', taps: 1, hint: 'Ketuk 1 titik untuk tanda silang', color: '#f87171' },
   extline: { kind: 'extline', label: 'Garis perpanjangan', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk garis perpanjangan', color: '#f472b6' },
-  channel: { kind: 'channel', label: 'Kanal Paralel', tab: 'tren', taps: 3, hint: 'Ketuk 2 titik garis dasar, lalu 1 titik offset kanal', color: '#2dd4bf' },
+  channel: { kind: 'channel', label: 'Kanal Paralel', tab: 'tren', taps: 3, hint: 'Ketuk 2 titik garis dasar, lalu 1 titik offset kanal', color: '#38bdf8' },
   regression: { kind: 'regression', label: 'Tren Regresi', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk tren regresi (rentang bar)', color: '#f59e0b' },
   flat: { kind: 'flat', label: 'Puncak/Datar', tab: 'tren', taps: 2, hint: 'Ketuk 2 titik untuk garis datar (puncak/dasar)', color: '#e2e8f0' },
-  fibext: { kind: 'fibext', label: 'Fib Ekstensi', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Fib ekstensi (gerak + titik proyeksi)', color: '#10b981' },
-  fibchannel: { kind: 'fibchannel', label: 'Fib Kanal', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Fib kanal', color: '#10b981' },
-  fibtime: { kind: 'fibtime', label: 'Fib zona waktu', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk zona waktu Fib', color: '#34d399' },
-  fibfan: { kind: 'fibfan', label: 'Fib Kipas', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk kipas Fib', color: '#10b981' },
-  fibtime_trend: { kind: 'fibtime_trend', label: 'Fib Waktu Tren', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Fib waktu berbasis tren', color: '#34d399' },
-  fibcircle: { kind: 'fibcircle', label: 'Fib Lingkaran', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk lingkaran Fib', color: '#6ee7b7' },
-  fibspiral: { kind: 'fibspiral', label: 'Fib spiral', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk spiral Fib', color: '#6ee7b7' },
-  fibarc: { kind: 'fibarc', label: 'Fib Busur', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk busur Fib', color: '#10b981' },
+  disjoin: { kind: 'disjoin', label: 'Kanal Disjoin', tab: 'tren', taps: 3, hint: 'Ketuk 2 titik garis pertama, lalu 1 titik garis kedua (sejajar, panjang sama)', color: '#38bdf8' },
+  schiff: { kind: 'schiff', label: 'Schiff pitchfork', tab: 'tren', taps: 3, hint: 'Ketuk 3 titik untuk Schiff pitchfork (median dari tengah A-B)', color: '#f59e0b' },
+  schiffmod: { kind: 'schiffmod', label: 'Pitchfork Schiff Termodifikasi', tab: 'tren', taps: 3, hint: 'Ketuk 3 titik untuk Modified Schiff pitchfork', color: '#fbbf24' },
+  inside: { kind: 'inside', label: 'Pitchfork Dalam', tab: 'tren', taps: 3, hint: 'Ketuk 3 titik untuk Inside pitchfork', color: '#f472b6' },
+  fibext: { kind: 'fibext', label: 'Fib Ekstensi', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Fib ekstensi (gerak + titik proyeksi)', color: '#60a5fa' },
+  fibchannel: { kind: 'fibchannel', label: 'Fib Kanal', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Fib kanal', color: '#60a5fa' },
+  fibtime: { kind: 'fibtime', label: 'Fib zona waktu', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk zona waktu Fib', color: '#3b82f6' },
+  fibfan: { kind: 'fibfan', label: 'Fib Kipas', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk kipas Fib', color: '#60a5fa' },
+  fibtime_trend: { kind: 'fibtime_trend', label: 'Fib Waktu Tren', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Fib waktu berbasis tren', color: '#3b82f6' },
+  fibcircle: { kind: 'fibcircle', label: 'Fib Lingkaran', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk lingkaran Fib', color: '#93c5fd' },
+  fibspiral: { kind: 'fibspiral', label: 'Fib spiral', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk spiral Fib', color: '#93c5fd' },
+  fibarc: { kind: 'fibarc', label: 'Fib Busur', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk busur Fib', color: '#60a5fa' },
   fibwedge: { kind: 'fibwedge', label: 'Fib baji', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk baji Fib (puncak + 2 sisi)', color: '#fbbf24' },
   pitchfork: { kind: 'pitchfork', label: 'Pitchfan', tab: 'fib', taps: 3, hint: 'Ketuk 3 titik untuk Pitchfork', color: '#f59e0b' },
   gannbox: { kind: 'gannbox', label: 'Kotak Gann', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk kotak Gann', color: '#38bdf8' },
+  gannboxpat: { kind: 'gannboxpat', label: 'Kotak Gann Paten', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk kotak Gann paten (grid + diagonal ganda)', color: '#38bdf8' },
+  gannsquare: { kind: 'gannsquare', label: 'Persegi Gann', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk persegi Gann (sisi sama)', color: '#60a5fa' },
+  gannfan: { kind: 'gannfan', label: 'Kipas Gann', tab: 'fib', taps: 2, hint: 'Ketuk 2 titik untuk kipas Gann (sudut 1×1, 1×2, 2×1, dst.)', color: '#fbbf24' },
   xabcd: { kind: 'xabcd', label: 'Pola XABCD', tab: 'motif', taps: 5, hint: 'Ketuk 5 titik untuk pola XABCD (X-A-B-C-D)', color: '#f472b6' },
   abcd: { kind: 'abcd', label: 'Pola ABCD', tab: 'motif', taps: 4, hint: 'Ketuk 4 titik untuk pola ABCD', color: '#fbbf24' },
-  elliott: { kind: 'elliott', label: 'Elliott Impuls', tab: 'motif', taps: 6, hint: 'Ketuk 6 titik untuk gelombang Elliott (0-1-2-3-4-5)', color: '#a3e635' },
+  elliott: { kind: 'elliott', label: 'Elliott Impuls', tab: 'motif', taps: 6, hint: 'Ketuk 6 titik untuk gelombang Elliott (0-1-2-3-4-5)', color: '#60a5fa' },
+  cypher: { kind: 'cypher', label: 'Motif Cypher', tab: 'motif', taps: 5, hint: 'Ketuk 5 titik untuk motif Cypher (X-A-B-C-D)', color: '#f472b6' },
+  hs: { kind: 'hs', label: 'Head dan Shoulder', tab: 'motif', taps: 5, hint: 'Ketuk 5 titik untuk Head & Shoulders (bahu-kepala-bahu + neckline)', color: '#fbbf24' },
+  trimotif: { kind: 'trimotif', label: 'Motif Segitiga', tab: 'motif', taps: 4, hint: 'Ketuk 4 titik untuk motif segitiga', color: '#38bdf8' },
+  threedrives: { kind: 'threedrives', label: 'Three Drives Pattern', tab: 'motif', taps: 6, hint: 'Ketuk 6 titik untuk Three Drives (3 dorongan + 3 koreksi)', color: '#c084fc' },
+  elliottcorr: { kind: 'elliottcorr', label: 'Gelombang koreksi Elliott', tab: 'motif', taps: 4, hint: 'Ketuk 4 titik untuk koreksi Elliott (0-A-B-C)', color: '#60a5fa' },
+  elliotttri: { kind: 'elliotttri', label: 'Gelombang Segitiga Elliott', tab: 'motif', taps: 6, hint: 'Ketuk 6 titik untuk segitiga Elliott (A-B-C-D-E)', color: '#f472b6' },
+  elliottdouble: { kind: 'elliottdouble', label: 'Gelombang Kombo Dobel Elliott', tab: 'motif', taps: 7, hint: 'Ketuk 7 titik untuk kombo dobel Elliott (W-X-Y)', color: '#fbbf24' },
+  elliotttriple: { kind: 'elliotttriple', label: 'Gelombang Kombo Tripel Elliott', tab: 'motif', taps: 9, hint: 'Ketuk 9 titik untuk kombo tripel Elliott (W-X-Y-Z)', color: '#38bdf8' },
+  cycleline: { kind: 'cycleline', label: 'Garis siklus', tab: 'motif', taps: 2, hint: 'Ketuk 2 titik untuk garis siklus (garis vertikal berulang)', color: '#60a5fa' },
+  cycletime: { kind: 'cycletime', label: 'Siklus Waktu', tab: 'motif', taps: 3, hint: 'Ketuk 3 titik untuk siklus waktu (busur berulang)', color: '#f472b6' },
+  sine: { kind: 'sine', label: 'Garis Sinus', tab: 'motif', taps: 3, hint: 'Ketuk 3 titik untuk garis sinus (gelombang)', color: '#c084fc' },
   pricerange: { kind: 'pricerange', label: 'Rentang Harga', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk rentang harga', color: '#38bdf8' },
-  daterange: { kind: 'daterange', label: 'Rentang Tanggal', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk rentang tanggal', color: '#a3e635' },
+  daterange: { kind: 'daterange', label: 'Rentang Tanggal', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk rentang tanggal', color: '#60a5fa' },
   pricedaterange: { kind: 'pricedaterange', label: 'Rentang Harga/Tanggal', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk rentang harga & tanggal', color: '#fbbf24' },
   longpos: { kind: 'longpos', label: 'Posisi Long', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk posisi Long (entry → target)', color: '#26a69a' },
   shortpos: { kind: 'shortpos', label: 'Posisi Short', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk posisi Short (entry → target)', color: '#ef5350' },
-  arrow: { kind: 'arrow', label: 'Panah', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk panah', color: '#f472b6' },
+  predpos: { kind: 'predpos', label: 'Prediksi posisi', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk prediksi posisi (entry → proyeksi)', color: '#38bdf8' },
+  barpattern: { kind: 'barpattern', label: 'Motif bar', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk motif bar (proyeksi 3 bar)', color: '#fbbf24' },
+  ghost: { kind: 'ghost', label: 'Ghost Feed', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk Ghost Feed (bayangan pergerakan terakhir)', color: '#94a3b8' },
+  sector: { kind: 'sector', label: 'Sektor', tab: 'proyeksi', taps: 3, hint: 'Ketuk 3 titik untuk sektor (sudut + busur)', color: '#f472b6' },
+  vwap: { kind: 'vwap', label: 'VWAP Terjangkar', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk VWAP terjangkar (dari bar jangkar)', color: '#fbbf24' },
+  vpfr: { kind: 'vpfr', label: 'Profil Volume Rentang Tetap', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk profil volume rentang tetap', color: '#60a5fa' },
+  vpa: { kind: 'vpa', label: 'Profil volume terjangkar', tab: 'proyeksi', taps: 2, hint: 'Ketuk 2 titik untuk profil volume terjangkar', color: '#38bdf8' },
+  brush: { kind: 'brush', label: 'Kuas', tab: 'geometris', taps: 3, hint: 'Ketuk 3 titik untuk kuas (kurva bebas)', color: '#f472b6' },
+  marker: { kind: 'marker', label: 'Penanda', tab: 'geometris', taps: 1, hint: 'Ketuk 1 titik untuk penanda', color: '#fbbf24' },
+  arrowmarker: { kind: 'arrowmarker', label: 'Penanda panah', tab: 'geometris', taps: 1, hint: 'Ketuk 1 titik untuk penanda panah', color: '#f472b6' },
+  arrow: { kind: 'arrow', label: 'Panah', tab: 'geometris', taps: 2, hint: 'Ketuk 2 titik untuk panah', color: '#f472b6' },
+  uparrow: { kind: 'uparrow', label: 'Tanda panah ke atas', tab: 'geometris', taps: 1, hint: 'Ketuk 1 titik untuk panah ke atas', color: '#60a5fa' },
+  downarrow: { kind: 'downarrow', label: 'Tanda panah ke bawah', tab: 'geometris', taps: 1, hint: 'Ketuk 1 titik untuk panah ke bawah', color: '#f472b6' },
+  rect: { kind: 'rect', label: 'Persegi', tab: 'geometris', taps: 2, hint: 'Ketuk 2 titik untuk persegi', color: '#38bdf8' },
+  rectrot: { kind: 'rectrot', label: 'Persegi Terputar', tab: 'geometris', taps: 3, hint: 'Ketuk 3 titik untuk persegi terputar (sisi + tinggi)', color: '#fbbf24' },
+  path: { kind: 'path', label: 'Jalur', tab: 'geometris', taps: 3, hint: 'Ketuk 3 titik untuk jalur (polyline + panah)', color: '#60a5fa' },
+  circle: { kind: 'circle', label: 'Lingkaran', tab: 'geometris', taps: 2, hint: 'Ketuk 2 titik untuk lingkaran (pusat + tepi)', color: '#f472b6' },
+  ellipse: { kind: 'ellipse', label: 'Elips', tab: 'geometris', taps: 2, hint: 'Ketuk 2 titik untuk elips', color: '#38bdf8' },
+  polyline: { kind: 'polyline', label: 'Polyline', tab: 'geometris', taps: 4, hint: 'Ketuk 4 titik untuk polyline', color: '#fbbf24' },
+  triangle: { kind: 'triangle', label: 'Segitiga', tab: 'geometris', taps: 3, hint: 'Ketuk 3 titik untuk segitiga', color: '#60a5fa' },
+  arc: { kind: 'arc', label: 'Busur', tab: 'geometris', taps: 3, hint: 'Ketuk 3 titik untuk busur (lewat 3 titik)', color: '#c084fc' },
+  curve: { kind: 'curve', label: 'Kurva', tab: 'geometris', taps: 3, hint: 'Ketuk 3 titik untuk kurva (kontrol + ujung)', color: '#f472b6' },
+  curve2: { kind: 'curve2', label: 'Kurva ganda', tab: 'geometris', taps: 4, hint: 'Ketuk 4 titik untuk kurva ganda (2 kontrol)', color: '#38bdf8' },
 }
 
 const TOOL_TABS: Array<{ id: ToolTab; label: string }> = [
@@ -197,6 +245,7 @@ const TOOL_TABS: Array<{ id: ToolTab; label: string }> = [
   { id: 'fib', label: 'Gann & Fibonacci' },
   { id: 'motif', label: 'Motif' },
   { id: 'proyeksi', label: 'Proyeksi' },
+  { id: 'geometris', label: 'Bentuk geometris' },
 ]
 
 const drawingKey = (symbol: string) => `lux:drawings:${symbol.toUpperCase()}`
@@ -1169,7 +1218,7 @@ function drawPattern(H: DrawHelpers, a: Anchor[], labels: string[], color: strin
     const x = H.X(p.t)
     const y = H.Y(p.p)
     dDot(H, x, y, color)
-    dTag(H, labels[i] ?? `${i}`, x, (y ?? 0) - 12 * H.vr, '#ffffff', 'center')
+    if (labels[i]) dTag(H, labels[i] ?? `${i}`, x, (y ?? 0) - 12 * H.vr, '#ffffff', 'center')
   })
 }
 
@@ -1261,6 +1310,679 @@ function drawArrow(H: DrawHelpers, a: Anchor[], color: string): void {
   dDot(H, x1, y1, color)
 }
 
+/* ── Alat gambar tambahan v3.1 (dari screenshot menu TradingView user, 1 Des 20:54) ──
+ * Tab baru "Bentuk geometris" + varian pitchfork/Gann + motif Elliott lengkap
+ * + proyeksi (VWAP, profil volume, Ghost Feed, sektor). Urutan ketuk untuk
+ * kurva: titik 1 = awal, titik 2 = kontrol, titik 3/4 = kontrol/ujung.
+ * Varian pitchfork/Gann adalah pendekatan dari definisi TradingView
+ * (median Schiff berangkat dari tengah A–B; Modified Schiff memakai
+ * paralel lewat titik tengah; Inside digambar sebagai segmen). */
+
+/** Kepala panah di ujung segmen (x1,y1)→(x2,y2). */
+function arrowHead(H: DrawHelpers, x1: number, y1: number, x2: number, y2: number, color: string): void {
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const len = Math.hypot(dx, dy)
+  if (len < 4) return
+  const ux = dx / len
+  const uy = dy / len
+  const vx = -uy
+  const vy = ux
+  const head = 12 * H.hr
+  const ang = (25 * Math.PI) / 180
+  const c = Math.cos(ang)
+  const s = Math.sin(ang)
+  dLine(H, x2, y2, x2 - head * (c * ux - s * vx), y2 - head * (c * uy - s * vy), color, 2)
+  dLine(H, x2, y2, x2 - head * (c * ux + s * vx), y2 - head * (c * uy + s * vy), color, 2)
+}
+
+/** Kanal Disjoin: dua segmen sejajar — AB, lalu segmen sejajar lewat C (panjang sama dengan AB). */
+function drawDisjoin(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(B.t); const y2 = H.Y(B.p)
+  const x3 = H.X(C.t); const y3 = H.Y(C.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null || x3 === null || y3 === null) return
+  dLine(H, x1, y1, x2, y2, color, 1.5)
+  dLine(H, x3, y3, x3 + (x2 - x1), y3 + (y2 - y1), color, 1.5)
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color); dDot(H, x3, y3, color)
+}
+
+/** Garpu generik: median dari `origin` lewat tengah(B,C) + paralel putus-putus lewat B dan C. */
+function drawForkFrom(H: DrawHelpers, origin: Anchor, B: Anchor, C: Anchor, color: string, midW: number, parW: number): void {
+  const mid: Anchor = { t: (B.t + C.t) / 2, p: (B.p + C.p) / 2 }
+  const pAt = slopeFn(origin, mid)
+  dLine(H, H.xL, H.Y(pAt(H.leftTime)), H.xR, H.Y(pAt(H.rightTime)), color, midW)
+  const offB = B.p - pAt(B.t)
+  const offC = C.p - pAt(C.t)
+  dLine(H, H.xL, H.Y(pAt(H.leftTime) + offB), H.xR, H.Y(pAt(H.rightTime) + offB), color, parW, [6, 4])
+  dLine(H, H.xL, H.Y(pAt(H.leftTime) + offC), H.xR, H.Y(pAt(H.rightTime) + offC), color, parW, [6, 4])
+}
+
+/** Schiff pitchfork: median berangkat dari tengah(A,B), bukan dari A. */
+function drawSchiff(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const origin: Anchor = { t: (A.t + B.t) / 2, p: (A.p + B.p) / 2 }
+  drawForkFrom(H, origin, B, C, color, 2, 1)
+  dDot(H, H.X(A.t), H.Y(A.p), color); dDot(H, H.X(B.t), H.Y(B.p), color); dDot(H, H.X(C.t), H.Y(C.p), color)
+}
+
+/** Modified Schiff pitchfork: median dari tengah(A,B), paralel lewat tengah(A,B) dan tengah(A,C) — garpu lebih rapat. */
+function drawSchiffMod(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const origin: Anchor = { t: (A.t + B.t) / 2, p: (A.p + B.p) / 2 }
+  const midBC: Anchor = { t: (B.t + C.t) / 2, p: (B.p + C.p) / 2 }
+  const pAt = slopeFn(origin, midBC)
+  dLine(H, H.xL, H.Y(pAt(H.leftTime)), H.xR, H.Y(pAt(H.rightTime)), color, 2)
+  const midAB: Anchor = { t: (A.t + B.t) / 2, p: (A.p + B.p) / 2 }
+  const midAC: Anchor = { t: (A.t + C.t) / 2, p: (A.p + C.p) / 2 }
+  for (const m of [midAB, midAC]) {
+    const off = m.p - pAt(m.t)
+    dLine(H, H.xL, H.Y(pAt(H.leftTime) + off), H.xR, H.Y(pAt(H.rightTime) + off), color, 1, [6, 4])
+  }
+  dDot(H, H.X(A.t), H.Y(A.p), color); dDot(H, H.X(B.t), H.Y(B.p), color); dDot(H, H.X(C.t), H.Y(C.p), color)
+}
+
+/** Inside pitchfork: median + paralel digambar sebagai segmen di dalam rentang A–C (tidak diperpanjang). */
+function drawInside(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const mid: Anchor = { t: (B.t + C.t) / 2, p: (B.p + C.p) / 2 }
+  const pAt = slopeFn(mid, A)
+  const xA = H.X(A.t); const yA = H.Y(A.p)
+  const xM = H.X(mid.t); const yM = H.Y(mid.p)
+  const xB = H.X(B.t); const yB = H.Y(B.p)
+  const xC = H.X(C.t); const yC = H.Y(C.p)
+  const yAoffB = H.Y(pAt(A.t) + (B.p - pAt(B.t)))
+  const yAoffC = H.Y(pAt(A.t) + (C.p - pAt(C.t)))
+  if (xA === null || yA === null || xM === null || yM === null || xB === null || yB === null || xC === null || yC === null || yAoffB === null || yAoffC === null) return
+  dLine(H, xM, yM, xA, yA, color, 2)
+  dLine(H, xB, yB, xA, yAoffB, color, 1, [6, 4])
+  dLine(H, xC, yC, xA, yAoffC, color, 1, [6, 4])
+  dDot(H, xA, yA, color); dDot(H, xB, yB, color); dDot(H, xC, yC, color)
+}
+
+/** Kotak Gann Paten: kotak + kedua diagonal + grid 4×4. */
+function drawGannboxPat(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(B.t); const y2 = H.Y(B.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1 * hr
+  context.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))
+  for (const f of [0.25, 0.5, 0.75]) {
+    const vx = x1 + (x2 - x1) * f
+    const hy = y1 + (y2 - y1) * f
+    dLine(H, vx, Math.min(y1, y2), vx, Math.max(y1, y2), color, 1, [4, 4])
+    dLine(H, Math.min(x1, x2), hy, Math.max(x1, x2), hy, color, 1, [4, 4])
+  }
+  dLine(H, x1, y1, x2, y2, color, 1)
+  dLine(H, x1, y2, x2, y1, color, 1)
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color)
+}
+
+/** Persegi Gann: kotak bersisi sama (sisi = sisi terpanjang kotak A–B) + diagonal + garis 50%. */
+function drawGannsquare(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(B.t); const y2 = H.Y(B.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  const side = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1))
+  const sx = x2 >= x1 ? x1 + side : x1 - side
+  const sy = y2 >= y1 ? y1 + side : y1 - side
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1 * hr
+  context.strokeRect(Math.min(x1, sx), Math.min(y1, sy), side, side)
+  dLine(H, x1, y1, sx, sy, color, 1)
+  dLine(H, (x1 + sx) / 2, Math.min(y1, sy), (x1 + sx) / 2, Math.max(y1, sy), color, 1, [4, 4])
+  dLine(H, Math.min(x1, sx), (y1 + sy) / 2, Math.max(x1, sx), (y1 + sy) / 2, color, 1, [4, 4])
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color)
+}
+
+/** Kipas Gann: sinar dari A dengan kemiringan Gann 1×8, 1×4, 1×2, 1×1, 2×1, 4×1, 8×1 (harga per bar). */
+function drawGannfan(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A] = a
+  const iA = nearestBarIndex(H.bars, A.t)
+  const iR = nearestBarIndex(H.bars, H.rightTime)
+  const span = Math.max(1, iR - iA)
+  const xA = H.X(A.t); const yA = H.Y(A.p)
+  if (xA === null || yA === null) return
+  const slopes: Array<[number, string]> = [[1 / 8, '1×8'], [1 / 4, '1×4'], [1 / 2, '1×2'], [1, '1×1'], [2, '2×1'], [4, '4×1'], [8, '8×1']]
+  for (const [s, label] of slopes) {
+    const yEnd = H.Y(A.p + s * span)
+    if (yEnd === null) continue
+    dLine(H, xA, yA, H.xR, yEnd, color, 1)
+    dTag(H, label, H.xR - 4 * H.hr, yEnd - 6 * H.vr, color, 'right')
+  }
+  dDot(H, xA, yA, color)
+}
+
+/** Head & Shoulders: polyline 5 titik (label LS/H/RS di puncak) + neckline putus-putus A–E. */
+function drawHS(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 5) return
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  let started = false
+  for (const p of a) {
+    const x = H.X(p.t); const y = H.Y(p.p)
+    if (x === null || y === null) continue
+    if (!started) { context.moveTo(x, y); started = true } else context.lineTo(x, y)
+  }
+  context.stroke()
+  const labels = ['', 'LS', 'H', 'RS', '']
+  a.forEach((p, i) => {
+    const x = H.X(p.t); const y = H.Y(p.p)
+    dDot(H, x, y, color)
+    if (labels[i]) dTag(H, labels[i], x, (y ?? 0) - 12 * H.vr, '#ffffff', 'center')
+  })
+  const x1 = H.X(a[0].t); const y1 = H.Y(a[0].p)
+  const x5 = H.X(a[4].t); const y5 = H.Y(a[4].p)
+  if (x1 === null || y1 === null || x5 === null || y5 === null) return
+  dLine(H, x1, y1, x5, y5, color, 1, [6, 4])
+}
+
+/** Garis siklus: garis vertikal berulang dengan interval A→B. */
+function drawCycleline(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const iv = B.t - A.t
+  if (iv <= 0) return
+  for (let k = 0; k <= 8; k++) {
+    const t = A.t + k * iv
+    if (t > H.rightTime) break
+    const x = H.X(t)
+    if (x === null) continue
+    dLine(H, x, 0, x, H.paneHPx, color, 1, k === 0 ? undefined : [4, 4])
+    if (k > 0) dTag(H, `${k}`, x + 3 * H.hr, 12 * H.vr, color, 'left')
+  }
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+}
+
+/** Siklus Waktu: busur setengah lingkaran berulang dengan interval A→B, di harga C. */
+function drawCycletime(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const iv = B.t - A.t
+  if (iv <= 0) return
+  const xA = H.X(A.t)
+  const xB = H.X(B.t)
+  const yC = H.Y(C.p)
+  if (xA === null || xB === null || yC === null) return
+  const r = Math.abs(xB - xA) / 2
+  const { context, hr } = H
+  for (let k = 0; k <= 5; k++) {
+    const cx = xA + k * 2 * r
+    if (cx - r > H.xR) break
+    context.strokeStyle = color
+    context.lineWidth = 1 * hr
+    context.beginPath()
+    context.arc(cx, yC, r, Math.PI, 0)
+    context.stroke()
+  }
+  dDot(H, xA, H.Y(A.p), color); dDot(H, xB, H.Y(B.p), color); dDot(H, H.X(C.t), yC, color)
+}
+
+/** Garis Sinus: gelombang sinus dari A ke B, amplitudo = |C − A| harga, 2 periode. */
+function drawSine(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(B.t); const y2 = H.Y(B.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  const ampP = Math.abs(C.p - A.p)
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  let started = false
+  for (let i = 0; i <= 60; i++) {
+    const u = i / 60
+    const t = A.t + u * (B.t - A.t)
+    const p = A.p + u * (B.p - A.p) + ampP * Math.sin(u * 4 * Math.PI)
+    const x = H.X(t); const y = H.Y(p)
+    if (x === null || y === null) continue
+    if (!started) { context.moveTo(x, y); started = true } else context.lineTo(x, y)
+  }
+  context.stroke()
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color); dDot(H, H.X(C.t), H.Y(C.p), color)
+}
+
+/** Prediksi posisi: kotak posisi (arah ikut B) + garis putus-putus proyeksi ke kanan. */
+function drawPredPos(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  drawPosition(H, a, color, a[1].p >= a[0].p)
+  const x2 = H.X(a[1].t); const y2 = H.Y(a[1].p)
+  if (x2 === null || y2 === null) return
+  dLine(H, x2, y2, H.xR, y2, color, 1, [6, 4])
+}
+
+/** Motif bar: 3 bar proyeksi dari B, interval = A→B. */
+function drawBarpattern(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const iv = B.t - A.t
+  if (iv <= 0) return
+  const { context, hr, vr } = H
+  const heights = [18, 26, 14]
+  for (let k = 0; k < 3; k++) {
+    const t = B.t + k * iv
+    const x = H.X(t)
+    const y = H.Y(B.p)
+    if (x === null || y === null) continue
+    const h = heights[k] * vr
+    const w = Math.max(5 * hr, Math.abs((H.X(t + iv) ?? x) - x) * 0.25)
+    context.strokeStyle = color
+    context.lineWidth = 1 * hr
+    context.strokeRect(x - w / 2, y - h / 2, w, h)
+    dLine(H, x, y - h, x, y + h, color, 1)
+  }
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+}
+
+/** Ghost Feed: bayangan 12 close terakhir (dibalik) diproyeksikan ke depan dari B. */
+function drawGhost(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const iB = nearestBarIndex(H.bars, B.t)
+  const n = 12
+  const closes: number[] = []
+  for (let i = Math.max(0, iB - n + 1); i <= iB; i++) closes.push(H.bars[i]?.close ?? NaN)
+  if (closes.length < 3 || closes.some((v) => !Number.isFinite(v))) return
+  const iv = B.t - A.t
+  if (iv <= 0) return
+  const step = iv / n
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.setLineDash([4, 4])
+  context.beginPath()
+  let started = false
+  for (let k = 0; k < closes.length; k++) {
+    const t = B.t + k * step
+    const p = B.p + (closes[closes.length - 1 - k] - closes[closes.length - 1])
+    const x = H.X(t); const y = H.Y(p)
+    if (x === null || y === null) continue
+    if (!started) { context.moveTo(x, y); started = true } else context.lineTo(x, y)
+  }
+  context.stroke()
+  context.setLineDash([])
+  dTag(H, 'Ghost', H.X(B.t), (H.Y(B.p) ?? 0) - 12 * H.vr, color, 'left')
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+}
+
+/** Sektor: dua sinar dari A (ke B dan C) + busur di antara keduanya. */
+function drawSector(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(B.t); const y2 = H.Y(B.p)
+  const x3 = H.X(C.t); const y3 = H.Y(C.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null || x3 === null || y3 === null) return
+  const { context, hr } = H
+  dLine(H, x1, y1, x2, y2, color, 1.5)
+  dLine(H, x1, y1, x3, y3, color, 1.5)
+  const r = Math.min(Math.hypot(x2 - x1, y2 - y1), Math.hypot(x3 - x1, y3 - y1))
+  const a1 = Math.atan2(y2 - y1, x2 - x1)
+  const a2 = Math.atan2(y3 - y1, x3 - x1)
+  context.strokeStyle = color
+  context.lineWidth = 1 * hr
+  context.beginPath()
+  context.arc(x1, y1, r, a1, a2, false)
+  context.stroke()
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color); dDot(H, x3, y3, color)
+}
+
+/** VWAP Terjangkar: VWAP kumulatif dari bar jangkar A sampai tepi kanan (typical price × volume). */
+function drawVwap(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A] = a
+  const iA = nearestBarIndex(H.bars, A.t)
+  const iR = nearestBarIndex(H.bars, H.rightTime)
+  if (iR - iA < 2) return
+  let cumPV = 0
+  let cumV = 0
+  let lastY: number | null = null
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  let started = false
+  for (let i = iA; i <= iR; i++) {
+    const b = H.bars[i]
+    if (!b) continue
+    const tp = (b.high + b.low + b.close) / 3
+    const v = b.volume && b.volume > 0 ? b.volume : 1
+    cumPV += tp * v
+    cumV += v
+    const vwap = cumPV / cumV
+    const x = H.X(b.time); const y = H.Y(vwap)
+    if (x === null || y === null) continue
+    lastY = y
+    if (!started) { context.moveTo(x, y); started = true } else context.lineTo(x, y)
+  }
+  context.stroke()
+  if (lastY !== null) dTag(H, 'VWAP', H.xR - 4 * H.hr, lastY - 8 * H.vr, color, 'right')
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+}
+
+/** Profil volume: histogram horizontal per bucket harga (10 bucket), garis POC di bucket terbesar.
+ *  fromAnchor=false → rentang A–B; true → dari A sampai tepi kanan. */
+function drawVolProfile(H: DrawHelpers, a: Anchor[], color: string, fromAnchor: boolean): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const iA = nearestBarIndex(H.bars, A.t)
+  const iB = fromAnchor ? nearestBarIndex(H.bars, H.rightTime) : nearestBarIndex(H.bars, B.t)
+  const lo = Math.min(iA, iB); const hi = Math.max(iA, iB)
+  if (hi - lo < 3) return
+  let pMin = Infinity; let pMax = -Infinity
+  for (let i = lo; i <= hi; i++) {
+    const b = H.bars[i]
+    if (!b) continue
+    pMin = Math.min(pMin, b.low); pMax = Math.max(pMax, b.high)
+  }
+  if (!Number.isFinite(pMin) || !Number.isFinite(pMax) || pMax <= pMin) return
+  const N = 10
+  const vols = new Array<number>(N).fill(0)
+  for (let i = lo; i <= hi; i++) {
+    const b = H.bars[i]
+    if (!b) continue
+    const idx = Math.min(N - 1, Math.floor(((b.close - pMin) / (pMax - pMin)) * N))
+    vols[idx] += b.volume && b.volume > 0 ? b.volume : 1
+  }
+  const maxV = Math.max(...vols)
+  if (maxV <= 0) return
+  const barW = 90 * H.hr
+  for (let k = 0; k < N; k++) {
+    const pLo = pMin + ((pMax - pMin) * k) / N
+    const pHi = pMin + ((pMax - pMin) * (k + 1)) / N
+    const yTop = H.Y(pHi); const yBot = H.Y(pLo)
+    if (yTop === null || yBot === null) continue
+    const w = (vols[k] / maxV) * barW
+    dFillRect(H, H.xR - w, yTop, H.xR, yBot, color, 0.35)
+  }
+  const poc = vols.indexOf(maxV)
+  const pPoc = pMin + ((pMax - pMin) * (poc + 0.5)) / N
+  const yPoc = H.Y(pPoc)
+  if (yPoc !== null) dLine(H, H.xL, yPoc, H.xR, yPoc, color, 1.5, [6, 4])
+  dDot(H, H.X(A.t), H.Y(A.p), color)
+  dDot(H, H.X(B.t), H.Y(B.p), color)
+}
+
+/** Kuas: kurva Bézier kuadrat (titik 1 = awal, 2 = kontrol, 3 = ujung). */
+function drawBrush(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const cx = H.X(B.t); const cy = H.Y(B.p)
+  const x2 = H.X(C.t); const y2 = H.Y(C.p)
+  if (x1 === null || y1 === null || cx === null || cy === null || x2 === null || y2 === null) return
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 2.5 * hr
+  context.lineCap = 'round'
+  context.beginPath()
+  context.moveTo(x1, y1)
+  context.quadraticCurveTo(cx, cy, x2, y2)
+  context.stroke()
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color)
+}
+
+/** Penanda: lingkaran isi + cincin di satu titik. */
+function drawMarker(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 1) return
+  const x = H.X(a[0].t); const y = H.Y(a[0].p)
+  if (x === null || y === null) return
+  const { context, hr } = H
+  context.fillStyle = color
+  context.beginPath(); context.arc(x, y, 5 * hr, 0, Math.PI * 2); context.fill()
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath(); context.arc(x, y, 9 * hr, 0, Math.PI * 2); context.stroke()
+}
+
+/** Penanda panah: segitiga panah kecil menunjuk ke atas di satu titik. */
+function drawArrowMarker(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 1) return
+  const x = H.X(a[0].t); const y = H.Y(a[0].p)
+  if (x === null || y === null) return
+  const s = 10 * H.hr
+  const { context } = H
+  context.fillStyle = color
+  context.beginPath()
+  context.moveTo(x, y - s)
+  context.lineTo(x + s * 0.7, y + s * 0.6)
+  context.lineTo(x - s * 0.7, y + s * 0.6)
+  context.closePath()
+  context.fill()
+}
+
+/** Tanda panah ke atas / ke bawah: segitiga isi. */
+function drawUpDownArrow(H: DrawHelpers, a: Anchor[], color: string, up: boolean): void {
+  if (a.length < 1) return
+  const x = H.X(a[0].t); const y = H.Y(a[0].p)
+  if (x === null || y === null) return
+  const s = 12 * H.hr
+  const dir = up ? -1 : 1
+  const { context } = H
+  context.fillStyle = color
+  context.beginPath()
+  context.moveTo(x, y + dir * s)
+  context.lineTo(x + s * 0.8, y - dir * s * 0.7)
+  context.lineTo(x - s * 0.8, y - dir * s * 0.7)
+  context.closePath()
+  context.fill()
+}
+
+/** Persegi: kotak A→B (isi tipis + garis tepi). */
+function drawRect(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(B.t); const y2 = H.Y(B.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  dFillRect(H, x1, y1, x2, y2, color, 0.12)
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color)
+}
+
+/** Persegi Terputar: A–B = satu sisi, C = arah/tinggi (jarak tegak lurus dari C ke garis AB). */
+function drawRectRot(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(B.t); const y2 = H.Y(B.p)
+  const x3 = H.X(C.t); const y3 = H.Y(C.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null || x3 === null || y3 === null) return
+  const dx = x2 - x1; const dy = y2 - y1
+  const len = Math.hypot(dx, dy)
+  if (len < 4) return
+  const ux = dx / len; const uy = dy / len
+  const vx = -uy; const vy = ux
+  const h = (x3 - x1) * vx + (y3 - y1) * vy
+  const p3x = x2 + vx * h; const p3y = y2 + vy * h
+  const p4x = x1 + vx * h; const p4y = y1 + vy * h
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  context.moveTo(x1, y1); context.lineTo(x2, y2); context.lineTo(p3x, p3y); context.lineTo(p4x, p4y); context.closePath()
+  context.stroke()
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color); dDot(H, x3, y3, color)
+}
+
+/** Jalur: polyline A→B→C + kepala panah di ujung. */
+function drawPath(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const pts: Array<[number, number]> = []
+  for (const p of a) {
+    const x = H.X(p.t); const y = H.Y(p.p)
+    if (x === null || y === null) return
+    pts.push([x, y])
+  }
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  context.moveTo(pts[0][0], pts[0][1])
+  for (let i = 1; i < pts.length; i++) context.lineTo(pts[i][0], pts[i][1])
+  context.stroke()
+  arrowHead(H, pts[1][0], pts[1][1], pts[2][0], pts[2][1], color)
+  for (const [x, y] of pts) dDot(H, x, y, color)
+}
+
+/** Lingkaran: pusat A, jari-jari = jarak A–B (px). */
+function drawCircle(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(B.t); const y2 = H.Y(B.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  const r = Math.hypot(x2 - x1, y2 - y1)
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath(); context.arc(x1, y1, r, 0, Math.PI * 2); context.stroke()
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color)
+}
+
+/** Elips: di dalam kotak A→B. */
+function drawEllipse(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const [A, B] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(B.t); const y2 = H.Y(B.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  context.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 2, 0, 0, Math.PI * 2)
+  context.stroke()
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color)
+}
+
+/** Polyline: garis patah-patah lewat 4 titik. */
+function drawPolyline(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 2) return
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  let started = false
+  for (const p of a) {
+    const x = H.X(p.t); const y = H.Y(p.p)
+    if (x === null || y === null) continue
+    if (!started) { context.moveTo(x, y); started = true } else context.lineTo(x, y)
+  }
+  context.stroke()
+  for (const p of a) dDot(H, H.X(p.t), H.Y(p.p), color)
+}
+
+/** Segitiga: poligon A–B–C. */
+function drawTriangle(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const pts: Array<[number, number]> = []
+  for (const p of a) {
+    const x = H.X(p.t); const y = H.Y(p.p)
+    if (x === null || y === null) return
+    pts.push([x, y])
+  }
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  context.moveTo(pts[0][0], pts[0][1])
+  context.lineTo(pts[1][0], pts[1][1])
+  context.lineTo(pts[2][0], pts[2][1])
+  context.closePath()
+  context.stroke()
+  for (const [x, y] of pts) dDot(H, x, y, color)
+}
+
+/** Busur: busur lingkaran lewat 3 titik (pusat = circumcenter; kalau hampir segaris → kurva kuadrat). */
+function drawArc(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, B, C] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(B.t); const y2 = H.Y(B.p)
+  const x3 = H.X(C.t); const y3 = H.Y(C.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null || x3 === null || y3 === null) return
+  const d = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  if (Math.abs(d) < 1e-6) {
+    context.beginPath()
+    context.moveTo(x1, y1)
+    context.quadraticCurveTo(x2, y2, x3, y3)
+    context.stroke()
+  } else {
+    const ux = ((x1 * x1 + y1 * y1) * (y2 - y3) + (x2 * x2 + y2 * y2) * (y3 - y1) + (x3 * x3 + y3 * y3) * (y1 - y2)) / d
+    const uy = ((x1 * x1 + y1 * y1) * (x3 - x2) + (x2 * x2 + y2 * y2) * (x1 - x3) + (x3 * x3 + y3 * y3) * (x2 - x1)) / d
+    const r = Math.hypot(x1 - ux, y1 - uy)
+    const a1 = Math.atan2(y1 - uy, x1 - ux)
+    const a3 = Math.atan2(y3 - uy, x3 - ux)
+    context.beginPath()
+    context.arc(ux, uy, r, a1, a3, false)
+    context.stroke()
+  }
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color); dDot(H, x3, y3, color)
+}
+
+/** Kurva: Bézier kuadrat (titik 1 = awal, 2 = kontrol, 3 = ujung). */
+function drawCurve(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 3) return
+  const [A, Ctrl, End] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(End.t); const y2 = H.Y(End.p)
+  const cx = H.X(Ctrl.t); const cy = H.Y(Ctrl.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null || cx === null || cy === null) return
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  context.moveTo(x1, y1)
+  context.quadraticCurveTo(cx, cy, x2, y2)
+  context.stroke()
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color); dDot(H, cx, cy, color)
+}
+
+/** Kurva ganda: Bézier kubik (titik 1 = awal, 2–3 = kontrol, 4 = ujung). */
+function drawCurve2(H: DrawHelpers, a: Anchor[], color: string): void {
+  if (a.length < 4) return
+  const [A, C1, C2, End] = a
+  const x1 = H.X(A.t); const y1 = H.Y(A.p)
+  const x2 = H.X(End.t); const y2 = H.Y(End.p)
+  const c1x = H.X(C1.t); const c1y = H.Y(C1.p)
+  const c2x = H.X(C2.t); const c2y = H.Y(C2.p)
+  if (x1 === null || y1 === null || x2 === null || y2 === null || c1x === null || c1y === null || c2x === null || c2y === null) return
+  const { context, hr } = H
+  context.strokeStyle = color
+  context.lineWidth = 1.5 * hr
+  context.beginPath()
+  context.moveTo(x1, y1)
+  context.bezierCurveTo(c1x, c1y, c2x, c2y, x2, y2)
+  context.stroke()
+  dDot(H, x1, y1, color); dDot(H, x2, y2, color); dDot(H, c1x, c1y, color); dDot(H, c2x, c2y, color)
+}
+
 function drawGeneric(H: DrawHelpers, d: Drawing): void {
   const a = d.anchors
   const c = d.color
@@ -1318,6 +2040,46 @@ function drawGeneric(H: DrawHelpers, d: Drawing): void {
     case 'longpos': drawPosition(H, a, c, true); break
     case 'shortpos': drawPosition(H, a, c, false); break
     case 'arrow': drawArrow(H, a, c); break
+    case 'disjoin': drawDisjoin(H, a, c); break
+    case 'schiff': drawSchiff(H, a, c); break
+    case 'schiffmod': drawSchiffMod(H, a, c); break
+    case 'inside': drawInside(H, a, c); break
+    case 'gannboxpat': drawGannboxPat(H, a, c); break
+    case 'gannsquare': drawGannsquare(H, a, c); break
+    case 'gannfan': drawGannfan(H, a, c); break
+    case 'cypher': drawPattern(H, a, ['X', 'A', 'B', 'C', 'D'], c); break
+    case 'hs': drawHS(H, a, c); break
+    case 'trimotif': drawPattern(H, a, ['A', 'B', 'C', 'D'], c); break
+    case 'threedrives': drawPattern(H, a, ['1', 'A', '2', 'B', '3', 'C'], c); break
+    case 'elliottcorr': drawPattern(H, a, ['0', 'A', 'B', 'C'], c); break
+    case 'elliotttri': drawPattern(H, a, ['0', 'A', 'B', 'C', 'D', 'E'], c); break
+    case 'elliottdouble': drawPattern(H, a, ['W', 'X', 'Y', 'A', 'B', 'C', 'D'], c); break
+    case 'elliotttriple': drawPattern(H, a, ['W', 'X', 'Y', 'Z', 'A', 'B', 'C', 'D', 'E'], c); break
+    case 'cycleline': drawCycleline(H, a, c); break
+    case 'cycletime': drawCycletime(H, a, c); break
+    case 'sine': drawSine(H, a, c); break
+    case 'predpos': drawPredPos(H, a, c); break
+    case 'barpattern': drawBarpattern(H, a, c); break
+    case 'ghost': drawGhost(H, a, c); break
+    case 'sector': drawSector(H, a, c); break
+    case 'vwap': drawVwap(H, a, c); break
+    case 'vpfr': drawVolProfile(H, a, c, false); break
+    case 'vpa': drawVolProfile(H, a, c, true); break
+    case 'brush': drawBrush(H, a, c); break
+    case 'marker': drawMarker(H, a, c); break
+    case 'arrowmarker': drawArrowMarker(H, a, c); break
+    case 'uparrow': drawUpDownArrow(H, a, c, true); break
+    case 'downarrow': drawUpDownArrow(H, a, c, false); break
+    case 'rect': drawRect(H, a, c); break
+    case 'rectrot': drawRectRot(H, a, c); break
+    case 'path': drawPath(H, a, c); break
+    case 'circle': drawCircle(H, a, c); break
+    case 'ellipse': drawEllipse(H, a, c); break
+    case 'polyline': drawPolyline(H, a, c); break
+    case 'triangle': drawTriangle(H, a, c); break
+    case 'arc': drawArc(H, a, c); break
+    case 'curve': drawCurve(H, a, c); break
+    case 'curve2': drawCurve2(H, a, c); break
   }
 }
 
@@ -1654,8 +2416,8 @@ export default function LuxChart({
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: 'rgba(255,255,255,0.35)', labelBackgroundColor: '#10b981' },
-        horzLine: { color: 'rgba(255,255,255,0.35)', labelBackgroundColor: '#10b981' },
+        vertLine: { color: 'rgba(255,255,255,0.35)', labelBackgroundColor: '#3b82f6' },
+        horzLine: { color: 'rgba(255,255,255,0.35)', labelBackgroundColor: '#3b82f6' },
       },
       rightPriceScale: { borderColor: 'rgba(255,255,255,0.10)' },
       timeScale: { borderColor: 'rgba(255,255,255,0.10)', timeVisible: true, secondsVisible: false },
@@ -2234,7 +2996,7 @@ export default function LuxChart({
             aria-pressed={drawMode === 'trendline'}
             className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
               drawMode === 'trendline'
-                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                ? 'bg-blue-500/25 border-blue-400/50 text-blue-200'
                 : 'bg-black/50 border-white/15 text-white/70 hover:text-white'
             }`}
           >
@@ -2246,7 +3008,7 @@ export default function LuxChart({
             aria-pressed={drawMode === 'fibo'}
             className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
               drawMode === 'fibo'
-                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                ? 'bg-blue-500/25 border-blue-400/50 text-blue-200'
                 : 'bg-black/50 border-white/15 text-white/70 hover:text-white'
             }`}
           >
@@ -2258,7 +3020,7 @@ export default function LuxChart({
             aria-pressed={toolsOpen}
             className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
               toolsOpen || genericSpec
-                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                ? 'bg-blue-500/25 border-blue-400/50 text-blue-200'
                 : 'bg-black/50 border-white/15 text-white/70 hover:text-white'
             }`}
           >
@@ -2267,19 +3029,19 @@ export default function LuxChart({
           </div>
         </div>
         <div className="flex gap-1.5 overflow-x-auto pointer-events-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <button type="button" onClick={() => togglePref('sma')} aria-pressed={prefs.sma} className={chip(prefs.sma, 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200')}>
+          <button type="button" onClick={() => togglePref('sma')} aria-pressed={prefs.sma} className={chip(prefs.sma, 'bg-blue-500/25 border-blue-400/50 text-blue-200')}>
             SMA 20
           </button>
           <button type="button" onClick={() => togglePref('ema')} aria-pressed={prefs.ema} className={chip(prefs.ema, 'bg-amber-500/25 border-amber-400/50 text-amber-200')}>
             EMA 50
           </button>
-          <button type="button" onClick={() => togglePref('bb')} aria-pressed={prefs.bb} className={chip(prefs.bb, 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200')}>
+          <button type="button" onClick={() => togglePref('bb')} aria-pressed={prefs.bb} className={chip(prefs.bb, 'bg-blue-500/25 border-blue-400/50 text-blue-200')}>
             Bollinger
           </button>
-          <button type="button" onClick={() => togglePref('rsi')} aria-pressed={prefs.rsi} className={chip(prefs.rsi, 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200')}>
+          <button type="button" onClick={() => togglePref('rsi')} aria-pressed={prefs.rsi} className={chip(prefs.rsi, 'bg-blue-500/25 border-blue-400/50 text-blue-200')}>
             RSI 14
           </button>
-          <button type="button" onClick={() => togglePref('macd')} aria-pressed={prefs.macd} className={chip(prefs.macd, 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200')}>
+          <button type="button" onClick={() => togglePref('macd')} aria-pressed={prefs.macd} className={chip(prefs.macd, 'bg-blue-500/25 border-blue-400/50 text-blue-200')}>
             MACD
           </button>
           {lines.length > 0 && (
@@ -2304,7 +3066,7 @@ export default function LuxChart({
             <button
               type="button"
               onClick={cancelDraw}
-              className="rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 bg-emerald-500/25 border-emerald-400/50 text-emerald-200"
+              className="rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 bg-blue-500/25 border-blue-400/50 text-blue-200"
             >
               {genericSpec.label} ×
             </button>
@@ -2322,7 +3084,7 @@ export default function LuxChart({
       </div>
 
       {drawMode !== 'off' && !toolsOpen && (
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 bg-emerald-500/25 border border-emerald-400/50 backdrop-blur-sm rounded-lg px-3 py-1.5 text-[11px] font-medium text-emerald-100 whitespace-nowrap pointer-events-none">
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 bg-blue-500/25 border border-blue-400/50 backdrop-blur-sm rounded-lg px-3 py-1.5 text-[11px] font-medium text-blue-100 whitespace-nowrap pointer-events-none">
           {genericSpec
             ? pendingAnchors.length > 0
               ? `Titik ${pendingAnchors.length}/${genericSpec.taps} dipasang — ketuk titik ke-${pendingAnchors.length + 1}`
@@ -2355,7 +3117,7 @@ export default function LuxChart({
                 onClick={() => setToolsTab(t.id)}
                 className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 ${
                   toolsTab === t.id
-                    ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                    ? 'bg-blue-500/25 border-blue-400/50 text-blue-200'
                     : 'bg-black/40 border-white/10 text-white/60 hover:text-white'
                 }`}
               >
@@ -2373,7 +3135,7 @@ export default function LuxChart({
                   onClick={() => pickDrawMode(s.kind)}
                   className={`text-left rounded-md px-2.5 py-2 text-[11px] font-semibold border cursor-pointer ${
                     drawMode === s.kind
-                      ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                      ? 'bg-blue-500/25 border-blue-400/50 text-blue-200'
                       : 'bg-black/40 border-white/10 text-white/75 hover:text-white hover:border-white/25'
                   }`}
                 >
@@ -2390,7 +3152,7 @@ export default function LuxChart({
       {loading && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0b0b12]/80">
           <div className="flex flex-col items-center gap-2">
-            <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+            <div className="w-6 h-6 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
             <span className="text-white/40 text-xs">Memuat chart Luxtradee…</span>
           </div>
         </div>
@@ -2404,7 +3166,7 @@ export default function LuxChart({
             <button
               type="button"
               onClick={() => setReloadTick((t) => t + 1)}
-              className="mt-4 px-4 py-2 bg-emerald-500/20 border border-emerald-400/40 rounded-lg text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 transition-colors cursor-pointer"
+              className="mt-4 px-4 py-2 bg-blue-500/20 border border-blue-400/40 rounded-lg text-xs font-semibold text-blue-200 hover:bg-blue-500/30 transition-colors cursor-pointer"
             >
               Coba Lagi
             </button>

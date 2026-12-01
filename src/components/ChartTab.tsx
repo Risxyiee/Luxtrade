@@ -32,7 +32,7 @@ const LuxChartClient = dynamic(() => import('@/components/chart/LuxChart'), {
   loading: () => (
     <div className="flex items-center justify-center h-full rounded-2xl border border-white/5 bg-white/[0.02]">
       <div className="flex flex-col items-center gap-2">
-        <div className="w-6 h-6 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+        <div className="w-6 h-6 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
         <span className="text-white/40 text-xs">Memuat chart Luxtradee…</span>
       </div>
     </div>
@@ -245,7 +245,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold flex items-center gap-2">
-            <TrendingUp className="w-6 h-6 text-emerald-400" />
+            <TrendingUp className="w-6 h-6 text-blue-400" />
             Luxtradee Trading Terminal
           </h2>
           <p className="text-white/60 text-sm">
@@ -260,7 +260,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
             onClick={() => setGestureLock((v) => !v)}
             className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-colors min-h-[44px] ${
               gestureLock
-                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30'
+                ? 'bg-blue-500/20 border-blue-400/40 text-blue-200 hover:bg-blue-500/30'
                 : 'bg-white/[0.04] border-white/15 text-white/60 hover:bg-white/10 hover:text-white/90'
             }`}
             title={gestureLock
@@ -273,7 +273,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30 px-4 py-2.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 hover:text-emerald-100 transition-colors min-h-[44px]"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-blue-500/20 border border-blue-400/30 px-4 py-2.5 text-xs font-semibold text-blue-200 hover:bg-blue-500/30 hover:text-blue-100 transition-colors min-h-[44px]"
             title={isFullscreen || cssFullscreen ? 'Keluar dari mode fokus (ESC)' : 'Mode fokus — chart penuh 1 layar, bebas gangguan'}
           >
             {isFullscreen || cssFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -300,7 +300,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 min-h-[40px]"
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-500/20 border border-blue-400/30 px-3 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/30 min-h-[40px]"
             >
               <Minimize2 className="w-4 h-4" />
               Keluar Fokus
@@ -319,7 +319,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
                   aria-pressed={symbol === c.id}
                   className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors border min-h-[32px] ${
                     symbol === c.id
-                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                      ? 'bg-blue-500/20 text-blue-200 border-blue-400/40'
                       : 'bg-white/[0.03] text-white/60 border-white/10 hover:bg-white/10 hover:text-white/90'
                   }`}
                 >
@@ -339,7 +339,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
                   aria-pressed={tf === c.id}
                   className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors border min-h-[32px] ${
                     tf === c.id
-                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                      ? 'bg-blue-500/20 text-blue-200 border-blue-400/40'
                       : 'bg-white/[0.03] text-white/60 border-white/10 hover:bg-white/10 hover:text-white/90'
                   }`}
                 >
@@ -386,9 +386,9 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
           Candle live diperbarui tiap 10 detik.
         </p>
         <p>
-          Di HP halaman otomatis <span className="text-emerald-300 font-semibold">terkunci</span> saat tab chart aktif —
-          geser/zoom chart aman, halaman tidak ikut bergeser. Matikan lewat tombol <span className="text-emerald-300 font-semibold">Kunci Geser</span> kalau mau scroll,
-          atau pakai <span className="text-emerald-300 font-semibold">Mode Fokus</span> untuk chart penuh satu layar. Berfungsi juga di iPhone.
+          Di HP halaman otomatis <span className="text-blue-300 font-semibold">terkunci</span> saat tab chart aktif —
+          geser/zoom chart aman, halaman tidak ikut bergeser. Matikan lewat tombol <span className="text-blue-300 font-semibold">Kunci Geser</span> kalau mau scroll,
+          atau pakai <span className="text-blue-300 font-semibold">Mode Fokus</span> untuk chart penuh satu layar. Berfungsi juga di iPhone.
         </p>
       </div>
     </div>

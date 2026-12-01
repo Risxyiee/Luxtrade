@@ -196,7 +196,7 @@ const Header = memo(function Header({
               {/* Add Account button */}
               <button
                 onClick={() => { setAddAccountOpen(true); setAccountDropdownOpen(false) }}
-                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-blue-400 hover:bg-blue-500/10 transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>{language === 'id' ? 'Tambah Akun' : 'Add Account'}</span>
@@ -271,9 +271,9 @@ const Header = memo(function Header({
           </button>
         </div>
 
-        <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          <span className="text-[11px] text-emerald-400 font-medium">{language === 'id' ? 'Siaran' : 'Live'}</span>
+        <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/20">
+          <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+          <span className="text-[11px] text-blue-400 font-medium">{language === 'id' ? 'Siaran' : 'Live'}</span>
         </div>
 
         {user && (

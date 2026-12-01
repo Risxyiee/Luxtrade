@@ -171,19 +171,19 @@ export default function PushNotificationSetup({ onShowIOSInstall }: PushNotifica
             isIOSBrowser
               ? 'border-amber-500/20 bg-amber-500/5'
               : isPro
-                ? 'border-emerald-500/15 bg-emerald-500/5'
+                ? 'border-blue-500/15 bg-blue-500/5'
                 : 'border-amber-500/15 bg-amber-500/5'
           }`}>
             {isPro ? (
               // Pro user prompt — enable notifications (or iOS guidance)
               <>
                 <div className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${
-                  isIOSBrowser ? 'bg-amber-500/20' : 'bg-emerald-500/20'
+                  isIOSBrowser ? 'bg-amber-500/20' : 'bg-blue-500/20'
                 }`}>
                   {isIOSBrowser ? (
                     <Smartphone className="w-4 h-4 text-amber-400" />
                   ) : (
-                    <Bell className="w-4 h-4 text-emerald-400" />
+                    <Bell className="w-4 h-4 text-blue-400" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -201,7 +201,7 @@ export default function PushNotificationSetup({ onShowIOSInstall }: PushNotifica
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white active:scale-[0.97] transition-all disabled:opacity-50 disabled:pointer-events-none ${
                       isIOSBrowser
                         ? 'bg-amber-500 hover:bg-amber-400'
-                        : 'bg-emerald-500 hover:bg-emerald-400'
+                        : 'bg-blue-500 hover:bg-blue-400'
                     }`}
                   >
                     {isLoading ? (
