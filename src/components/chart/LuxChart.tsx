@@ -1084,13 +1084,20 @@ export default function LuxChart({
         updatePaneIndicators()
         const last = bars[bars.length - 1]
         if (last) setOhlc(last)
-        chartRef.current
-          ?.timeScale()
-          .setVisibleLogicalRange({ from: Math.max(0, bars.length - VISIBLE_BARS), to: bars.length })
-        fitPriceRange()
-        /* Time scale kadang belum settle saat fit pertama — ulangi sekali
-           di frame berikutnya supaya sumbu harga benar-benar rapat. */
-        requestAnimationFrame(() => fitPriceRange())
+        /* Terapkan view 90 bar terakhir + fit rapat — diulang beberapa
+           kali karena setVisibleLogicalRange saat load sering tidak
+           nempel (time scale belum settle / setData me-reset view;
+           bukti re-tes 1 Des 17:23: sumbu tetap $140). */
+        const applyView = () => {
+          chartRef.current
+            ?.timeScale()
+            .setVisibleLogicalRange({ from: Math.max(0, bars.length - VISIBLE_BARS), to: bars.length })
+          fitPriceRange()
+        }
+        applyView()
+        requestAnimationFrame(applyView)
+        window.setTimeout(() => { if (!cancelled) applyView() }, 300)
+        window.setTimeout(() => { if (!cancelled) applyView() }, 1000)
         setLoading(false)
       })
       .catch((e) => {
@@ -1142,7 +1149,19 @@ export default function LuxChart({
           }
           updateOverlayIndicators()
           updatePaneIndicators()
-          if (appended) fitPriceRange()
+        /* Kalau view kembali melebar ke seluruh data (setData me-reset),
+           terapkan lagi view 90 bar — kecuali user sedang melihat histori
+           (range.to belum sampai bar terakhir). */
+        {
+          const c = chartRef.current
+          const b = barsRef.current
+          const r = c?.timeScale().getVisibleLogicalRange()
+          if (c && b.length && r && r.to >= b.length - 1 && r.to - r.from > VISIBLE_BARS + 10) {
+            c.timeScale().setVisibleLogicalRange({ from: Math.max(0, b.length - VISIBLE_BARS), to: b.length })
+            fitPriceRange()
+          }
+        }
+        if (appended) fitPriceRange()
           if (!hoveringRef.current) {
             const last = bars[bars.length - 1]
             if (last) setOhlc(last)
@@ -1191,7 +1210,7 @@ export default function LuxChart({
 
       {/* Legenda OHLC + toolbar indikator/gambar */}
       <div className="absolute top-2 left-2 right-2 z-20 flex flex-col gap-1.5 pointer-events-none">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="bg-black/50 backdrop-blur-sm rounded-lg px-2.5 py-1.5 text-[11px] leading-4 text-white/80 min-w-0">
             <span className="font-bold text-white">{symbol}</span>
             <span className="text-white/50"> · {interval} · </span>

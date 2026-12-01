@@ -49,6 +49,14 @@ const DK_REFERER =
 const DK_SYMBOLS: Record<string, string> = {
   XAGUSD: 'XAG/USD',
   XAUUSD: 'XAU/USD',
+  /* Forex mayor ditambah 1 Des 2026 — Dukascopy gratis tanpa key, jadi
+     cadangan saat TradingView WS 403 + TwelveData kena limiter 7/menit
+     (penyebab EURUSD 503). Semua terverifikasi live via JSONP API. */
+  EURUSD: 'EUR/USD',
+  GBPUSD: 'GBP/USD',
+  USDJPY: 'USD/JPY',
+  AUDUSD: 'AUD/USD',
+  GBPJPY: 'GBP/JPY',
 }
 
 /* ---------- Pemetaan interval ---------- */
