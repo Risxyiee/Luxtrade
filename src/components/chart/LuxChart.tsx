@@ -39,7 +39,7 @@
  * ============================================================
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CandlestickSeries,
   ColorType,
@@ -98,6 +98,76 @@ const VISIBLE_BARS = 90
 
 const TRENDLINE_COLORS = ['#f472b6', '#38bdf8', '#60a5fa', '#fbbf24', '#c084fc']
 const INDICATOR_STORE_KEY = 'lux:chart-indicators'
+
+/* ── Setelan per garis ala TradingView (2 Des, permintaan user: "setiap
+   tool ada setingannya entah warna teks garis putus-putus atau garis
+   biasa tebal tipis") — panel 4 tab (Corak/Teks/Koordinat/Visibilitas)
+   untuk SEMUA tool: trendline, fibo, 72 generik. Style ikut objek
+   garis (localStorage yang sudah ada), jadi gambar lama tetap kebuka
+   (style undefined = default). */
+type LineDash = 'solid' | 'dashed' | 'dotted'
+type TextAlignH = 'left' | 'center' | 'right'
+type TextAlignV = 'top' | 'middle' | 'bottom'
+
+interface DrawingStyle {
+  color: string
+  width: number /* 1–5 */
+  dash: LineDash
+  text: string
+  textSize: number /* 8–20 */
+  bold: boolean
+  italic: boolean
+  alignH: TextAlignH
+  alignV: TextAlignV
+  textColor: string /* warna label teks (default = warna garis) */
+  visible: boolean
+  showText: boolean
+  extendLeft: boolean
+  extendRight: boolean
+}
+
+/* Palet warna panel setelan (TV punya ~20 warna; 12 sudah cukup). */
+const STYLE_COLORS = [
+  '#ffffff', '#94a3b8', '#000000', '#ef4444', '#f97316', '#f59e0b',
+  '#84cc16', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#8b5cf6',
+  '#d946ef', '#ec4899', '#f43f5e', '#a16207',
+]
+
+function defaultStyle(color: string, width = 2): DrawingStyle {
+  return {
+    color,
+    width,
+    dash: 'solid',
+    text: '',
+    textSize: 12,
+    bold: false,
+    italic: false,
+    alignH: 'left',
+    alignV: 'middle',
+    textColor: color,
+    visible: true,
+    showText: true,
+    extendLeft: true,
+    extendRight: true,
+  }
+}
+
+/* Lebar default lama per alat (supaya gambar lama tidak berubah tampang):
+   trendline & generik 1.5, fibo 1. */
+function resolveStyle(style: DrawingStyle | undefined, fallbackColor: string, fallbackWidth = 2): DrawingStyle {
+  if (!style) return defaultStyle(fallbackColor, fallbackWidth)
+  return { ...defaultStyle(fallbackColor, fallbackWidth), ...style, color: style.color || fallbackColor }
+}
+
+/* Pola dash canvas (sudah × pixelRatio oleh pemanggil). */
+function dashPattern(dash: LineDash): number[] {
+  if (dash === 'dashed') return [6, 4]
+  if (dash === 'dotted') return [2, 4]
+  return []
+}
+
+/* Garis yang sedang dipilih (ketuk garis di chart) → panel setingan. */
+type SelectedDrawing = { kind: 'line' | 'fibo' | 'drawing'; id: string } | null
 const trendlineKey = (symbol: string) => `lux:trendlines:${symbol.toUpperCase()}`
 
 interface Trendline {
@@ -107,6 +177,7 @@ interface Trendline {
   t2: number
   p2: number
   color: string
+  style?: DrawingStyle
 }
 interface Anchor {
   t: number
@@ -124,6 +195,7 @@ interface Fibo {
   p1: number
   t2: number
   p2: number
+  style?: DrawingStyle
 }
 type DrawMode = 'off' | 'trendline' | 'fibo' | GenericKind
 
@@ -152,6 +224,7 @@ interface Drawing {
   kind: GenericKind
   anchors: Anchor[]
   color: string
+  style?: DrawingStyle
 }
 
 type ToolTab = 'tren' | 'fib' | 'motif' | 'proyeksi' | 'geometris'
@@ -456,19 +529,21 @@ interface TrendlineGetter {
   lines: () => Trendline[]
   pending: () => Anchor | null
   drag: () => Anchor | null
+  selectedId: () => string | null
 }
 
 class TrendlineRenderer implements IPrimitivePaneRenderer {
   constructor(private _get: TrendlineGetter) {}
 
   draw(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {
-    const { chart, series, bars, lines, pending, drag } = {
+    const { chart, series, bars, lines, pending, drag, selectedId } = {
       chart: this._get.chart(),
       series: this._get.series(),
       bars: this._get.bars(),
       lines: this._get.lines(),
       pending: this._get.pending(),
       drag: this._get.drag(),
+      selectedId: this._get.selectedId(),
     }
     if (!chart || !series || !bars.length) return
     if (!lines.length && !pending) return
@@ -495,18 +570,34 @@ class TrendlineRenderer implements IPrimitivePaneRenderer {
       context.lineCap = 'round'
       for (const line of lines) {
         if (line.t2 === line.t1) continue
+        const st = resolveStyle(line.style, line.color, 1.5)
+        if (!st.visible) continue
+        const isSel = selectedId !== null && line.id === selectedId
         const slope = (line.p2 - line.p1) / (line.t2 - line.t1)
-        const pL = line.p1 + slope * (leftTime - line.t1)
-        const pR = line.p1 + slope * (rightTime - line.t1)
-        const yL = Y(pL)
-        const yR = Y(pR)
-        if (yL === null || yR === null) continue
-        context.strokeStyle = line.color
-        context.lineWidth = 1.5 * horizontalPixelRatio
+        /* Perpanjang garis: default selebar chart (perilaku lama).
+           Kalau extend dimatikan, garis berhenti di anchor. */
+        const tL = st.extendLeft ? leftTime : Math.min(line.t1, line.t2)
+        const tR = st.extendRight ? rightTime : Math.max(line.t1, line.t2)
+        const tA = Math.max(tL, leftTime)
+        const tB = Math.min(tR, rightTime)
+        if (tB <= tA) continue
+        const x1 = X(tA)
+        const x2 = X(tB)
+        const yL = Y(line.p1 + slope * (tA - line.t1))
+        const yR = Y(line.p1 + slope * (tB - line.t1))
+        if (x1 === null || x2 === null || yL === null || yR === null) continue
+        context.strokeStyle = st.color
+        context.lineWidth = st.width * horizontalPixelRatio
+        context.setLineDash(dashPattern(st.dash).map((d) => d * horizontalPixelRatio))
         context.beginPath()
-        context.moveTo(xL, yL)
-        context.lineTo(xR, yR)
+        context.moveTo(x1, yL)
+        context.lineTo(x2, yR)
         context.stroke()
+        context.setLineDash([])
+        /* Label teks kustom di tengah garis. */
+        if (st.showText && st.text.trim()) {
+          drawLabelPill(context, st.text, (x1 + x2) / 2, (yL + yR) / 2, st.textColor || st.color, st.textSize, st.bold, st.italic, st.alignH, st.alignV, horizontalPixelRatio, verticalPixelRatio)
+        }
         for (const [t, p] of [
           [line.t1, line.p1],
           [line.t2, line.p2],
@@ -514,10 +605,17 @@ class TrendlineRenderer implements IPrimitivePaneRenderer {
           const x = X(t)
           const y = Y(p)
           if (x === null || y === null) continue
-          context.fillStyle = line.color
+          context.fillStyle = st.color
           context.beginPath()
           context.arc(x, y, 4 * horizontalPixelRatio, 0, Math.PI * 2)
           context.fill()
+          if (isSel) {
+            context.strokeStyle = '#ffffff'
+            context.lineWidth = 1.5 * horizontalPixelRatio
+            context.beginPath()
+            context.arc(x, y, 6 * horizontalPixelRatio, 0, Math.PI * 2)
+            context.stroke()
+          }
         }
       }
       if (pending) {
@@ -589,13 +687,14 @@ interface FiboGetter {
   pending: () => Anchor | null
   drag: () => Anchor | null
   format: (p: number) => string
+  selectedId: () => string | null
 }
 
 class FiboRenderer implements IPrimitivePaneRenderer {
   constructor(private _get: FiboGetter) {}
 
   draw(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {
-    const { chart, series, bars, fibos, pending, drag, format } = {
+    const { chart, series, bars, fibos, pending, drag, format, selectedId } = {
       chart: this._get.chart(),
       series: this._get.series(),
       bars: this._get.bars(),
@@ -603,6 +702,7 @@ class FiboRenderer implements IPrimitivePaneRenderer {
       pending: this._get.pending(),
       drag: this._get.drag(),
       format: this._get.format,
+      selectedId: this._get.selectedId(),
     }
     if (!chart || !series || !bars.length) return
     if (!fibos.length && !pending) return
@@ -625,7 +725,7 @@ class FiboRenderer implements IPrimitivePaneRenderer {
         const c = series.priceToCoordinate(p)
         return c === null ? null : c * verticalPixelRatio
       }
-      const drawOne = (t1: number, p1: number, t2: number, p2: number) => {
+      const drawOne = (t1: number, p1: number, t2: number, p2: number, st: DrawingStyle, isSel: boolean) => {
         const x1 = X(t1)
         const xR = X(rightTime)
         if (x1 === null || xR === null) return
@@ -633,10 +733,14 @@ class FiboRenderer implements IPrimitivePaneRenderer {
           const price = p1 + (p2 - p1) * level
           const y = Y(price)
           if (y === null) continue
-          context.strokeStyle = FIBO_COLOR
-          context.lineWidth = 1 * horizontalPixelRatio
-          /* Level 0% dan 100% garis penuh, sisanya putus-putus. */
-          context.setLineDash(level === 0 || level === 1 ? [] : [4 * horizontalPixelRatio, 4 * horizontalPixelRatio])
+          context.strokeStyle = st.color
+          context.lineWidth = st.width * horizontalPixelRatio
+          /* 'solid' = tampang lama (0%/100% penuh, sisanya putus-putus);
+             'dashed'/'dotted' = semua level ikut pola itu. */
+          const dash = st.dash === 'solid'
+            ? (level === 0 || level === 1 ? [] : [4 * horizontalPixelRatio, 4 * horizontalPixelRatio])
+            : dashPattern(st.dash).map((d) => d * horizontalPixelRatio)
+          context.setLineDash(dash)
           context.beginPath()
           context.moveTo(x1, y)
           context.lineTo(xR, y)
@@ -650,19 +754,35 @@ class FiboRenderer implements IPrimitivePaneRenderer {
           context.textBaseline = 'bottom'
           context.fillText(label, xR - 4 * horizontalPixelRatio, y - 3 * verticalPixelRatio)
         }
+        /* Label teks kustom di tengah level 50%. */
+        if (st.showText && st.text.trim()) {
+          const y50 = Y(p1 + (p2 - p1) * 0.5)
+          if (y50 !== null) {
+            drawLabelPill(context, st.text, (x1 + xR) / 2, y50, st.textColor || st.color, st.textSize, st.bold, st.italic, st.alignH, st.alignV, horizontalPixelRatio, verticalPixelRatio)
+          }
+        }
         for (const [t, pr] of [[t1, p1], [t2, p2]] as const) {
           const x = X(t)
           const y = Y(pr)
           if (x === null || y === null) continue
-          context.fillStyle = FIBO_COLOR
+          context.fillStyle = st.color
           context.beginPath()
           context.arc(x, y, 4 * horizontalPixelRatio, 0, Math.PI * 2)
           context.fill()
+          if (isSel) {
+            context.strokeStyle = '#ffffff'
+            context.lineWidth = 1.5 * horizontalPixelRatio
+            context.beginPath()
+            context.arc(x, y, 6 * horizontalPixelRatio, 0, Math.PI * 2)
+            context.stroke()
+          }
         }
       }
       for (const f of fibos) {
         if (f.t2 === f.t1) continue
-        drawOne(f.t1, f.p1, f.t2, f.p2)
+        const st = resolveStyle(f.style, FIBO_COLOR, 1)
+        if (!st.visible) continue
+        drawOne(f.t1, f.p1, f.t2, f.p2, st, selectedId !== null && f.id === selectedId)
       }
       if (pending) {
         const x = X(pending.t)
@@ -681,7 +801,7 @@ class FiboRenderer implements IPrimitivePaneRenderer {
         if (drag && drag.t !== pending.t) {
           context.save()
           context.globalAlpha = 0.75
-          drawOne(pending.t, pending.p, drag.t, drag.p)
+          drawOne(pending.t, pending.p, drag.t, drag.p, defaultStyle(FIBO_COLOR, 1), false)
           context.restore()
         }
       }
@@ -724,6 +844,7 @@ interface DrawingsGetter {
   drag: () => Anchor | null
   spec: () => ToolSpec | null
   format: (p: number) => string
+  selectedId: () => string | null
 }
 
 interface DrawHelpers {
@@ -739,6 +860,10 @@ interface DrawHelpers {
   context: CanvasRenderingContext2D
   bars: Candle[]
   format: (p: number) => string
+  selectedId?: string | null
+  /* Setelan garis yang sedang digambar (diisi drawGeneric per gambar) —
+     dLine/dText memakainya sebagai default lebar & dash. */
+  style?: DrawingStyle
 }
 
 /* Util gambar — semua koordinat sudah dalam bitmap px (sudah × pixelRatio). */
@@ -749,14 +874,18 @@ function dLine(
   x2: number | null,
   y2: number | null,
   color: string,
-  width = 1.5,
-  dash: number[] | null = null,
+  width?: number,
+  dash?: number[] | null,
 ): void {
   if (x1 === null || y1 === null || x2 === null || y2 === null) return
   const { context, hr } = H
+  /* Kalau pemanggil tidak menyebut lebar/dash eksplisit, pakai setelan
+     garisnya (panel setingan); kalau tidak ada setelan, default lama. */
+  const w = width ?? H.style?.width ?? 1.5
+  const d = dash ?? (H.style ? dashPattern(H.style.dash) : null)
   context.strokeStyle = color
-  context.lineWidth = width * hr
-  context.setLineDash(dash ? dash.map((d) => d * hr) : [])
+  context.lineWidth = w * hr
+  context.setLineDash(d ? d.map((x) => x * hr) : [])
   context.beginPath()
   context.moveTo(x1, y1)
   context.lineTo(x2, y2)
@@ -817,6 +946,41 @@ function dTag(
   context.textAlign = align
   context.textBaseline = 'middle'
   context.fillText(str, x, y)
+}
+
+/** Label teks kustom dengan latar gelap — dipakai semua renderer
+   (trendline, fibo, generik) supaya tampangnya konsisten. */
+function drawLabelPill(
+  context: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  color: string,
+  size: number,
+  bold: boolean,
+  italic: boolean,
+  alignH: TextAlignH,
+  alignV: TextAlignV,
+  hr: number,
+  vr: number,
+): void {
+  const weight = bold ? 'bold ' : ''
+  const slant = italic ? 'italic ' : ''
+  context.font = `${slant}${weight}${size * vr}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`
+  const w = context.measureText(text).width
+  const padX = 4 * hr
+  const padY = 3 * vr
+  const h = size * vr + padY * 2
+  const offY = alignV === 'top' ? -h : alignV === 'bottom' ? h : 0
+  let rx = x
+  if (alignH === 'right') rx = x - w - padX * 2
+  else if (alignH === 'center') rx = x - w / 2 - padX
+  context.fillStyle = 'rgba(0,0,0,0.65)'
+  context.fillRect(rx, y + offY - h / 2, w + padX * 2, h)
+  context.fillStyle = color
+  context.textAlign = alignH
+  context.textBaseline = 'middle'
+  context.fillText(text, x, y + offY)
 }
 
 function dFillRect(
@@ -2018,7 +2182,10 @@ function drawCurve2(H: DrawHelpers, a: Anchor[], color: string): void {
 
 function drawGeneric(H: DrawHelpers, d: Drawing): void {
   const a = d.anchors
-  const c = d.color
+  const st = resolveStyle(d.style, d.color, 1.5)
+  if (!st.visible) return
+  const c = st.color
+  H.style = st
   switch (d.kind) {
     case 'segment': drawSegment(H, a, c); break
     case 'ray': drawRay(H, a, c); break
@@ -2114,13 +2281,39 @@ function drawGeneric(H: DrawHelpers, d: Drawing): void {
     case 'curve': drawCurve(H, a, c); break
     case 'curve2': drawCurve2(H, a, c); break
   }
+  H.style = undefined
+  /* Label teks kustom (tengah antara anchor pertama & terakhir) +
+     penanda garis terpilih (lingkar putih di tiap anchor). */
+  if (a.length > 0) {
+    const first = a[0]
+    const last = a[a.length - 1]
+    const fx = H.X(first.t)
+    const fy = H.Y(first.p)
+    const lx = H.X(last.t)
+    const ly = H.Y(last.p)
+    if (st.showText && st.text.trim() && fx !== null && fy !== null && lx !== null && ly !== null) {
+      drawLabelPill(H.context, st.text, (fx + lx) / 2, (fy + ly) / 2, st.textColor || st.color, st.textSize, st.bold, st.italic, st.alignH, st.alignV, H.hr, H.vr)
+    }
+    if (H.selectedId === d.id) {
+      for (const an of a) {
+        const x = H.X(an.t)
+        const y = H.Y(an.p)
+        if (x === null || y === null) continue
+        H.context.strokeStyle = '#ffffff'
+        H.context.lineWidth = 1.5 * H.hr
+        H.context.beginPath()
+        H.context.arc(x, y, 6 * H.hr, 0, Math.PI * 2)
+        H.context.stroke()
+      }
+    }
+  }
 }
 
 class DrawingsRenderer implements IPrimitivePaneRenderer {
   constructor(private _get: DrawingsGetter) {}
 
   draw(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {
-    const { chart, series, bars, drawings, pendingAnchors, drag, spec, format } = {
+    const { chart, series, bars, drawings, pendingAnchors, drag, spec, format, selectedId } = {
       chart: this._get.chart(),
       series: this._get.series(),
       bars: this._get.bars(),
@@ -2129,6 +2322,7 @@ class DrawingsRenderer implements IPrimitivePaneRenderer {
       drag: this._get.drag(),
       spec: this._get.spec(),
       format: this._get.format,
+      selectedId: this._get.selectedId(),
     }
     if (!chart || !series || !bars.length) return
     if (!drawings.length && !pendingAnchors.length) return
@@ -2167,6 +2361,7 @@ class DrawingsRenderer implements IPrimitivePaneRenderer {
           context,
           bars,
           format,
+          selectedId,
         }
         for (const d of drawings) drawGeneric(H, d)
         /* Anchor yang sudah diketuk (gambar multi-ketuk yang belum selesai)
@@ -2239,13 +2434,387 @@ class DrawingsPrimitive implements IPanePrimitive {
 
 /* ── Komponen ─────────────────────────────────────────────────────────── */
 
+/* datetime-local <-> Unix detik (waktu lokal perangkat). */
+function toLocalInput(t: number): string {
+  const d = new Date(t * 1000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+function fromLocalInput(s: string): number | null {
+  const ms = new Date(s).getTime()
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : null
+}
+
+/* ── Panel setelan per garis ala TradingView (2 Des, permintaan user) ──
+   4 tab seperti screenshot TV app: Corak | Teks | Koordinat |
+   Visibilitas. Bottom sheet di HP, modal tengah di desktop. Edit
+   draft dulu; Ok = simpan, Batal = buang. "..." = Hapus / Reset. */
+type SettingsTab = 'corak' | 'teks' | 'koordinat' | 'visibilitas'
+
+function DrawingSettingsPanel(props: {
+  title: string
+  anchors: Anchor[]
+  style: DrawingStyle
+  decimals: number
+  showExtend: boolean
+  onApply: (style: DrawingStyle, anchors: Anchor[]) => void
+  onDelete: () => void
+  onClose: () => void
+}) {
+  const { title, anchors, style, decimals, showExtend, onApply, onDelete, onClose } = props
+  const [tab, setTab] = useState<SettingsTab>('corak')
+  const [draft, setDraft] = useState<DrawingStyle>(style)
+  const [draftAnchors, setDraftAnchors] = useState<Anchor[]>(anchors)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const set = (patch: Partial<DrawingStyle>) => setDraft((d) => ({ ...d, ...patch }))
+  const tabs: Array<{ id: SettingsTab; label: string }> = [
+    { id: 'corak', label: 'Corak' },
+    { id: 'teks', label: 'Teks' },
+    { id: 'koordinat', label: 'Koordinat' },
+    { id: 'visibilitas', label: 'Visibilitas' },
+  ]
+  const swatch = (color: string, active: boolean, onPick: () => void) => (
+    <button
+      key={color}
+      type="button"
+      aria-label={`Warna ${color}`}
+      onClick={onPick}
+      className={`w-8 h-8 rounded-md border-2 shrink-0 ${active ? 'border-white' : 'border-white/20'}`}
+      style={{ backgroundColor: color }}
+    />
+  )
+  const dashSample = (dash: LineDash) => (
+    <span
+      className="block w-16 border-t-2"
+      style={{
+        borderTopStyle: dash === 'solid' ? 'solid' : dash === 'dashed' ? 'dashed' : 'dotted',
+        borderTopColor: '#e2e8f0',
+      }}
+    />
+  )
+  return (
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center" role="dialog" aria-label={`Setelan ${title}`}>
+      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="relative w-full md:max-w-lg max-h-[85vh] overflow-y-auto rounded-t-2xl md:rounded-2xl bg-[#0b0b12] border border-white/10 shadow-2xl">
+        <div className="flex items-center justify-between px-4 pt-4">
+          <h3 className="text-lg font-bold text-white">{title}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup"
+            className="w-8 h-8 rounded-md border border-white/15 bg-black/50 text-white/70 hover:text-white text-base leading-none"
+          >
+            ×
+          </button>
+        </div>
+        <div className="flex gap-5 px-4 mt-3 border-b border-white/10 overflow-x-auto">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`pb-2 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px ${
+                tab === t.id ? 'text-white border-blue-400' : 'text-white/50 border-transparent hover:text-white'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="p-4 space-y-5 text-sm text-white/80">
+          {tab === 'corak' && (
+            <>
+              <div>
+                <div className="text-white/50 text-xs mb-2">Warna garis</div>
+                <div className="flex flex-wrap gap-2 items-center">
+                  {STYLE_COLORS.map((c) => swatch(c, draft.color.toLowerCase() === c, () => set({ color: c, textColor: draft.textColor === draft.color ? c : draft.textColor })))}
+                  <label className="w-8 h-8 rounded-md border-2 border-dashed border-white/30 flex items-center justify-center text-white/60 text-xs cursor-pointer overflow-hidden relative">
+                    +
+                    <input
+                      type="color"
+                      value={draft.color}
+                      onChange={(e) => set({ color: e.target.value })}
+                      className="absolute inset-0 opacity-0 cursor-pointer"
+                      aria-label="Warna kustom"
+                    />
+                  </label>
+                </div>
+              </div>
+              <div>
+                <div className="text-white/50 text-xs mb-2">Jenis garis</div>
+                <div className="flex gap-2">
+                  {(
+                    [
+                      { id: 'solid', label: 'Biasa' },
+                      { id: 'dashed', label: 'Putus-putus' },
+                      { id: 'dotted', label: 'Titik-titik' },
+                    ] as const
+                  ).map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => set({ dash: o.id })}
+                      className={`flex-1 rounded-md px-2 py-2 border flex flex-col items-center gap-1.5 ${
+                        draft.dash === o.id ? 'bg-blue-500/25 border-blue-400/50 text-blue-200' : 'bg-black/50 border-white/15 text-white/70'
+                      }`}
+                    >
+                      {dashSample(o.id)}
+                      <span className="text-[11px] font-semibold">{o.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="text-white/50 text-xs mb-2">Ketebalan</div>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4, 5].map((w) => (
+                    <button
+                      key={w}
+                      type="button"
+                      onClick={() => set({ width: w })}
+                      aria-label={`Tebal ${w}`}
+                      className={`flex-1 rounded-md px-2 py-2 border flex items-center justify-center ${
+                        draft.width === w ? 'bg-blue-500/25 border-blue-400/50' : 'bg-black/50 border-white/15'
+                      }`}
+                    >
+                      <span className="block w-8 rounded-full bg-white" style={{ height: w }} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {showExtend && (
+                <div>
+                  <div className="text-white/50 text-xs mb-2">Perpanjang garis</div>
+                  <div className="flex gap-2">
+                    {(
+                      [
+                        { key: 'extendLeft', label: 'Ke kiri' },
+                        { key: 'extendRight', label: 'Ke kanan' },
+                      ] as const
+                    ).map((o) => (
+                      <button
+                        key={o.key}
+                        type="button"
+                        onClick={() => set({ [o.key]: !draft[o.key] } as Partial<DrawingStyle>)}
+                        aria-pressed={draft[o.key]}
+                        className={`flex-1 rounded-md px-2 py-2 border text-[12px] font-semibold ${
+                          draft[o.key] ? 'bg-blue-500/25 border-blue-400/50 text-blue-200' : 'bg-black/50 border-white/15 text-white/70'
+                        }`}
+                      >
+                        {o.label}: {draft[o.key] ? 'Ya' : 'Tidak'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+          {tab === 'teks' && (
+            <>
+              <div>
+                <div className="text-white/50 text-xs mb-2">Warna teks</div>
+                <div className="flex flex-wrap gap-2 items-center">
+                  {STYLE_COLORS.map((c) => swatch(c, draft.textColor.toLowerCase() === c, () => set({ textColor: c })))}
+                  <label className="w-8 h-8 rounded-md border-2 border-dashed border-white/30 flex items-center justify-center text-white/60 text-xs cursor-pointer overflow-hidden relative">
+                    +
+                    <input
+                      type="color"
+                      value={draft.textColor}
+                      onChange={(e) => set({ textColor: e.target.value })}
+                      className="absolute inset-0 opacity-0 cursor-pointer"
+                      aria-label="Warna teks kustom"
+                    />
+                  </label>
+                </div>
+              </div>
+              <div className="flex gap-2 items-end">
+                <div>
+                  <div className="text-white/50 text-xs mb-2">Ukuran</div>
+                  <select
+                    value={draft.textSize}
+                    onChange={(e) => set({ textSize: Number(e.target.value) })}
+                    className="rounded-md px-2 py-2 border border-white/15 bg-black/50 text-white text-sm"
+                  >
+                    {[8, 10, 12, 14, 16, 20].map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => set({ bold: !draft.bold })}
+                  aria-pressed={draft.bold}
+                  className={`w-10 h-10 rounded-md border font-bold ${draft.bold ? 'bg-blue-500/25 border-blue-400/50 text-blue-200' : 'bg-black/50 border-white/15 text-white/70'}`}
+                >
+                  B
+                </button>
+                <button
+                  type="button"
+                  onClick={() => set({ italic: !draft.italic })}
+                  aria-pressed={draft.italic}
+                  className={`w-10 h-10 rounded-md border italic font-serif ${draft.italic ? 'bg-blue-500/25 border-blue-400/50 text-blue-200' : 'bg-black/50 border-white/15 text-white/70'}`}
+                >
+                  I
+                </button>
+              </div>
+              <div>
+                <textarea
+                  value={draft.text}
+                  onChange={(e) => set({ text: e.target.value })}
+                  placeholder="Tambahkan teks"
+                  rows={3}
+                  className="w-full rounded-md px-3 py-2 border border-white/15 bg-black/50 text-white text-sm placeholder:text-white/30"
+                />
+              </div>
+              <div>
+                <div className="text-white/50 text-xs mb-2">Perataan teks</div>
+                <div className="flex gap-2">
+                  <select
+                    value={draft.alignV}
+                    onChange={(e) => set({ alignV: e.target.value as TextAlignV })}
+                    className="flex-1 rounded-md px-2 py-2 border border-white/15 bg-black/50 text-white text-sm"
+                  >
+                    <option value="top">Atas</option>
+                    <option value="middle">Tengah</option>
+                    <option value="bottom">Bawah</option>
+                  </select>
+                  <select
+                    value={draft.alignH}
+                    onChange={(e) => set({ alignH: e.target.value as TextAlignH })}
+                    className="flex-1 rounded-md px-2 py-2 border border-white/15 bg-black/50 text-white text-sm"
+                  >
+                    <option value="left">Kiri</option>
+                    <option value="center">Tengah</option>
+                    <option value="right">Kanan</option>
+                  </select>
+                </div>
+              </div>
+            </>
+          )}
+          {tab === 'koordinat' && (
+            <div className="space-y-4">
+              {draftAnchors.map((a, i) => (
+                <div key={i} className="rounded-md border border-white/10 bg-white/[0.03] p-3 space-y-2">
+                  <div className="text-white font-semibold text-xs">Titik {i + 1}</div>
+                  <label className="block">
+                    <span className="text-white/50 text-xs">Harga</span>
+                    <input
+                      type="number"
+                      step={Math.pow(10, -decimals)}
+                      value={a.p}
+                      onChange={(e) => {
+                        const v = Number(e.target.value)
+                        if (!Number.isFinite(v)) return
+                        setDraftAnchors((arr) => arr.map((x, j) => (j === i ? { ...x, p: v } : x)))
+                      }}
+                      className="mt-1 w-full rounded-md px-2 py-2 border border-white/15 bg-black/50 text-white text-sm"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-white/50 text-xs">Waktu</span>
+                    <input
+                      type="datetime-local"
+                      value={toLocalInput(a.t)}
+                      onChange={(e) => {
+                        const v = fromLocalInput(e.target.value)
+                        if (v === null) return
+                        setDraftAnchors((arr) => arr.map((x, j) => (j === i ? { ...x, t: v } : x)))
+                      }}
+                      className="mt-1 w-full rounded-md px-2 py-2 border border-white/15 bg-black/50 text-white text-sm"
+                    />
+                  </label>
+                </div>
+              ))}
+            </div>
+          )}
+          {tab === 'visibilitas' && (
+            <div className="space-y-3">
+              {(
+                [
+                  { key: 'visible', label: 'Tampilkan di chart', desc: 'Matikan untuk menyembunyikan garis tanpa menghapusnya.' },
+                  { key: 'showText', label: 'Tampilkan label teks', desc: 'Label teks hanya tampil kalau ada isinya (tab Teks).' },
+                ] as const
+              ).map((o) => (
+                <button
+                  key={o.key}
+                  type="button"
+                  onClick={() => set({ [o.key]: !draft[o.key] } as Partial<DrawingStyle>)}
+                  aria-pressed={draft[o.key]}
+                  className="w-full text-left rounded-md border border-white/10 bg-white/[0.03] px-3 py-3 flex items-center justify-between gap-3"
+                >
+                  <span>
+                    <span className="block text-white font-semibold text-[13px]">{o.label}</span>
+                    <span className="block text-white/50 text-xs mt-0.5">{o.desc}</span>
+                  </span>
+                  <span className={`shrink-0 w-11 h-6 rounded-full p-0.5 transition-colors ${draft[o.key] ? 'bg-blue-500' : 'bg-white/20'}`}>
+                    <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${draft[o.key] ? 'translate-x-5' : ''}`} />
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="flex items-center gap-2 px-4 pb-4">
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="Opsi lainnya"
+              className="rounded-md px-3 py-2 border border-white/15 bg-black/50 text-white/70 text-sm font-bold tracking-widest"
+            >
+              •••
+            </button>
+            {menuOpen && (
+              <div className="absolute bottom-full left-0 mb-2 w-48 rounded-md border border-white/10 bg-[#17171f] shadow-2xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => onDelete()}
+                  className="w-full text-left px-3 py-2.5 text-sm text-red-300 hover:bg-white/5"
+                >
+                  Hapus garis
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft(defaultStyle(draft.color, draft.width))
+                    setMenuOpen(false)
+                  }}
+                  className="w-full text-left px-3 py-2.5 text-sm text-white/80 hover:bg-white/5"
+                >
+                  Reset ke default
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md px-4 py-2 border border-white/15 bg-black/50 text-white/80 text-sm font-semibold"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={() => onApply(draft, draftAnchors)}
+            className="rounded-md px-5 py-2 bg-white text-black text-sm font-bold"
+          >
+            Ok
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 interface LuxChartProps {
   symbol?: string
   interval?: string
   className?: string
   /** Mode bersih (landing page): tanpa indikator (SMA/EMA/BB/RSI/MACD
-      + volume) dan tanpa chips indikator — hanya candle + alat gambar.
-      Dashboard tidak pakai ini (default false). */
+      + volume) dan tanpa chips indikator — hanya candle, tanpa alat
+      gambar dan tanpa memuat garis. Dashboard tidak pakai ini
+      (default false). */
   clean?: boolean
 }
 
@@ -2320,6 +2889,14 @@ export default function LuxChart({
     clean ? { sma: false, ema: false, bb: false, rsi: false, macd: false } : loadIndicatorPrefs(),
   )
   const [drawMode, setDrawMode] = useState<DrawMode>('off')
+  /* Garis yang dipilih (ketuk garis di chart) → panel setingan dibuka.
+     selectedRef dibaca primitive (highlight) tanpa re-render tiap draw. */
+  const [selected, setSelectedState] = useState<SelectedDrawing>(null)
+  const selectedRef = useRef<SelectedDrawing>(null)
+  const selectDrawing = useCallback((s: SelectedDrawing) => {
+    selectedRef.current = s
+    setSelectedState(s)
+  }, [])
   const [lines, setLines] = useState<Trendline[]>(() => (clean ? [] : loadTrendlines(symbol)))
   const [fibos, setFibos] = useState<Fibo[]>(() => (clean ? [] : loadFibos(symbol)))
   const [drawings, setDrawings] = useState<Drawing[]>(() => (clean ? [] : loadDrawings(symbol)))
@@ -2357,6 +2934,10 @@ export default function LuxChart({
         vertTouchDrag: !drawing,
       },
     })
+  }, [drawMode])
+  /* Saat alat gambar diaktifkan, tutup panel setingan. */
+  useEffect(() => {
+    if (drawMode !== 'off') selectDrawing(null)
   }, [drawMode])
   useEffect(() => {
     linesRef.current = lines
@@ -2607,6 +3188,7 @@ export default function LuxChart({
       lines: () => linesRef.current,
       pending: () => pendingRef.current,
       drag: () => dragRef.current,
+      selectedId: () => selectedRef.current?.id ?? null,
     })
     primitiveRef.current = primitive
     chart.panes()[0].attachPrimitive(primitive)
@@ -2620,6 +3202,7 @@ export default function LuxChart({
       pending: () => pendingRef.current,
       drag: () => dragRef.current,
       format: (pr: number) => fmt(pr),
+      selectedId: () => selectedRef.current?.id ?? null,
     })
     fiboPrimitiveRef.current = fiboPrimitive
     chart.panes()[0].attachPrimitive(fiboPrimitive)
@@ -2634,6 +3217,7 @@ export default function LuxChart({
       drag: () => dragRef.current,
       spec: () => (TOOL_SPECS as Record<string, ToolSpec | undefined>)[drawModeRef.current] ?? null,
       format: (pr: number) => fmt(pr),
+      selectedId: () => selectedRef.current?.id ?? null,
     })
     drawingsPrimitiveRef.current = drawingsPrimitive
     chart.panes()[0].attachPrimitive(drawingsPrimitive)
@@ -2668,7 +3252,7 @@ export default function LuxChart({
       if (drawModeRef.current === 'fibo') {
         const next: Fibo[] = [
           ...fibosRef.current,
-          { id: `${Date.now()}-${fibosRef.current.length}`, t1: a1.t, p1: a1.p, t2: a2.t, p2: a2.p },
+          { id: `${Date.now()}-${fibosRef.current.length}`, t1: a1.t, p1: a1.p, t2: a2.t, p2: a2.p, style: defaultStyle(FIBO_COLOR, 1) },
         ]
         fibosRef.current = next
         setFibos(next)
@@ -2676,7 +3260,7 @@ export default function LuxChart({
         const color = TRENDLINE_COLORS[linesRef.current.length % TRENDLINE_COLORS.length]
         const next: Trendline[] = [
           ...linesRef.current,
-          { id: `${Date.now()}-${linesRef.current.length}`, t1: a1.t, p1: a1.p, t2: a2.t, p2: a2.p, color },
+          { id: `${Date.now()}-${linesRef.current.length}`, t1: a1.t, p1: a1.p, t2: a2.t, p2: a2.p, color, style: defaultStyle(color, 1.5) },
         ]
         linesRef.current = next
         setLines(next)
@@ -2704,7 +3288,7 @@ export default function LuxChart({
       }
       const next: Drawing[] = [
         ...drawingsRef.current,
-        { id: `${Date.now()}-${drawingsRef.current.length}`, kind: spec.kind, anchors, color: spec.color },
+        { id: `${Date.now()}-${drawingsRef.current.length}`, kind: spec.kind, anchors, color: spec.color, style: defaultStyle(spec.color, 1.5) },
       ]
       drawingsRef.current = next
       pendingAnchorsRef.current = []
@@ -2713,7 +3297,90 @@ export default function LuxChart({
       clearDragState()
       requestPrimitiveRedraw()
     }
+    /* Ketuk garis yang sudah ada → pilih (buka panel setingan).
+       Jarak dalam px CSS; ambang 14px supaya gampang kena di HP. */
+    const hitTest = (e: PointerEvent): SelectedDrawing => {
+      const chart = chartRef.current
+      const series = candleRef.current
+      const bars = barsRef.current
+      if (!chart || !series || !bars.length) return null
+      const rect = container.getBoundingClientRect()
+      const px = e.clientX - rect.left
+      const py = e.clientY - rect.top
+      const timeScale = chart.timeScale()
+      const X = (t: number): number | null => {
+        const v = timeScale.timeToCoordinate(t as UTCTimestamp)
+        return v === null ? null : v
+      }
+      const Y = (p: number): number | null => {
+        const v = series.priceToCoordinate(p)
+        return v === null ? null : v
+      }
+      const distSeg = (x1: number, y1: number, x2: number, y2: number): number => {
+        const dx = x2 - x1
+        const dy = y2 - y1
+        const len2 = dx * dx + dy * dy
+        let t = len2 === 0 ? 0 : ((px - x1) * dx + (py - y1) * dy) / len2
+        t = Math.max(0, Math.min(1, t))
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+      }
+      const TH = 14
+      let best: SelectedDrawing = null
+      let bestD = Infinity
+      const consider = (d: number, s: SelectedDrawing) => {
+        if (d < bestD) { bestD = d; best = s }
+      }
+      /* Trendline: jarak ke garis (diperpanjang selebar chart). */
+      for (const line of linesRef.current) {
+        if (line.t2 === line.t1) continue
+        if (!resolveStyle(line.style, line.color, 1.5).visible) continue
+        const t = timeScale.coordinateToTime(px as Coordinate)
+        if (t !== null) {
+          const slope = (line.p2 - line.p1) / (line.t2 - line.t1)
+          const y = Y(line.p1 + slope * ((t as number) - line.t1))
+          if (y !== null) consider(Math.abs(py - y), { kind: 'line', id: line.id })
+        }
+        const x1 = X(line.t1); const y1 = Y(line.p1)
+        const x2 = X(line.t2); const y2 = Y(line.p2)
+        if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+          consider(distSeg(x1, y1, x2, y2), { kind: 'line', id: line.id })
+        }
+      }
+      /* Fibo: jarak ke level terdekat (dalam rentang x fibo). */
+      for (const f of fibosRef.current) {
+        if (f.t2 === f.t1) continue
+        if (!resolveStyle(f.style, FIBO_COLOR, 1).visible) continue
+        const x1 = X(f.t1)
+        if (x1 !== null && px >= x1 - 4) {
+          for (const level of FIBO_LEVELS) {
+            const y = Y(f.p1 + (f.p2 - f.p1) * level)
+            if (y !== null) consider(Math.abs(py - y), { kind: 'fibo', id: f.id })
+          }
+        }
+      }
+      /* Generik: jarak ke polyline antar anchor (atau titik/garisnya). */
+      for (const d of drawingsRef.current) {
+        if (!resolveStyle(d.style, d.color, 1.5).visible) continue
+        const pts = d.anchors.map((a) => {
+          const x = X(a.t); const y = Y(a.p)
+          return x === null || y === null ? null : { x, y }
+        })
+        if (pts.some((p) => p === null)) continue
+        const pp = pts as { x: number; y: number }[]
+        if (pp.length === 1) {
+          if (d.kind === 'hline') consider(Math.abs(py - pp[0].y), { kind: 'drawing', id: d.id })
+          else if (d.kind === 'vline') consider(Math.abs(px - pp[0].x), { kind: 'drawing', id: d.id })
+          else consider(Math.hypot(px - pp[0].x, py - pp[0].y), { kind: 'drawing', id: d.id })
+        } else {
+          for (let i = 1; i < pp.length; i++) {
+            consider(distSeg(pp[i - 1].x, pp[i - 1].y, pp[i].x, pp[i].y), { kind: 'drawing', id: d.id })
+          }
+        }
+      }
+      return bestD <= TH ? best : null
+    }
     const onPointerDown = (e: PointerEvent) => {
+      dragStartRef.current = { x: e.clientX, y: e.clientY }
       const mode = drawModeRef.current
       if (mode === 'off') return
       const anchor = toAnchor(e)
@@ -2754,10 +3421,20 @@ export default function LuxChart({
       requestPrimitiveRedraw()
     }
     const onPointerUp = (e: PointerEvent) => {
-      if (!draggingRef.current) return
-      draggingRef.current = false
       const start = dragStartRef.current
       dragStartRef.current = null
+      /* Mode mati + ketuk (bukan geser) = pilih garis di bawah jari. */
+      if (drawModeRef.current === 'off') {
+        const moved = start ? Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6 : false
+        if (!moved) {
+          const hit = hitTest(e)
+          selectDrawing(hit)
+          if (hit) requestPrimitiveRedraw()
+        }
+        return
+      }
+      if (!draggingRef.current) return
+      draggingRef.current = false
       const anchor = toAnchor(e) ?? dragRef.current
       if (!anchor) { dragRef.current = null; requestPrimitiveRedraw(); return }
       const moved = start ? Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6 : false
@@ -3133,6 +3810,109 @@ export default function LuxChart({
     requestPrimitiveRedraw()
   }
 
+  /* ── Panel setingan: item yang dipilih + Ok/Hapus ── */
+  const selectedItem = useMemo(() => {
+    if (!selected) return null
+    if (selected.kind === 'line') {
+      const l = lines.find((x) => x.id === selected.id)
+      if (!l) return null
+      return {
+        title: 'Garis tren',
+        anchors: [{ t: l.t1, p: l.p1 }, { t: l.t2, p: l.p2 }],
+        style: resolveStyle(l.style, l.color, 1.5),
+        showExtend: true,
+      }
+    }
+    if (selected.kind === 'fibo') {
+      const f = fibos.find((x) => x.id === selected.id)
+      if (!f) return null
+      return {
+        title: 'Fibonacci',
+        anchors: [{ t: f.t1, p: f.p1 }, { t: f.t2, p: f.p2 }],
+        style: resolveStyle(f.style, FIBO_COLOR, 1),
+        showExtend: false,
+      }
+    }
+    const d = drawings.find((x) => x.id === selected.id)
+    if (!d) return null
+    const spec = TOOL_SPECS[d.kind]
+    return {
+      title: spec.label,
+      anchors: d.anchors,
+      style: resolveStyle(d.style, d.color, 1.5),
+      showExtend: false,
+    }
+  }, [selected, lines, fibos, drawings])
+
+  /* Ok di panel: simpan setelan + koordinat ke garisnya (localStorage
+     ikut tersimpan lewat effect yang sudah ada). */
+  const applySettings = useCallback(
+    (style: DrawingStyle, anchors: Anchor[]) => {
+      if (!selected) return
+      if (selected.kind === 'line') {
+        const next = lines.map((l) =>
+          l.id === selected.id
+            ? {
+                ...l,
+                t1: anchors[0]?.t ?? l.t1,
+                p1: anchors[0]?.p ?? l.p1,
+                t2: anchors[1]?.t ?? l.t2,
+                p2: anchors[1]?.p ?? l.p2,
+                color: style.color,
+                style,
+              }
+            : l,
+        )
+        linesRef.current = next
+        setLines(next)
+      } else if (selected.kind === 'fibo') {
+        const next = fibos.map((f) =>
+          f.id === selected.id
+            ? {
+                ...f,
+                t1: anchors[0]?.t ?? f.t1,
+                p1: anchors[0]?.p ?? f.p1,
+                t2: anchors[1]?.t ?? f.t2,
+                p2: anchors[1]?.p ?? f.p2,
+                style,
+              }
+            : f,
+        )
+        fibosRef.current = next
+        setFibos(next)
+      } else {
+        const next = drawings.map((d) =>
+          d.id === selected.id ? { ...d, anchors, color: style.color, style } : d,
+        )
+        drawingsRef.current = next
+        setDrawings(next)
+      }
+      selectDrawing(null)
+      requestPrimitiveRedraw()
+    },
+    [selected, lines, fibos, drawings, requestPrimitiveRedraw],
+  )
+
+  /* Hapus garis yang dipilih saja (bukan semua — itu tombol Hapus garis). */
+  const deleteSelected = useCallback(() => {
+    if (!selected) return
+    if (selected.kind === 'line') {
+      const next = lines.filter((l) => l.id !== selected.id)
+      linesRef.current = next
+      setLines(next)
+    } else if (selected.kind === 'fibo') {
+      const next = fibos.filter((f) => f.id !== selected.id)
+      fibosRef.current = next
+      setFibos(next)
+    } else {
+      const next = drawings.filter((d) => d.id !== selected.id)
+      drawingsRef.current = next
+      setDrawings(next)
+    }
+    selectDrawing(null)
+    requestPrimitiveRedraw()
+  }, [selected, lines, fibos, drawings, requestPrimitiveRedraw])
+
   /** Batalkan mode gambar apa pun + bersihkan anchor yang sudah diketuk. */
   const cancelDraw = useCallback(() => {
     pendingRef.current = null
@@ -3400,6 +4180,21 @@ export default function LuxChart({
             </button>
           </div>
         </div>
+      )}
+
+      {/* Panel setingan garis yang dipilih (ketuk garis di chart). */}
+      {!clean && selected && selectedItem && (
+        <DrawingSettingsPanel
+          key={selected.id}
+          title={selectedItem.title}
+          anchors={selectedItem.anchors}
+          style={selectedItem.style}
+          decimals={decimals}
+          showExtend={selectedItem.showExtend}
+          onApply={applySettings}
+          onDelete={deleteSelected}
+          onClose={() => selectDrawing(null)}
+        />
       )}
     </div>
   )
