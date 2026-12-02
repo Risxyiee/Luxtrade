@@ -2243,6 +2243,10 @@ interface LuxChartProps {
   symbol?: string
   interval?: string
   className?: string
+  /** Mode bersih (landing page): tanpa indikator (SMA/EMA/BB/RSI/MACD
+      + volume) dan tanpa chips indikator — hanya candle + alat gambar.
+      Dashboard tidak pakai ini (default false). */
+  clean?: boolean
 }
 
 function loadIndicatorPrefs(): { sma: boolean; ema: boolean; bb: boolean; rsi: boolean; macd: boolean } {
@@ -2283,6 +2287,7 @@ export default function LuxChart({
   symbol = 'XAUUSD',
   interval = '15m',
   className = '',
+  clean = false,
 }: LuxChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<IChartApi | null>(null)
@@ -2311,11 +2316,13 @@ export default function LuxChart({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [ohlc, setOhlc] = useState<Candle | null>(null)
-  const [prefs, setPrefs] = useState(loadIndicatorPrefs)
+  const [prefs, setPrefs] = useState(() =>
+    clean ? { sma: false, ema: false, bb: false, rsi: false, macd: false } : loadIndicatorPrefs(),
+  )
   const [drawMode, setDrawMode] = useState<DrawMode>('off')
-  const [lines, setLines] = useState<Trendline[]>(() => loadTrendlines(symbol))
-  const [fibos, setFibos] = useState<Fibo[]>(() => loadFibos(symbol))
-  const [drawings, setDrawings] = useState<Drawing[]>(() => loadDrawings(symbol))
+  const [lines, setLines] = useState<Trendline[]>(() => (clean ? [] : loadTrendlines(symbol)))
+  const [fibos, setFibos] = useState<Fibo[]>(() => (clean ? [] : loadFibos(symbol)))
+  const [drawings, setDrawings] = useState<Drawing[]>(() => (clean ? [] : loadDrawings(symbol)))
   const [pendingAnchor, setPendingAnchor] = useState<Anchor | null>(null)
   const [pendingAnchors, setPendingAnchors] = useState<Anchor[]>([])
   const [toolsOpen, setToolsOpen] = useState(false)
@@ -2376,27 +2383,33 @@ export default function LuxChart({
     [decimals],
   )
 
-  /* Simpan preferensi indikator + garis (localStorage). */
+  /* Simpan preferensi indikator + garis (localStorage). Mode bersih
+     tidak pernah menyimpan — preferensi dashboard user tidak boleh
+     tertimpa oleh chart landing page. */
   useEffect(() => {
+    if (clean) return
     try {
       window.localStorage.setItem(INDICATOR_STORE_KEY, JSON.stringify(prefs))
     } catch { /* abaikan */ }
-  }, [prefs])
+  }, [prefs, clean])
   useEffect(() => {
+    if (clean) return
     try {
       window.localStorage.setItem(trendlineKey(symbol), JSON.stringify(lines))
     } catch { /* abaikan */ }
-  }, [lines, symbol])
+  }, [lines, symbol, clean])
   useEffect(() => {
+    if (clean) return
     try {
       window.localStorage.setItem(fiboKey(symbol), JSON.stringify(fibos))
     } catch { /* abaikan */ }
-  }, [fibos, symbol])
+  }, [fibos, symbol, clean])
   useEffect(() => {
+    if (clean) return
     try {
       window.localStorage.setItem(drawingKey(symbol), JSON.stringify(drawings))
     } catch { /* abaikan */ }
-  }, [drawings, symbol])
+  }, [drawings, symbol, clean])
 
   const requestPrimitiveRedraw = useCallback(() => {
     /* applyOptions kosong = paksa chart render ulang (termasuk primitive). */
@@ -2523,16 +2536,19 @@ export default function LuxChart({
        GAGAL: di lightweight-charts v5 scaleMargins bukan opsi series,
        jadi bar volume tetap memakai overlay scale penuh pane dan
        menutupi candle (bukti re-tes 21:33). Pane volume dibuat di sini
-       (init) supaya urutannya: harga, volume, RSI, MACD. */
-    const volPane = chart.addPane()
-    volPane.setStretchFactor(0.18)
-    const volume = volPane.addSeries(HistogramSeries, {
-      priceFormat: { type: 'volume' },
-      lastValueVisible: false,
-      priceLineVisible: false,
-    })
-    volPaneRef.current = volPane
-    volumeRef.current = volume
+       (init) supaya urutannya: harga, volume, RSI, MACD. Mode bersih
+       (clean): pane volume tidak dibuat sama sekali — candle saja. */
+    if (!clean) {
+      const volPane = chart.addPane()
+      volPane.setStretchFactor(0.18)
+      const volume = volPane.addSeries(HistogramSeries, {
+        priceFormat: { type: 'volume' },
+        lastValueVisible: false,
+        priceLineVisible: false,
+      })
+      volPaneRef.current = volPane
+      volumeRef.current = volume
+    }
     candles.applyOptions({ scaleMargins: { top: 0.05, bottom: 0.05 } })
 
     const smaLine = chart.addSeries(LineSeries, {
@@ -3031,7 +3047,7 @@ export default function LuxChart({
           barsRef.current = bars
           const candleSeries = candleRef.current
           const volumeSeries = volumeRef.current
-          if (!candleSeries || !volumeSeries) return
+          if (!candleSeries) return
           for (const b of fresh) {
             candleSeries.update({
               time: b.time as UTCTimestamp,
@@ -3040,11 +3056,13 @@ export default function LuxChart({
               low: b.low,
               close: b.close,
             })
-            volumeSeries.update({
-              time: b.time as UTCTimestamp,
-              value: b.volume ?? 0,
-              color: b.close >= b.open ? 'rgba(38,166,154,0.45)' : 'rgba(239,83,80,0.45)',
-            })
+            if (volumeSeries) {
+              volumeSeries.update({
+                time: b.time as UTCTimestamp,
+                value: b.volume ?? 0,
+                color: b.close >= b.open ? 'rgba(38,166,154,0.45)' : 'rgba(239,83,80,0.45)',
+              })
+            }
           }
           updateOverlayIndicators()
           updatePaneIndicators()
@@ -3077,8 +3095,10 @@ export default function LuxChart({
       ? ((ohlc.close - barsRef.current[0].open) / barsRef.current[0].open) * 100
       : null
 
-  const togglePref = (key: 'sma' | 'ema' | 'bb' | 'rsi' | 'macd') =>
+  const togglePref = (key: 'sma' | 'ema' | 'bb' | 'rsi' | 'macd') => {
+    if (clean) return
     setPrefs((p) => ({ ...p, [key]: !p[key] }))
+  }
 
   const clearLines = () => {
     linesRef.current = []
@@ -3158,7 +3178,16 @@ export default function LuxChart({
     <div className={`relative w-full h-full ${className}`} aria-label={`Chart Luxtradee ${symbol}`}>
       {/* Safety net: sembunyikan logo attribution TradingView apa pun yang terjadi. */}
       <style>{'#tv-attr-logo{display:none!important}'}</style>
-      <div ref={containerRef} className="relative z-0 w-full h-full" />
+      <div
+        ref={containerRef}
+        className="relative z-0 w-full h-full"
+        /* Saat alat gambar aktif, matikan gesture sentuh bawaan browser
+           (scroll halaman) supaya drag jari sampai ke pointer handler —
+           tanpa ini Safari iPhone membatalkan drag (pointercancel) dan
+           garis tidak pernah jadi (drag desktop lolos karena mouse tidak
+           kena aturan ini). Saat alat mati, gesture normal kembali. */
+        style={drawMode !== 'off' ? { touchAction: 'none' } : undefined}
+      />
 
       {/* Legenda OHLC + toolbar indikator/gambar — right-16 supaya toolbar
           tidak menutupi label sumbu harga (tombol Fibo sempat menutupinya). */}
@@ -3180,6 +3209,7 @@ export default function LuxChart({
               </span>
             )}
           </div>
+          {!clean && (
           <div className="flex gap-1.5 shrink-0 pointer-events-auto">
           <button
             type="button"
@@ -3218,8 +3248,11 @@ export default function LuxChart({
             Gambar ▾
           </button>
           </div>
+          )}
         </div>
         <div className="flex gap-1.5 overflow-x-auto pointer-events-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {!clean && (
+            <>
           <button type="button" onClick={() => togglePref('sma')} aria-pressed={prefs.sma} className={chip(prefs.sma, 'bg-blue-500/25 border-blue-400/50 text-blue-200')}>
             SMA 20
           </button>
@@ -3235,6 +3268,8 @@ export default function LuxChart({
           <button type="button" onClick={() => togglePref('macd')} aria-pressed={prefs.macd} className={chip(prefs.macd, 'bg-blue-500/25 border-blue-400/50 text-blue-200')}>
             MACD
           </button>
+            </>
+          )}
           {lines.length > 0 && (
             <button
               type="button"

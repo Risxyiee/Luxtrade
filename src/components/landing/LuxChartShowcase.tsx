@@ -12,14 +12,16 @@
  * tekan-tarik-lepas ala TradingView lulus semua uji 2 Des 14:29).
  *
  * Data: /api/candles (rantai TwelveData → Dukascopy, tanpa login).
- * Chart demo di bawah bisa dicoba langsung — gambar garis, Fibo,
- * 72 alat — tanpa daftar. Gambar tersimpan di browser pengunjung
- * sendiri (localStorage), tidak dikirim ke server.
+ * Mode BERSIH (2 Des 2026, permintaan user: "jangan digarisin, biarin
+ * aja candle bersih"): chart demo tanpa indikator, tanpa volume,
+ * tanpa alat gambar, dan tanpa memuat garis dari localStorage —
+ * candle bersih saja. Dashboard TIDAK berubah (indikator + 72 alat
+ * gambar tetap ada di sana).
  * ============================================================
  */
 
 import dynamic from 'next/dynamic'
-import { TrendingUp, Database, Wrench, BarChart3 } from 'lucide-react'
+import { TrendingUp, Database, Eye, BarChart3 } from 'lucide-react'
 
 const LuxChartClient = dynamic(() => import('@/components/chart/LuxChart'), {
   ssr: false, // canvas + ResizeObserver + localStorage — wajib client-only
@@ -42,20 +44,20 @@ export default function LuxChartShowcase({ language = 'id' }: LuxChartShowcasePr
     badge: 'LUXCHART — CHART CUSTOM LUXTRADEE',
     title:
       language === 'id'
-        ? 'Chart Custom Luxtradee — Gambar Garis Langsung di Chart'
-        : "Luxtradee's Own Chart — Draw Right on the Chart",
+        ? 'Chart Custom Luxtradee — Candle Bersih, Harga Live'
+        : "Luxtradee's Own Chart — Clean Candles, Live Prices",
     desc:
       language === 'id'
-        ? 'XAU/USD 15m live — chart bikinan Luxtradee sendiri, bukan widget pihak ketiga. Data real-time gratis, 72 alat gambar ala TradingView, indikator lengkap. Coba tarik garisnya langsung di bawah — tanpa daftar.'
-        : 'Live XAU/USD 15m — Luxtradee’s own chart, not a third-party widget. Free real-time data, 72 TradingView-style drawing tools, full indicators. Try drawing a line right below — no sign up needed.',
+        ? 'XAU/USD 15m live — chart bikinan Luxtradee sendiri, bukan widget pihak ketiga. Tampilan bersih tanpa indikator — harga yang bicara. Lihat harganya langsung di bawah — tanpa daftar.'
+        : 'Live XAU/USD 15m — Luxtradee’s own chart, not a third-party widget. A clean view with no indicators — the price speaks for itself. See it right below — no sign up needed.',
     bullets: [
       {
-        icon: Wrench,
-        title: language === 'id' ? 'Gambar garis ala TradingView' : 'TradingView-style drawing',
+        icon: Eye,
+        title: language === 'id' ? 'Candle bersih, tanpa garis' : 'Clean candles, no clutter',
         desc:
           language === 'id'
-            ? 'Tekan-tarik-lepas dengan preview live, atau ketuk 2 titik. 72 alat gambar: trendline, Fibonacci, pitchfork, pola harmonik.'
-            : 'Press-drag-release with live preview, or tap 2 points. 72 drawing tools: trendline, Fibonacci, pitchfork, harmonic patterns.',
+            ? 'Tanpa indikator, tanpa garis — harga XAU/USD apa adanya. Fokus ke pergerakan harga, bukan ke garis-garis.'
+            : 'No indicators, no lines — just XAU/USD price action. Focus on the price move, not the clutter.',
       },
       {
         icon: Database,
@@ -67,11 +69,11 @@ export default function LuxChartShowcase({ language = 'id' }: LuxChartShowcasePr
       },
       {
         icon: BarChart3,
-        title: language === 'id' ? 'Indikator lengkap' : 'Full indicators',
+        title: language === 'id' ? 'Sama seperti di dashboard' : 'Same as the dashboard',
         desc:
           language === 'id'
-            ? 'SMA, EMA, Bollinger, RSI, MACD + volume di pane sendiri — semua bisa dinyalakan dari toolbar chart.'
-            : 'SMA, EMA, Bollinger, RSI, MACD + volume in its own pane — all toggleable from the chart toolbar.',
+            ? 'Chart yang sama dengan yang dipakai member di dashboard — data dan tampilannya identik, lengkap dengan 72 alat gambar dan indikator.'
+            : 'The same chart members use in the dashboard — identical data and look, complete with 72 drawing tools and indicators.',
       },
     ],
     /* FIX kejujuran: dulu "Coba Chart Gratis" tapi tombolnya ke /auth/signup —
@@ -107,7 +109,7 @@ export default function LuxChartShowcase({ language = 'id' }: LuxChartShowcasePr
         {/* ---------- Chart demo live ---------- */}
         <div className="mt-8 md:mt-10 rounded-2xl border border-white/10 bg-[#0b0b12] overflow-hidden shadow-2xl shadow-blue-500/5">
           <div className="h-[420px] md:h-[520px]">
-            <LuxChartClient symbol="XAUUSD" interval="15m" />
+            <LuxChartClient symbol="XAUUSD" interval="15m" clean />
           </div>
           <div className="border-t border-white/5 px-4 py-2.5 text-[11px] text-white/40 flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
@@ -140,8 +142,8 @@ export default function LuxChartShowcase({ language = 'id' }: LuxChartShowcasePr
           </a>
           <p className="mt-3 text-[11px] text-white/40">
             {language === 'id'
-              ? 'Chart demo di atas sudah bisa dicoba langsung — tanpa daftar. Daftar untuk mencatat trade & mengaktifkan fitur jurnal.'
-              : 'The demo chart above is ready to try — no sign up needed. Sign up to log trades & unlock journal features.'}
+              ? 'Chart demo di atas bisa dilihat langsung — tanpa daftar. Daftar untuk mencatat trade & mengaktifkan fitur jurnal.'
+              : 'The demo chart above is ready to view — no sign up needed. Sign up to log trades & unlock journal features.'}
           </p>
         </div>
       </div>
