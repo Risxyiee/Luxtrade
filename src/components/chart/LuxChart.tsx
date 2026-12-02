@@ -55,7 +55,7 @@ import {
   type IPanePrimitivePaneView,
   type IPrimitivePaneRenderer,
   type ISeriesApi,
-  type MouseEventParams,
+  type Coordinate,
   type UTCTimestamp,
 } from 'lightweight-charts'
 
@@ -455,18 +455,20 @@ interface TrendlineGetter {
   bars: () => Candle[]
   lines: () => Trendline[]
   pending: () => Anchor | null
+  drag: () => Anchor | null
 }
 
 class TrendlineRenderer implements IPrimitivePaneRenderer {
   constructor(private _get: TrendlineGetter) {}
 
   draw(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {
-    const { chart, series, bars, lines, pending } = {
+    const { chart, series, bars, lines, pending, drag } = {
       chart: this._get.chart(),
       series: this._get.series(),
       bars: this._get.bars(),
       lines: this._get.lines(),
       pending: this._get.pending(),
+      drag: this._get.drag(),
     }
     if (!chart || !series || !bars.length) return
     if (!lines.length && !pending) return
@@ -530,6 +532,25 @@ class TrendlineRenderer implements IPrimitivePaneRenderer {
           context.lineWidth = 1 * horizontalPixelRatio
           context.stroke()
         }
+        /* Preview live ala TradingView: garis dari titik pertama mengikuti
+           kursor selama drag / setelah klik pertama (drag = titik kedua). */
+        if (drag && drag.t !== pending.t) {
+          const x2 = X(drag.t)
+          const y2 = Y(drag.p)
+          if (x !== null && y !== null && x2 !== null && y2 !== null) {
+            const color = TRENDLINE_COLORS[lines.length % TRENDLINE_COLORS.length]
+            context.strokeStyle = color
+            context.lineWidth = 1.5 * horizontalPixelRatio
+            context.beginPath()
+            context.moveTo(x, y)
+            context.lineTo(x2, y2)
+            context.stroke()
+            context.fillStyle = color
+            context.beginPath()
+            context.arc(x2, y2, 4 * horizontalPixelRatio, 0, Math.PI * 2)
+            context.fill()
+          }
+        }
       }
     })
   }
@@ -566,6 +587,7 @@ interface FiboGetter {
   bars: () => Candle[]
   fibos: () => Fibo[]
   pending: () => Anchor | null
+  drag: () => Anchor | null
   format: (p: number) => string
 }
 
@@ -573,12 +595,13 @@ class FiboRenderer implements IPrimitivePaneRenderer {
   constructor(private _get: FiboGetter) {}
 
   draw(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {
-    const { chart, series, bars, fibos, pending, format } = {
+    const { chart, series, bars, fibos, pending, drag, format } = {
       chart: this._get.chart(),
       series: this._get.series(),
       bars: this._get.bars(),
       fibos: this._get.fibos(),
       pending: this._get.pending(),
+      drag: this._get.drag(),
       format: this._get.format,
     }
     if (!chart || !series || !bars.length) return
@@ -653,6 +676,14 @@ class FiboRenderer implements IPrimitivePaneRenderer {
           context.lineWidth = 1 * horizontalPixelRatio
           context.stroke()
         }
+        /* Preview live ala TradingView: level-level fibo mengikuti kursor
+           selama drag / setelah klik pertama. */
+        if (drag && drag.t !== pending.t) {
+          context.save()
+          context.globalAlpha = 0.75
+          drawOne(pending.t, pending.p, drag.t, drag.p)
+          context.restore()
+        }
       }
     })
     } catch (e) {
@@ -690,6 +721,8 @@ interface DrawingsGetter {
   bars: () => Candle[]
   drawings: () => Drawing[]
   pendingAnchors: () => Anchor[]
+  drag: () => Anchor | null
+  spec: () => ToolSpec | null
   format: (p: number) => string
 }
 
@@ -2087,12 +2120,14 @@ class DrawingsRenderer implements IPrimitivePaneRenderer {
   constructor(private _get: DrawingsGetter) {}
 
   draw(target: Parameters<IPrimitivePaneRenderer['draw']>[0]): void {
-    const { chart, series, bars, drawings, pendingAnchors, format } = {
+    const { chart, series, bars, drawings, pendingAnchors, drag, spec, format } = {
       chart: this._get.chart(),
       series: this._get.series(),
       bars: this._get.bars(),
       drawings: this._get.drawings(),
       pendingAnchors: this._get.pendingAnchors(),
+      drag: this._get.drag(),
+      spec: this._get.spec(),
       format: this._get.format,
     }
     if (!chart || !series || !bars.length) return
@@ -2150,6 +2185,28 @@ class DrawingsRenderer implements IPrimitivePaneRenderer {
             const qx = X(pend[i - 1].t)
             const qy = Y(pend[i - 1].p)
             dLine(H, qx, qy, px, py, 'rgba(255,255,255,0.7)', 1, [4, 4])
+          }
+        }
+        /* Preview live ala TradingView: selama drag / setelah ketuk
+           pertama, bentuk mengikuti kursor. Kalau drag melengkapi jumlah
+           ketukan → preview bentuk final persis; kalau belum → garis
+           putus-putus dari anchor terakhir ke kursor. */
+        if (drag && pend.length > 0 && spec) {
+          const last = pend[pend.length - 1]
+          const px = X(drag.t)
+          const py = Y(drag.p)
+          if (!(last.t === drag.t && last.p === drag.p) && px !== null && py !== null) {
+            if (pend.length + 1 >= spec.taps) {
+              drawGeneric(H, { id: 'preview', kind: spec.kind, anchors: [...pend, drag], color: spec.color })
+            } else {
+              const qx = X(last.t)
+              const qy = Y(last.p)
+              dLine(H, qx, qy, px, py, 'rgba(255,255,255,0.7)', 1, [4, 4])
+              context.fillStyle = '#ffffff'
+              context.beginPath()
+              context.arc(px, py, 4 * horizontalPixelRatio, 0, Math.PI * 2)
+              context.fill()
+            }
           }
         }
       })
@@ -2271,9 +2328,28 @@ export default function LuxChart({
   const fibosRef = useRef(fibos)
   const drawingsRef = useRef(drawings)
   const pendingRef = useRef<Anchor | null>(null)
+  const dragRef = useRef<Anchor | null>(null) /* titik kedua live saat drag/hover (preview ala TV) */
+  const draggingRef = useRef(false) /* tombol pointer sedang ditekan saat menggambar */
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null)
   const pendingAnchorsRef = useRef<Anchor[]>([])
   useEffect(() => {
     drawModeRef.current = drawMode
+  }, [drawMode])
+
+  /* Saat alat gambar aktif, drag = menggambar (ala TV), bukan geser chart.
+     Tanpa ini, drag di chart malah mem-pan chart dan garis tidak jadi. */
+  useEffect(() => {
+    const chart = chartRef.current
+    if (!chart) return
+    const drawing = drawMode !== 'off'
+    chart.applyOptions({
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: !drawing,
+        horzTouchDrag: !drawing,
+        vertTouchDrag: !drawing,
+      },
+    })
   }, [drawMode])
   useEffect(() => {
     linesRef.current = lines
@@ -2514,6 +2590,7 @@ export default function LuxChart({
       bars: () => barsRef.current,
       lines: () => linesRef.current,
       pending: () => pendingRef.current,
+      drag: () => dragRef.current,
     })
     primitiveRef.current = primitive
     chart.panes()[0].attachPrimitive(primitive)
@@ -2525,6 +2602,7 @@ export default function LuxChart({
       bars: () => barsRef.current,
       fibos: () => fibosRef.current,
       pending: () => pendingRef.current,
+      drag: () => dragRef.current,
       format: (pr: number) => fmt(pr),
     })
     fiboPrimitiveRef.current = fiboPrimitive
@@ -2537,77 +2615,162 @@ export default function LuxChart({
       bars: () => barsRef.current,
       drawings: () => drawingsRef.current,
       pendingAnchors: () => pendingAnchorsRef.current,
+      drag: () => dragRef.current,
+      spec: () => (TOOL_SPECS as Record<string, ToolSpec | undefined>)[drawModeRef.current] ?? null,
       format: (pr: number) => fmt(pr),
     })
     drawingsPrimitiveRef.current = drawingsPrimitive
     chart.panes()[0].attachPrimitive(drawingsPrimitive)
 
-    /* Klik = pasang anchor (trendline, fibo, atau alat gambar generik). */
-    const onClick = (param: MouseEventParams) => {
-      const mode = drawModeRef.current
-      if (mode === 'off') return
-      if (!param || !param.point || typeof param.time !== 'number') return
-      const mainPane = chartRef.current?.panes()[0]
-      if (mainPane && param.point.y > mainPane.getHeight()) return /* ketuk di pane RSI/MACD — abaikan */
-      const price = candleRef.current?.coordinateToPrice(param.point.y)
-      if (price === null || price === undefined || !Number.isFinite(price)) return
-      const anchor: Anchor = { t: param.time as number, p: price }
-      /* Alat gambar generik: kumpulkan anchor sampai jumlah ketukan terpenuhi. */
-      const spec = (TOOL_SPECS as Record<string, ToolSpec | undefined>)[mode]
-      if (spec) {
-        const prev = pendingAnchorsRef.current
-        const last = prev[prev.length - 1]
-        if (last && last.t === anchor.t && last.p === anchor.p) return /* titik yang sama persis — abaikan */
-        const anchors = [...prev, anchor]
-        if (anchors.length < spec.taps) {
-          pendingAnchorsRef.current = anchors
-          setPendingAnchors(anchors)
-          requestPrimitiveRedraw()
-          return
-        }
-        const next: Drawing[] = [
-          ...drawingsRef.current,
-          { id: `${Date.now()}-${drawingsRef.current.length}`, kind: spec.kind, anchors, color: spec.color },
-        ]
-        drawingsRef.current = next
-        pendingAnchorsRef.current = []
-        setDrawings(next)
-        setPendingAnchors([])
-        requestPrimitiveRedraw()
-        return
-      }
-      const pending = pendingRef.current
-      if (!pending) {
-        pendingRef.current = anchor
-        setPendingAnchor(anchor)
-        requestPrimitiveRedraw()
-        return
-      }
-      if (pending.t === anchor.t) return /* titik kedua di bar yang sama — abaikan */
-      if (mode === 'fibo') {
+    /* Gambar ala TradingView (2 Des 2026): tekan-tarik-lepas (drag) dengan
+       garis preview live mengikuti kursor, ATAU klik-klik (klik titik 1 →
+       garis mengikuti kursor → klik titik 2). Sebelumnya: tap-tap tanpa
+       preview (titik 1 cuma dot putih) — bukan seperti TV (Bos, 2 Des).
+       Pointer Events (bukan subscribeClick) supaya drag + touch jalan.
+       Drag hanya memulai gambar BARU; titik ke-2 dst. multi-ketuk tetap
+       klik (pitchfork dkk. memang klik-klik di TV). */
+    const toAnchor = (e: PointerEvent): Anchor | null => {
+      const rect = container.getBoundingClientRect()
+      const x = e.clientX - rect.left
+      const y = e.clientY - rect.top
+      const mainPane = chart.panes()[0]
+      if (mainPane && y > mainPane.getHeight()) return null /* di pane volume/RSI/MACD — abaikan */
+      const time = chart.timeScale().coordinateToTime(x as Coordinate)
+      if (time === null) return null /* di luar area plot (sumbu harga) — abaikan */
+      const price = candleRef.current?.coordinateToPrice(y)
+      if (price === null || price === undefined || !Number.isFinite(price)) return null
+      return { t: time as number, p: price }
+    }
+    const clearDragState = () => {
+      dragRef.current = null
+      draggingRef.current = false
+      dragStartRef.current = null
+    }
+    /* Selesaikan trendline/fibo dari titik pertama (a1) ke titik kedua (a2). */
+    const completeLine = (a1: Anchor, a2: Anchor) => {
+      if (a1.t === a2.t) return /* titik kedua di bar yang sama — abaikan */
+      if (drawModeRef.current === 'fibo') {
         const next: Fibo[] = [
           ...fibosRef.current,
-          { id: `${Date.now()}-${fibosRef.current.length}`, t1: pending.t, p1: pending.p, t2: anchor.t, p2: anchor.p },
+          { id: `${Date.now()}-${fibosRef.current.length}`, t1: a1.t, p1: a1.p, t2: a2.t, p2: a2.p },
         ]
         fibosRef.current = next
-        pendingRef.current = null
         setFibos(next)
-        setPendingAnchor(null)
+      } else {
+        const color = TRENDLINE_COLORS[linesRef.current.length % TRENDLINE_COLORS.length]
+        const next: Trendline[] = [
+          ...linesRef.current,
+          { id: `${Date.now()}-${linesRef.current.length}`, t1: a1.t, p1: a1.p, t2: a2.t, p2: a2.p, color },
+        ]
+        linesRef.current = next
+        setLines(next)
+      }
+      pendingRef.current = null
+      setPendingAnchor(null)
+      clearDragState()
+      requestPrimitiveRedraw()
+    }
+    /* Alat generik: tambahkan anchor, selesaikan kalau jumlah ketukan terpenuhi. */
+    const commitGeneric = (added: Anchor[]) => {
+      const spec = (TOOL_SPECS as Record<string, ToolSpec | undefined>)[drawModeRef.current]
+      if (!spec) return
+      const prev = pendingAnchorsRef.current
+      const anchors = [...prev, ...added].filter((a, i, arr) => {
+        const last = arr[i - 1]
+        return !(last && last.t === a.t && last.p === a.p) /* titik yang sama persis — abaikan */
+      })
+      if (anchors.length <= prev.length) return
+      if (anchors.length < spec.taps) {
+        pendingAnchorsRef.current = anchors
+        setPendingAnchors(anchors)
         requestPrimitiveRedraw()
         return
       }
-      const color = TRENDLINE_COLORS[linesRef.current.length % TRENDLINE_COLORS.length]
-      const next: Trendline[] = [
-        ...linesRef.current,
-        { id: `${Date.now()}-${linesRef.current.length}`, t1: pending.t, p1: pending.p, t2: anchor.t, p2: anchor.p, color },
+      const next: Drawing[] = [
+        ...drawingsRef.current,
+        { id: `${Date.now()}-${drawingsRef.current.length}`, kind: spec.kind, anchors, color: spec.color },
       ]
-      linesRef.current = next
-      pendingRef.current = null
-      setLines(next)
-      setPendingAnchor(null)
+      drawingsRef.current = next
+      pendingAnchorsRef.current = []
+      setDrawings(next)
+      setPendingAnchors([])
+      clearDragState()
       requestPrimitiveRedraw()
     }
-    chart.subscribeClick(onClick)
+    const onPointerDown = (e: PointerEvent) => {
+      const mode = drawModeRef.current
+      if (mode === 'off') return
+      const anchor = toAnchor(e)
+      if (!anchor) return
+      const spec = (TOOL_SPECS as Record<string, ToolSpec | undefined>)[mode]
+      if (spec) {
+        if (spec.taps === 1) { commitGeneric([anchor]); return } /* 1 ketuk: langsung jadi */
+        if (pendingAnchorsRef.current.length > 0) { commitGeneric([anchor]); return } /* titik berikut: klik */
+        /* Gambar baru: mulai drag (atau klik pertama). */
+        pendingAnchorsRef.current = [anchor]
+        setPendingAnchors([anchor])
+        dragRef.current = anchor
+        draggingRef.current = true
+        dragStartRef.current = { x: e.clientX, y: e.clientY }
+        try { container.setPointerCapture(e.pointerId) } catch { /* abaikan */ }
+        requestPrimitiveRedraw()
+        return
+      }
+      /* Trendline / fibo. */
+      const pending = pendingRef.current
+      if (pending) { completeLine(pending, anchor); return } /* klik kedua — selesai */
+      pendingRef.current = anchor
+      setPendingAnchor(anchor)
+      dragRef.current = anchor
+      draggingRef.current = true
+      dragStartRef.current = { x: e.clientX, y: e.clientY }
+      try { container.setPointerCapture(e.pointerId) } catch { /* abaikan */ }
+      requestPrimitiveRedraw()
+    }
+    const onPointerMove = (e: PointerEvent) => {
+      if (drawModeRef.current === 'off') return
+      const hasPending = pendingRef.current !== null || pendingAnchorsRef.current.length > 0
+      if (!draggingRef.current && !hasPending) return
+      const anchor = toAnchor(e)
+      const prev = dragRef.current
+      if (anchor && prev && anchor.t === prev.t && anchor.p === prev.p) return /* tidak berubah — jangan redraw */
+      dragRef.current = anchor
+      requestPrimitiveRedraw()
+    }
+    const onPointerUp = (e: PointerEvent) => {
+      if (!draggingRef.current) return
+      draggingRef.current = false
+      const start = dragStartRef.current
+      dragStartRef.current = null
+      const anchor = toAnchor(e) ?? dragRef.current
+      if (!anchor) { dragRef.current = null; requestPrimitiveRedraw(); return }
+      const moved = start ? Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6 : false
+      if (!moved) return /* klik biasa — titik pertama tetap pending, tunggu klik kedua */
+      const mode = drawModeRef.current
+      const spec = (TOOL_SPECS as Record<string, ToolSpec | undefined>)[mode]
+      if (spec) { commitGeneric([anchor]); return } /* drag = titik tekan + titik lepas */
+      const pending = pendingRef.current
+      if (pending) completeLine(pending, anchor)
+    }
+    const onPointerCancel = () => {
+      if (!draggingRef.current) return
+      draggingRef.current = false
+      dragStartRef.current = null
+      dragRef.current = null
+      requestPrimitiveRedraw()
+    }
+    const onPointerLeave = () => {
+      if (draggingRef.current) return
+      if (dragRef.current) {
+        dragRef.current = null
+        requestPrimitiveRedraw()
+      }
+    }
+    container.addEventListener('pointerdown', onPointerDown)
+    container.addEventListener('pointermove', onPointerMove)
+    container.addEventListener('pointerup', onPointerUp)
+    container.addEventListener('pointercancel', onPointerCancel)
+    container.addEventListener('pointerleave', onPointerLeave)
 
     chart.subscribeCrosshairMove((param) => {
       if (!param || !param.time) {
@@ -2652,7 +2815,11 @@ export default function LuxChart({
 
     return () => {
       ro.disconnect()
-      chart.unsubscribeClick(onClick)
+      container.removeEventListener('pointerdown', onPointerDown)
+      container.removeEventListener('pointermove', onPointerMove)
+      container.removeEventListener('pointerup', onPointerUp)
+      container.removeEventListener('pointercancel', onPointerCancel)
+      container.removeEventListener('pointerleave', onPointerLeave)
       chart.remove()
       chartRef.current = null
       candleRef.current = null
@@ -2916,6 +3083,9 @@ export default function LuxChart({
   const clearLines = () => {
     linesRef.current = []
     pendingRef.current = null
+    dragRef.current = null
+    draggingRef.current = false
+    dragStartRef.current = null
     setLines([])
     setPendingAnchor(null)
     requestPrimitiveRedraw()
@@ -2924,6 +3094,9 @@ export default function LuxChart({
   const clearFibos = () => {
     fibosRef.current = []
     pendingRef.current = null
+    dragRef.current = null
+    draggingRef.current = false
+    dragStartRef.current = null
     setFibos([])
     setPendingAnchor(null)
     requestPrimitiveRedraw()
@@ -2932,6 +3105,9 @@ export default function LuxChart({
   const clearDrawings = () => {
     drawingsRef.current = []
     pendingAnchorsRef.current = []
+    dragRef.current = null
+    draggingRef.current = false
+    dragStartRef.current = null
     setDrawings([])
     setPendingAnchors([])
     requestPrimitiveRedraw()
@@ -2941,6 +3117,9 @@ export default function LuxChart({
   const cancelDraw = useCallback(() => {
     pendingRef.current = null
     pendingAnchorsRef.current = []
+    dragRef.current = null
+    draggingRef.current = false
+    dragStartRef.current = null
     setPendingAnchor(null)
     setPendingAnchors([])
     setDrawMode('off')
@@ -2956,6 +3135,9 @@ export default function LuxChart({
       }
       pendingRef.current = null
       pendingAnchorsRef.current = []
+      dragRef.current = null
+      draggingRef.current = false
+      dragStartRef.current = null
       setPendingAnchor(null)
       setPendingAnchors([])
       setToolsOpen(false)
@@ -3097,12 +3279,14 @@ export default function LuxChart({
           {genericSpec
             ? pendingAnchors.length > 0
               ? `Titik ${pendingAnchors.length}/${genericSpec.taps} dipasang — ketuk titik ke-${pendingAnchors.length + 1}`
-              : genericSpec.hint
+              : genericSpec.taps === 2
+                ? `Tarik garis dari titik awal ke titik akhir — atau ${genericSpec.hint.charAt(0).toLowerCase()}${genericSpec.hint.slice(1)}`
+                : genericSpec.hint
             : pendingAnchor
-              ? 'Titik pertama dipasang — ketuk titik kedua'
+              ? 'Titik pertama dipasang — tarik ke titik kedua, atau ketuk titik kedua'
               : drawMode === 'fibo'
-                ? 'Ketuk 2 titik (swing high/low) untuk menggambar Fibonacci'
-                : 'Ketuk 2 titik di chart untuk menggambar garis tren'}
+                ? 'Tarik dari swing high ke swing low — atau ketuk 2 titik untuk Fibonacci'
+                : 'Tarik garis dari titik awal ke titik akhir — atau ketuk 2 titik'}
         </div>
       )}
 
