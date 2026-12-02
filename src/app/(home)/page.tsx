@@ -37,7 +37,7 @@ const ContentArticles = dynamic(() => import('@/components/landing/ContentArticl
 const CaraKerjaSection = dynamic(() => import('@/components/landing/CaraKerjaSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const ContohAnalisisSection = dynamic(() => import('@/components/landing/ContohAnalisisSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const UjiStrategiSection = dynamic(() => import('@/components/landing/UjiStrategiSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
-const TradingViewShowcase = dynamic(() => import('@/components/landing/TradingViewShowcase').then(m => ({ default: m.default })), { loading: () => loadingDiv })
+const LuxChartShowcase = dynamic(() => import('@/components/landing/LuxChartShowcase').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const PricingSectionNew = dynamic(() => import('@/components/landing/PricingSectionNew').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const FAQSection = dynamic(() => import('@/components/landing/FAQSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const FinalCTA = dynamic(() => import('@/components/landing/FinalCTA').then(m => ({ default: m.default })), { loading: () => loadingDiv })
@@ -175,11 +175,12 @@ export default function LuxTradeLanding() {
               tanpa signup dulu. */}
           <GuestJournalCTA language={language} />
           <SocialProofBar language={language} />
-          {/* Chart demo live TradingView (direktif Bos 11 Nov: "ganti
-              semuanya ke tradingview mulai dari pine alert") — pengganti
-              PineAlertShowcase. Dipasang tepat setelah hero supaya chart
-              TradingView terlihat begitu user scroll sekali. */}
-          <TradingViewShowcase language={language} />
+          {/* Chart demo live LuxChart (2 Des 2026: widget TradingView
+              DICOPOT — ganti chart custom Luxtradee, sama dengan chart
+              dashboard; drag tekan-tarik-lepas terverifikasi 2 Des).
+              Dipasang tepat setelah hero supaya chart terlihat begitu
+              user scroll sekali. */}
+          <LuxChartShowcase language={language} />
           {/* TrustStats removed — fake data */}
           <PartnerBanner language={language} />
           {/* PERF: 2 widget berat (ssr:false) kini baru fetch chunk saat user
@@ -199,7 +200,7 @@ export default function LuxTradeLanding() {
               karena ini fitur PRO/berbayar. */}
           <UjiStrategiSection language={language} />
           {/* FIX Bos 6 Nov: chart demo dobel bikin bingung → cukup SATU
-              (TradingViewShowcase di atas). */}
+              (LuxChartShowcase di atas). */}
           <PricingSectionNew
             promoCode={promoCode}
             promoActive={promoActive}
