@@ -3268,6 +3268,10 @@ export default function LuxChart({
       pendingRef.current = null
       setPendingAnchor(null)
       clearDragState()
+      /* Otomatis mati (2 Des, permintaan user): habis gambar satu garis,
+         alat langsung nonaktif supaya ketuk berikutnya memilih garis
+         (buka panel setingan), bukan mulai gambar garis baru. */
+      setDrawMode('off')
       requestPrimitiveRedraw()
     }
     /* Alat generik: tambahkan anchor, selesaikan kalau jumlah ketukan terpenuhi. */
@@ -3295,6 +3299,9 @@ export default function LuxChart({
       setDrawings(next)
       setPendingAnchors([])
       clearDragState()
+      /* Otomatis mati (2 Des, permintaan user): sama seperti completeLine
+         di atas — ketuk berikutnya memilih gambar, bukan menggambar lagi. */
+      setDrawMode('off')
       requestPrimitiveRedraw()
     }
     /* Ketuk garis yang sudah ada → pilih (buka panel setingan).
