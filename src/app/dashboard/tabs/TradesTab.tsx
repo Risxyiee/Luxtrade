@@ -615,7 +615,7 @@ function TradesTab({
                     <tr key={trade.id}
                       onClick={() => {
                         /* KLIK BARIS RIWAYAT TRADE → pindah ke tab Grafik
-                           Langsung (chart resmi TradingView). Vela Lab sudah
+                           Langsung (LuxChart). Vela Lab sudah
                            dihapus (direktif Bos 2026-11-11). */
                         onGoToChart?.()
                       }}
@@ -714,13 +714,13 @@ function TradesTab({
                           >
                             <ViewIcon className="w-4 h-4" />
                           </button>
-                          {/* Lihat di Chart — buka tab Grafik Langsung (TradingView) */}
+                          {/* Lihat di Chart — buka tab Grafik Langsung (LuxChart) */}
                           <button
                             onClick={() => {
                               onGoToChart?.()
                             }}
                             className="p-1.5 rounded-lg hover:bg-lux-surface-hover dark:hover:bg-white/10 text-lux-text-secondary dark:text-gray-400 hover:text-sky-400 transition-colors"
-                            title={language === 'id' ? 'Lihat di Chart TradingView' : 'View on TradingView chart'}
+                            title={language === 'id' ? 'Lihat di Chart Luxtradee' : 'View on Luxtradee chart'}
                             aria-label={language === 'id' ? `Lihat trade ${trade.symbol} di chart` : `View trade ${trade.symbol} on chart`}
                           >
                             <CandlestickChart className="w-4 h-4" />

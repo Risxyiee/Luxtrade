@@ -107,7 +107,7 @@ const features: FeatureRow[] = [
     pro: { type: 'text', value: '2x/bulan' },
   },
   {
-    name: { id: 'Chart Resmi TradingView', en: 'Official TradingView Chart' },
+    name: { id: 'Chart Custom Luxtradee (LuxChart)', en: 'Custom Luxtradee Chart (LuxChart)' },
     free: { type: 'text', value: 'XAU, forex, crypto' },
     pro: { type: 'unlimited', label: 'Unlimited' },
   },
