@@ -26,6 +26,10 @@ import { getClientBrowserAsync } from '@/lib/supabase-browser'
  * halaman ini → POST /api/backtest-request (AI cek kelengkapan rules,
  * simpan ke contact_messages, notif Discord ke lux-agent).
  * Fulfillment MANUAL oleh lux-agent: engine Python + data Dukascopy.)
+ * ── KOREKSI 4 Des 2026 (user: "Ya, ubah"): fulfillment kini OTOMATIS
+ * (form AI → dispatch ke VPS → engine jalan → laporan via email dalam
+ * beberapa menit), bukan manual — copy halaman disesuaikan di 6 titik
+ * ("3–5 hari kerja" → "beberapa menit", "manual" → "otomatis").
  * ── KOREKSI HARGA 29 Nov 13:27 WIB (main chat): harga per-test BATAL.
  * Model yang dipakai = LANGGANAN: backtest jadi benefit PRO (Rp35K/bln,
  * tier yang sudah ada). Member PRO dapat 2 backtest/bulan. Tes tambahan
@@ -246,8 +250,8 @@ export default function UjiStrategiPage() {
       icon: Sparkles,
       title: isEnglish ? 'Subscribe to PRO' : 'Langganan PRO',
       body: isEnglish
-        ? 'Rp35K/month. Every PRO member gets 2 backtests a month — a fair quota, because each test is run and read manually.'
-        : 'Rp35K/bulan. Setiap member PRO dapat 2 backtest per bulan — jatah yang wajar, karena tiap tes dijalankan dan dibaca manual.',
+        ? 'Rp35K/month. Every PRO member gets 2 backtests a month — a fair quota, because each test runs a full backtest on our server.'
+        : 'Rp35K/bulan. Setiap member PRO dapat 2 backtest per bulan — jatah yang wajar, karena tiap tes menjalankan backtest penuh di server kami.',
     },
     {
       n: '2',
@@ -260,7 +264,7 @@ export default function UjiStrategiPage() {
     {
       n: '3',
       icon: FileText,
-      title: isEnglish ? 'Full report in 3–5 days' : 'Terima laporan lengkap 3–5 hari',
+      title: isEnglish ? 'Full report in minutes' : 'Terima laporan lengkap dalam beberapa menit',
       body: isEnglish
         ? 'Win rate, profit factor, net result, max drawdown, equity curve — and an honest verdict: worth testing live, or a myth.'
         : 'Win rate, profit factor, net, max drawdown, equity curve — plus verdict jujur: layak diuji live, atau cuma mitos.',
@@ -338,8 +342,8 @@ export default function UjiStrategiPage() {
     {
       q: isEnglish ? 'How many backtests do PRO members get?' : 'Member PRO dapat berapa backtest?',
       a: isEnglish
-        ? '2 full backtests per month, every month you stay subscribed. The quota is fair on purpose — each test is run and read manually, so it cannot be unlimited.'
-        : '2 backtest lengkap per bulan, selama kamu berlangganan. Jatah ini sengaja dibatasi — tiap tes dijalankan dan dibaca manual, jadi tidak bisa unlimited.',
+        ? '2 full backtests per month, every month you stay subscribed. The quota is fair on purpose — each test runs a full backtest on our server, so it cannot be unlimited.'
+        : '2 backtest lengkap per bulan, selama kamu berlangganan. Jatah ini sengaja dibatasi — tiap tes menjalankan backtest penuh di server kami, jadi tidak bisa unlimited.',
     },
     {
       q: isEnglish ? 'What if I need more than 2 tests a month?' : 'Kalau butuh lebih dari 2 tes sebulan?',
@@ -356,8 +360,8 @@ export default function UjiStrategiPage() {
     {
       q: isEnglish ? 'How long does it take?' : 'Berapa lama?',
       a: isEnglish
-        ? '3–5 working days after your rules are confirmed. Manual testing takes time — the engine runs, then a human reads the results before writing your report.'
-        : '3–5 hari kerja setelah rules kamu dikonfirmasi. Tesnya manual — engine jalan, lalu hasilnya dibaca manusia sebelum laporan ditulis.',
+        ? 'A few minutes after your rules are confirmed. The test runs automatically — the engine runs and your report is emailed right away.'
+        : 'Beberapa menit setelah rules kamu dikonfirmasi. Tesnya otomatis — engine jalan dan laporan langsung dikirim via email.',
     },
     {
       q: isEnglish ? 'What data do you test on?' : 'Data apa yang dipakai?',
@@ -464,8 +468,8 @@ export default function UjiStrategiPage() {
                 </h2>
                 <p className="text-white/60 leading-relaxed mb-8">
                   {isEnglish
-                    ? 'The AI reads your rules first — if anything is unclear, it tells you right away. Then the test runs manually and your full report arrives by email in 3–5 working days.'
-                    : 'AI membaca rules kamu dulu — kalau ada yang kurang jelas, langsung dikasih tahu. Lalu tes dijalankan manual dan laporan lengkap dikirim via email dalam 3–5 hari kerja.'}
+                    ? 'The AI reads your rules first — if anything is unclear, it tells you right away. Then the test runs automatically and your full report arrives by email within minutes.'
+                    : 'AI membaca rules kamu dulu — kalau ada yang kurang jelas, langsung dikasih tahu. Lalu tes dijalankan otomatis dan laporan lengkap dikirim via email dalam beberapa menit.'}
                 </p>
                 {formStatus === 'done' ? (
                   <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-6 text-center">
@@ -682,7 +686,7 @@ export default function UjiStrategiPage() {
               </div>
               <p className="mt-6 text-sm text-white/40 flex items-center justify-center gap-2">
                 <Clock className="w-4 h-4" />
-                {isEnglish ? '2 backtests/month for PRO members · Report in 3–5 working days · 1× Lite test free, no subscription' : '2 backtest/bulan untuk member PRO · Laporan 3–5 hari kerja · 1× tes Lite gratis, tanpa langganan'}
+                {isEnglish ? '2 backtests/month for PRO members · Report in minutes · 1× Lite test free, no subscription' : '2 backtest/bulan untuk member PRO · Laporan dalam beberapa menit · 1× tes Lite gratis, tanpa langganan'}
               </p>
             </motion.div>
           </motion.div>
