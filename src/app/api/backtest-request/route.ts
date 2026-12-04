@@ -21,8 +21,9 @@ import {
  * ("kirim rules ke ai aja jangan kesaya diwa ganggu itu", "hapus wa saya
  * disitu"). Alur baru: pembeli isi form di /uji-strategi → AI membaca
  * rules dulu → request tersimpan → lux-agent menjalankan backtest
- * (engine Python + Dukascopy) dan mengirim laporan 3–5 hari kerja
- * via email.
+ * (engine Python + Dukascopy) dan mengirim laporan dalam beberapa
+ * menit via email. [KOREKSI 4 Des 2026: dulu "3-5 hari kerja", pipeline
+ * kini otomatis — lihat /uji-strategi.]
  *
  * GATE GEMINI (user 30 Nov 19:28 WIB): rules HARUS ditangani Gemini —
  * user isi strategi sampai lengkap, Gemini yang menilai + menstrukturkan,
@@ -177,8 +178,9 @@ export async function POST(request: NextRequest) {
 
     // Backtest pertama GRATIS — 50 pendaftar PRO pertama (Business plan
     // founder 30 Nov 2026, Bonus 1). Tandai request ini supaya founder bisa
-    // menghitung klaimnya (fulfillment manual 3–5 hari kerja, kuota 2/bln
-    // TIDAK ditegakkan kode — jadi penanda ini yang jadi hitungannya).
+    // menghitung klaimnya (fulfillment otomatis, laporan dalam beberapa
+    // menit, kuota 2/bln TIDAK ditegakkan kode — jadi penanda ini yang
+    // jadi hitungannya).
     // Syarat klaim: tier PRO + ini request backtest PERTAMA dari email ini +
     // jumlah user PRO saat ini masih <= 50 (masih dalam 50 pendaftar pertama).
     let freeFirst = false
@@ -283,7 +285,7 @@ export async function POST(request: NextRequest) {
       success: true,
       message: dispatchedJobId
         ? 'Rules diterima! Backtest sedang berjalan — laporan lengkap dikirim via email dalam beberapa menit.'
-        : 'Rules diterima! Laporan lengkap dikirim via email dalam 3–5 hari kerja.',
+        : 'Rules diterima! Laporan lengkap dikirim via email setelah backtest selesai.',
       aiCheck,
       dispatched: !!dispatchedJobId,
     })

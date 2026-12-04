@@ -13,7 +13,7 @@ interface UjiStrategiSectionProps {
  * Seksi Uji Strategi (backtest lab) di landing page — 30 Nov 2026.
  * Sebelumnya fitur ini HANYA ada di navbar/sidebar, jadi visitor yang
  * scroll landing page tidak pernah tahu. Seksi ini menampilkan:
- * cara kerja (kirim rules -> AI cek -> hasil 3-5 hari kerja),
+ * cara kerja (kirim rules -> AI cek -> hasil dalam beberapa menit),
  * bukti nyata (backtest v11 XAUUSD H1, 17.738 bar, 2023-2026),
  * dan tier (Lite gratis 1x, PRO 2x/bulan, tes tambahan Rp75rb).
  * Angka bukti = hasil engine Python asli, bukan ilustrasi.
@@ -65,7 +65,7 @@ export default function UjiStrategiSection({ language = 'id' }: UjiStrategiSecti
             },
             {
               icon: BarChart3,
-              title: isEn ? '3. Results in 3–5 working days' : '3. Hasil 3–5 hari kerja',
+              title: isEn ? '3. Results in minutes' : '3. Hasil dalam beberapa menit',
               desc: isEn
                 ? 'You get win rate, profit factor, net P/L, max drawdown and a verdict: worth trading or not.'
                 : 'Kamu dapat win rate, profit factor, net P/L, max drawdown, dan verdict: layak dipakai atau tidak.',

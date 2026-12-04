@@ -483,7 +483,7 @@ function CheckoutContent() {
               <h2 className="text-2xl font-bold text-white mb-2">Pembayaran Berhasil! 🎉</h2>
               <p className="text-white/60 text-sm mb-2">
                 {isBacktestExtra ? (
-                  <>Tes backtest tambahan sudah dibayar. <strong className="text-amber-400">Kirim rules strategimu lewat form AI</strong> — laporan lengkap sampai 3–5 hari kerja.</>
+                  <>Tes backtest tambahan sudah dibayar. <strong className="text-amber-400">Kirim rules strategimu lewat form AI</strong> — laporan lengkap sampai dalam beberapa menit.</>
                 ) : (
                   <>Paket <strong className="text-amber-400">{planLabel}</strong> sudah aktif.</>
                 )}
