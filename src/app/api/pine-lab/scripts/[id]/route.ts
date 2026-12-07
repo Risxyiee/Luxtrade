@@ -16,6 +16,7 @@ import {
   activeLimitMessage,
   sourceTooLargeMessage,
 } from '@/lib/pine-lab/config'
+import { activeScriptLimitFor, getPineLabTier } from '@/lib/pine-lab/limits'
 
 export const dynamic = 'force-dynamic'
 
@@ -80,8 +81,11 @@ export async function PATCH(
       patch.last_error = null // reset error saat toggle aktif
     }
 
-    // Toggle AKTIF → cek kuota aktif (kecuali sedang menonaktifkan)
+    // Toggle AKTIF → cek kuota aktif tier user (kecuali sedang menonaktifkan)
+    // Free: 1 aktif; PRO: tanpa batas (null).
     if (patch.active === true) {
+      const tier = await getPineLabTier(user.id, user.email)
+      const activeLimit = activeScriptLimitFor(tier)
       const { count: act, error: aErr } = await admin
         .from('pine_scripts')
         .select('id', { count: 'exact', head: true })
@@ -91,8 +95,8 @@ export async function PATCH(
       if (aErr) {
         return NextResponse.json({ error: 'Gagal cek kuota aktif.' }, { status: 500 })
       }
-      if ((act ?? 0) >= PINE_LAB_CONFIG.MAX_ACTIVE_SCRIPTS) {
-        return NextResponse.json({ error: activeLimitMessage() }, { status: 400 })
+      if (activeLimit !== null && (act ?? 0) >= activeLimit) {
+        return NextResponse.json({ error: activeLimitMessage(activeLimit) }, { status: 400 })
       }
     }
 

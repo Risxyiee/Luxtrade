@@ -16,7 +16,15 @@ import {
   PINE_LAB_CONFIG,
   activeLimitMessage,
   sourceTooLargeMessage,
+  totalLimitMessage,
 } from '@/lib/pine-lab/config'
+import {
+  activeScriptLimitFor,
+  countSignalsThisWeek,
+  getPineLabTier,
+  signalLimitFor,
+  totalScriptLimitFor,
+} from '@/lib/pine-lab/limits'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,7 +43,19 @@ export async function GET(request: NextRequest) {
       console.error('[pine-lab/scripts GET] DB error:', error.message)
       return NextResponse.json({ error: 'Gagal memuat script (tabel belum dibuat? Jalankan SQL migrasi).' }, { status: 500 })
     }
-    return NextResponse.json({ items: data ?? [] })
+    // Kuota tier user (dipakai halaman untuk tampilkan sisa sinyal/script)
+    const tier = await getPineLabTier(user.id, user.email)
+    const signalsUsedThisWeek = await countSignalsThisWeek(admin, user.id)
+    return NextResponse.json({
+      items: data ?? [],
+      quota: {
+        tier,
+        maxActiveScripts: activeScriptLimitFor(tier),
+        maxTotalScripts: totalScriptLimitFor(tier),
+        signalsUsedThisWeek,
+        signalsPerWeek: signalLimitFor(tier),
+      },
+    })
   } catch (e) {
     console.error('[pine-lab/scripts GET]', e)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
@@ -69,7 +89,10 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // ── Kuota (query DIFILTER user_id) ──
+    // ── Kuota tier (query DIFILTER user_id) ──
+    // Free: 1 aktif / 10 total; PRO: tanpa batas (null).
+    const tier = await getPineLabTier(user.id, user.email)
+    const totalLimit = totalScriptLimitFor(tier)
     const { count: total, error: cErr } = await admin
       .from('pine_scripts')
       .select('id', { count: 'exact', head: true })
@@ -77,14 +100,12 @@ export async function POST(request: NextRequest) {
     if (cErr) {
       return NextResponse.json({ error: 'Gagal cek kuota (DB belum siap).' }, { status: 500 })
     }
-    if ((total ?? 0) >= PINE_LAB_CONFIG.MAX_TOTAL_SCRIPTS) {
-      return NextResponse.json(
-        { error: `Batas ${PINE_LAB_CONFIG.MAX_TOTAL_SCRIPTS} script tercapai. Hapus script lama dulu.` },
-        { status: 400 }
-      )
+    if (totalLimit !== null && (total ?? 0) >= totalLimit) {
+      return NextResponse.json({ error: totalLimitMessage(totalLimit) }, { status: 400 })
     }
 
     if (active) {
+      const activeLimit = activeScriptLimitFor(tier)
       const { count: act, error: aErr } = await admin
         .from('pine_scripts')
         .select('id', { count: 'exact', head: true })
@@ -93,8 +114,8 @@ export async function POST(request: NextRequest) {
       if (aErr) {
         return NextResponse.json({ error: 'Gagal cek kuota aktif.' }, { status: 500 })
       }
-      if ((act ?? 0) >= PINE_LAB_CONFIG.MAX_ACTIVE_SCRIPTS) {
-        return NextResponse.json({ error: activeLimitMessage() }, { status: 400 })
+      if (activeLimit !== null && (act ?? 0) >= activeLimit) {
+        return NextResponse.json({ error: activeLimitMessage(activeLimit) }, { status: 400 })
       }
     }
 

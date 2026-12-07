@@ -13,7 +13,9 @@
  *   - Ringkasan Discord admin TIDAK dikirim tiap siklus (biar tidak
  *     spam 12x/jam): hanya saat ada sinyal baru / masalah, plus
  *     1 heartbeat per jam (menit 0-4).
- *   - Jalankan SEMUA script aktif dari SEMUA user ber-flag.
+ *   - Jalankan SEMUA script aktif dari SEMUA user (7 Des 2026 —
+ *     flag pine_lab manual TIDAK dipakai lagi; semua user login
+ *     boleh pakai, Free dibatasi 1 script + 5 sinyal/minggu).
  *   - Tiap script dieksekusi dalam sandbox Lux Engine (deadline 2 dtk,
  *     cap bar/event) + try/catch per script — SATU script gagal TIDAK
  *     menghentikan yang lain.
@@ -41,7 +43,10 @@ import { getSupabaseAdmin } from '@/lib/supabase-admin-alt'
 import { pushToUser } from '@/lib/push-notify'
 import { sendAdminNotification } from '@/lib/admin-notify'
 import { ADMIN_EMAILS } from '@/lib/admin-auth'
-import { PINE_LAB_CONFIG, PINE_LAB_FLAG } from '@/lib/pine-lab/config'
+import { PINE_LAB_CONFIG } from '@/lib/pine-lab/config'
+import { canPushSignal, countSignalsThisWeek } from '@/lib/pine-lab/limits'
+import type { PineLabTier } from '@/lib/pine-lab/limits'
+import { isUserPro } from '@/lib/pro-check'
 import { closedBars, fetchCandles, makeEventId } from '@/lib/pine-lab/runner'
 import { runLuxScript } from '@/engine/lux'
 import type { LuxCandle } from '@/engine/lux'
@@ -76,10 +81,10 @@ async function notifyAdmin(body: string): Promise<void> {
 
 /**
  * Resolve email admin (ADMIN_EMAILS) → user ID Supabase via auth admin
- * API. Cron tidak punya session login, jadi bypass "email admin" pada
- * gerbang halaman tidak bisa dipakai langsung — email harus dipetakan
- * ke user ID dulu. Gagal resolve = [] (non-kritis; user ber-flag
- * seed manual tetap jalan seperti biasa).
+ * API. Dipakai untuk tier PRO akun admin di cron (cron tidak punya
+ * session login, jadi cek email di getPineLabTier tidak bisa dipakai
+ * langsung — email harus dipetakan ke user ID dulu). Gagal resolve = []
+ * (non-kritis; akun admin yang gagal resolve jatuh ke isUserPro).
  */
 async function resolveAdminUserIds(
   admin: SupabaseClient
@@ -154,29 +159,20 @@ async function runCycle(): Promise<NextResponse> {
   const minuteNow = Math.floor(Date.now() / 60_000) % 60
 
   const t0 = Date.now()
-  const summary: Record<string, unknown> = { scripts: 0, ok: 0, failed: 0, eventsNew: 0, pushed: 0 }
+  const summary: Record<string, unknown> = { scripts: 0, ok: 0, failed: 0, eventsNew: 0, pushed: 0, limited: 0 }
   const failures: string[] = []
 
+  // Kuota per user selama 1 siklus (tier + pemakaian minggu ini) —
+  // di-cache supaya 1 user dgn banyak script tidak dihitung berulang.
+  const userQuota = new Map<string, { tier: PineLabTier; used: number }>()
+
   try {
-    // ── 1) User ber-flag pine_lab ──
-    const { data: flagRows, error: fErr } = await admin
-      .from('user_flags')
-      .select('user_id')
-      .eq('flag', PINE_LAB_FLAG)
-    if (fErr) {
-      await notifyAdmin(`🚨 Pine Lab · ${wibStamp()} WIB — siklus GAGAL: tabel user_flags bermasalah: ${String(fErr.message).slice(0, 150)}`)
-      return NextResponse.json({ error: `user_flags belum siap: ${fErr.message}` }, { status: 500 })
-    }
-    const flagged = new Set((flagRows ?? []).map((r) => String(r.user_id)))
+    // ── 1) Semua user login boleh pakai Pine Lab (7 Des 2026 — flag
+    //    pine_lab manual TIDAK dipakai lagi). Akun admin di-resolve
+    //    ke user ID untuk tier PRO (bebas cap) di langkah 6. ──
+    const adminIds = new Set(await resolveAdminUserIds(admin))
 
-    // ── BYPASS ADMIN: email admin ikut dijalankan walau flag belum
-    //    di-seed manual di user_flags (pola access.ts — akun Bos
-    //    tidak pernah boleh ter-skip oleh lupa seed SQL).
-    const adminIds = await resolveAdminUserIds(admin)
-    for (const id of adminIds) flagged.add(id)
-    if (!flagged.size) return NextResponse.json({ ...summary, skipped: 'tidak ada user ber-flag' })
-
-    // ── 2) Semua script AKTIF milik user ber-flag ──
+    // ── 2) Semua script AKTIF (semua user) ──
     const { data: scripts, error: sErr } = await admin
       .from('pine_scripts')
       .select('id, user_id, name, symbol, source')
@@ -185,7 +181,7 @@ async function runCycle(): Promise<NextResponse> {
       await notifyAdmin(`🚨 Pine Lab · ${wibStamp()} WIB — siklus GAGAL: tabel pine_scripts bermasalah: ${String(sErr.message).slice(0, 150)}`)
       return NextResponse.json({ error: `pine_scripts belum siap: ${sErr.message}` }, { status: 500 })
     }
-    const mine = (scripts ?? []).filter((s) => flagged.has(String(s.user_id)))
+    const mine = scripts ?? []
     summary.scripts = mine.length
     if (!mine.length) return NextResponse.json({ ...summary, skipped: 'tidak ada script aktif' })
 
@@ -277,7 +273,21 @@ async function runCycle(): Promise<NextResponse> {
       }
 
       // ── 6) Event BARU saja → dedupe DB → push ke pemilik ──
+      // Cap sinyal Free (5/minggu, rolling): tier + pemakaian dihitung
+      // SEBELUM upsert — tiap event fresh menambah 1 baris dedupe,
+      // jadi `used` dinaikkan per event yang diproses (push atau skip).
+      // Event kena cap tetap tercatat di dedupe (tidak dipush, tidak
+      // muncul lagi siklus berikut) — sama seperti script nonaktif.
       if (events.length) {
+        const uid = String(script.user_id)
+        let q = userQuota.get(uid)
+        if (!q) {
+          const tier: PineLabTier =
+            adminIds.has(uid) || (await isUserPro(uid)) ? 'pro' : 'free'
+          const used = tier === 'pro' ? 0 : await countSignalsThisWeek(admin, uid)
+          q = { tier, used }
+          userQuota.set(uid, q)
+        }
         const rows = events.map((ev) => ({
           user_id: script.user_id,
           script_id: script.id,
@@ -309,6 +319,7 @@ async function runCycle(): Promise<NextResponse> {
         const freshNewestFirst = [...fresh].sort((a, b) => b.time - a.time)
         let pushNoSubs = 0
         let pushFailed = 0
+        let pushLimited = 0
         for (const ev of freshNewestFirst.slice(0, 3)) {
           // maks 3 push per script per siklus (anti-spam) — TERBARU
           // diprioritaskan; tiap event tetap dipush maksimal sekali
@@ -316,6 +327,14 @@ async function runCycle(): Promise<NextResponse> {
           // tidak menambah volume push, hanya mempercepat deteksi.
           // Sisanya TIDAK ditandai hilang diam-diam: dihitung &
           // dilaporkan ke ringkasan admin di langkah 8.
+          // Cap Free: `used` = sinyal tercatat SEBELUM event ini.
+          // Event ini menambah 1 baris dedupe apa pun hasilnya.
+          const allowed = canPushSignal(q.tier, q.used)
+          q.used += 1
+          if (!allowed) {
+            pushLimited++
+            continue
+          }
           const res = await pushToUser(
             admin,
             String(script.user_id),
@@ -342,6 +361,9 @@ async function runCycle(): Promise<NextResponse> {
         }
         if (pushFailed > 0) {
           summary.pushFailed = ((summary.pushFailed as number) ?? 0) + pushFailed
+        }
+        if (pushLimited > 0) {
+          summary.limited = ((summary.limited as number) ?? 0) + pushLimited
         }
       }
     }
@@ -381,6 +403,9 @@ async function runCycle(): Promise<NextResponse> {
         }
         if ((summary.pushFailed as number) > 0) {
           line += ` · ❌ ${summary.pushFailed} push gagal kirim (cek log CF)`
+        }
+        if ((summary.limited as number) > 0) {
+          line += ` · ⏭️ ${summary.limited} sinyal tidak di-push (batas Free 5/minggu — upgrade PRO)`
         }
         lines.push(line)
       }

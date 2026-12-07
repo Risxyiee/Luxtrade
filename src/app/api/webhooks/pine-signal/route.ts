@@ -34,6 +34,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-alt'
 import { pushToUser } from '@/lib/push-notify'
 import { makeEventId } from '@/lib/pine-lab/runner'
+import {
+  canPushSignal,
+  countSignalsThisWeek,
+  getPineLabTier,
+} from '@/lib/pine-lab/limits'
 import { getSecret } from '@/lib/supabase/admin'
 
 export const dynamic = 'force-dynamic'
@@ -148,6 +153,15 @@ export async function POST(request: NextRequest) {
   // ── 3) event_id — hitung di server dengan fungsi YANG SAMA dengan cron ──
   const eventId = makeEventId(scriptId, { time, title })
 
+  // ── 3b) Cap sinyal Free (5/minggu, rolling) — hitung SEBELUM dedupe
+  // (canPushSignal: used = sinyal tercatat SEBELUM event ini).
+  // Baris dedupe di langkah 4 TETAP dicatat walau kena cap — event
+  // dikonsumsi (tidak dipush, tidak muncul lagi) — sama seperti cron.
+  const { data: owner } = await admin.auth.admin.getUserById(userId)
+  const tier = await getPineLabTier(userId, owner?.user?.email ?? null)
+  const usedThisWeek = tier === 'pro' ? 0 : await countSignalsThisWeek(admin, userId)
+  const allowed = canPushSignal(tier, usedThisWeek)
+
   // ── 4) Dedupe DB SEBELUM push (upsert ignoreDuplicates) ──
   // Baris yang balik HANYA bila benar-benar baru; kalau kosong berarti
   // event ini sudah dikirim (oleh cron jam-an atau webhook sebelumnya).
@@ -176,6 +190,19 @@ export async function POST(request: NextRequest) {
       sent: 0,
       duplicate: false,
       reason: 'script_inactive',
+    })
+  }
+
+  // Batas sinyal Free minggu ini tercapai: event sudah dicatat di
+  // dedupe (tidak akan diproses lagi), tapi tidak dipush.
+  if (!allowed) {
+    return NextResponse.json({
+      ok: true,
+      event_id: eventId,
+      pushed: false,
+      sent: 0,
+      duplicate: false,
+      reason: 'weekly_limit',
     })
   }
 
