@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requirePineLab } from '@/lib/pine-lab/access'
+import { getPineLabTier, signalLimitFor } from '@/lib/pine-lab/limits'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,6 +9,12 @@ export const dynamic = 'force-dynamic'
  * tidak ada data user lain di sini.
  * Status per event: SIGNAL → Sinyal, ENTRY → Aktif, SL_HIT → SL Hit,
  * TP_HIT → TP Hit, CLOSE → Tutup.
+ *
+ * ATURAN SAMA seperti Pine Lab (keputusan Bos 8 Des 21:39 WIB):
+ * Free dibatasi 5 sinyal/minggu (rolling 7 hari), PRO tanpa batas.
+ * Yang ditampilkan ke Free = 5 sinyal tertua dalam jendela 7 hari —
+ * persis set yang lolos cap push (canPushSignal di webhook), jadi
+ * halaman tidak membocorkan sinyal di luar jatah. PRO lihat 30 terbaru.
  */
 
 const STATUS_LABEL: Record<string, string> = {
@@ -23,21 +30,60 @@ export async function GET(request: NextRequest) {
   if (gate instanceof NextResponse) return gate
   const { user, admin } = gate
 
-  const { data, error } = await admin
-    .from('trade_signals')
-    .select('id, script_id, event, direction, symbol, timeframe, signal_time, entry, sl, tp, title, message, created_at')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(30)
-  if (error) {
-    const msg = String((error as any)?.message || error)
-    if (msg.includes('trade_signals') && (msg.includes('does not exist') || msg.includes('relation'))) {
-      return NextResponse.json({ ok: false, error: 'table_missing' }, { status: 500 })
+  const tier = await getPineLabTier(user.id, user.email)
+  const perWeek = signalLimitFor(tier) // null = PRO tanpa batas, 5 = Free
+
+  const cols = 'id, script_id, event, direction, symbol, timeframe, signal_time, entry, sl, tp, title, message, created_at'
+  let rows: any[] = []
+  let usedThisWeek = 0
+  if (tier === 'free' && perWeek !== null) {
+    const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
+    const { count } = await admin
+      .from('trade_signals')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .gte('created_at', since)
+    usedThisWeek = count ?? 0
+    // 5 tertua dalam jendela = set yang lolos cap; tampilkan terbaru dulu.
+    const { data, error } = await admin
+      .from('trade_signals')
+      .select(cols)
+      .eq('user_id', user.id)
+      .gte('created_at', since)
+      .order('created_at', { ascending: true })
+      .limit(perWeek)
+    if (error) {
+      const msg = String((error as any)?.message || error)
+      if (msg.includes('trade_signals') && (msg.includes('does not exist') || msg.includes('relation'))) {
+        return NextResponse.json({ ok: false, error: 'table_missing' }, { status: 500 })
+      }
+      return NextResponse.json({ ok: false, error: 'db_error' }, { status: 500 })
     }
-    return NextResponse.json({ ok: false, error: 'db_error' }, { status: 500 })
+    rows = [...(data ?? [])].reverse()
+  } else {
+    const { data, error } = await admin
+      .from('trade_signals')
+      .select(cols)
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(30)
+    if (error) {
+      const msg = String((error as any)?.message || error)
+      if (msg.includes('trade_signals') && (msg.includes('does not exist') || msg.includes('relation'))) {
+        return NextResponse.json({ ok: false, error: 'table_missing' }, { status: 500 })
+      }
+      return NextResponse.json({ ok: false, error: 'db_error' }, { status: 500 })
+    }
+    rows = data ?? []
+    const since = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
+    const { count } = await admin
+      .from('trade_signals')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .gte('created_at', since)
+    usedThisWeek = count ?? 0
   }
 
-  const rows = data ?? []
   const scriptIds = [...new Set(rows.map((r: any) => r.script_id).filter(Boolean))]
   let names: Record<string, string> = {}
   if (scriptIds.length > 0) {
@@ -65,5 +111,9 @@ export async function GET(request: NextRequest) {
     script_name: names[r.script_id as string] ?? '',
   }))
 
-  return NextResponse.json({ ok: true, items })
+  return NextResponse.json({
+    ok: true,
+    items,
+    quota: { tier, signalsUsedThisWeek: usedThisWeek, signalsPerWeek: perWeek },
+  })
 }

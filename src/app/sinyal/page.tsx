@@ -54,6 +54,7 @@ function statusClass(status: string): string {
 
 export default function SinyalPage() {
   const [items, setItems] = useState<SignalItem[]>([])
+  const [quota, setQuota] = useState<{ tier: string; signalsUsedThisWeek: number; signalsPerWeek: number | null } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -65,7 +66,7 @@ export default function SinyalPage() {
         if (!r.ok) throw new Error(j?.error || 'gagal memuat sinyal')
         return j
       })
-      .then((j) => { if (!cancelled) setItems(j.items ?? []) })
+      .then((j) => { if (!cancelled) { setItems(j.items ?? []); setQuota(j.quota ?? null) } })
       .catch((e) => { if (!cancelled) setError(e?.message || 'gagal memuat sinyal') })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
@@ -85,6 +86,22 @@ export default function SinyalPage() {
             Pine Lab →
           </Link>
         </div>
+
+        {!loading && !error && quota && quota.tier === 'free' && quota.signalsPerWeek !== null && (
+          <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+            <p className="text-xs text-white/70">
+              Sinyal minggu ini: <span className="font-bold text-white">{quota.signalsUsedThisWeek}/{quota.signalsPerWeek}</span>
+              {quota.signalsUsedThisWeek >= quota.signalsPerWeek
+                ? ' — jatah Free minggu ini habis, sinyal baru muncul minggu depan.'
+                : ' — Free dibatasi 5 sinyal/minggu.'}
+            </p>
+            {quota.signalsUsedThisWeek >= quota.signalsPerWeek && (
+              <Link href="/pricing" className="text-xs text-blue-400 hover:text-blue-300">
+                Upgrade ke PRO untuk sinyal tanpa batas →
+              </Link>
+            )}
+          </div>
+        )}
 
         {loading && (
           <p className="text-white/50 text-sm mt-8">Memuat sinyal…</p>
