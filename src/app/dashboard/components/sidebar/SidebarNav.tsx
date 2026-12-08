@@ -5,7 +5,7 @@ import {
   BarChart3, Activity, Calendar, BookOpen, Eye,
   Newspaper, CalendarDays, Trophy, Target, Grid3X3, PieChart,
   Brain, FileText, Flame, Heart, Users, CreditCard, CandlestickChart,
-  Rocket, Shield, Gift, ChevronDown, FlaskConical, BellRing
+  Rocket, Shield, Gift, ChevronDown, FlaskConical, BellRing, Signal
 } from 'lucide-react'
 
 /** Preferensi grup terbuka/tutup — disimpan di browser (localStorage). */
@@ -52,6 +52,7 @@ const menuItems = [
   { id: 'targets', label: 'Targets', labelId: 'Target', icon: Target, category: 'alat', proOnly: false },
   { id: 'uji-strategi', label: 'Strategy Backtest', labelId: 'Uji Strategi', icon: FlaskConical, category: 'alat', proOnly: false, href: '/uji-strategi' },
   { id: 'pine-lab', label: 'Pine Lab', labelId: 'Pine Lab', icon: BellRing, category: 'alat', proOnly: false, href: '/pine-lab' },
+  { id: 'sinyal', label: 'Signals', labelId: 'Sinyal', icon: Signal, category: 'alat', proOnly: false, href: '/sinyal' },
 
   { id: 'ai', label: 'AI Insights', labelId: 'Insight AI', icon: Brain, category: 'lanjutan', proOnly: true },
   { id: 'score', label: 'Trading Score', labelId: 'Skor Trading', icon: Trophy, category: 'lanjutan', proOnly: false },
