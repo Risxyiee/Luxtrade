@@ -1,8 +1,7 @@
-import { NextResponse } from 'next/server'
-import { getSupabaseAdmin } from '@/lib/server/supabase-admin'
-import { requirePineLab } from '@/lib/server/pine-lab-auth'
+import { NextRequest, NextResponse } from 'next/server'
+import { requirePineLab } from '@/lib/pine-lab/access'
 
-export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
 /* GET /api/signals/latest — sinyal v11 terbaru milik user yang login.
  * Dibaca halaman /sinyal. Hanya sinyal milik sendiri (filter user_id);
@@ -19,14 +18,11 @@ const STATUS_LABEL: Record<string, string> = {
   CLOSE: 'Tutup',
 }
 
-export async function GET() {
-  const auth = await requirePineLab()
-  if ('error' in auth) {
-    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status })
-  }
-  const { user } = auth
+export async function GET(request: NextRequest) {
+  const gate = await requirePineLab(request)
+  if (gate instanceof NextResponse) return gate
+  const { user, admin } = gate
 
-  const admin = getSupabaseAdmin()
   const { data, error } = await admin
     .from('trade_signals')
     .select('id, script_id, event, direction, symbol, timeframe, signal_time, entry, sl, tp, title, message, created_at')

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getSecret } from '@/lib/server/secrets'
-import { getSupabaseAdmin } from '@/lib/server/supabase-admin'
-import { getSupabaseUser } from '@/lib/server/supabase'
-import { pushToUser } from '@/lib/server/push'
-import { getPineLabTier, canPushSignal } from '@/lib/pine-lab/limits'
-import { makeEventId } from '@/lib/server/pine-cron'
+import { getSupabaseAdmin } from '@/lib/supabase-admin-alt'
+import { pushToUser } from '@/lib/push-notify'
+import { makeEventId } from '@/lib/pine-lab/runner'
+import { canPushSignal, getPineLabTier } from '@/lib/pine-lab/limits'
+import { getSecret } from '@/lib/supabase/admin'
 
-export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 /* POST /api/webhooks/v11-signal — terima sinyal realtime dari cBot v11.
  * Dipakai cBot (VPS) untuk tiap event lifecycle: SIGNAL (setup
@@ -47,9 +47,9 @@ function asText(v: unknown, max: number): string | null {
 }
 
 export async function POST(req: NextRequest) {
-  const secret = await getSecret('PINE_WEBHOOK_SECRET')
-  const header = req.headers.get('x-webhook-secret')?.trim()
-  if (!secret || header !== secret) {
+  const secret = (await getSecret('PINE_WEBHOOK_SECRET') ?? '').trim()
+  const header = String(req.headers.get('x-webhook-secret') || '').trim()
+  if (!secret || !header || header !== secret) {
     return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 })
   }
 
@@ -91,38 +91,43 @@ export async function POST(req: NextRequest) {
     : eventMs
 
   const admin = getSupabaseAdmin()
+  if (!admin) {
+    return NextResponse.json({ ok: false, error: 'server_config' }, { status: 500 })
+  }
   const { data: script, error: scriptErr } = await admin
     .from('pine_scripts')
     .select('id, user_id, name, symbol, active')
     .eq('id', scriptId)
-    .maybeSingle()
-  if (scriptErr) {
-    return NextResponse.json({ ok: false, error: 'db_error' }, { status: 500 })
-  }
-  if (!script) {
+    .single()
+  if (scriptErr || !script) {
     return NextResponse.json({ ok: false, error: 'script_not_found' }, { status: 404 })
   }
 
-  const userId = script.user_id as string
+  const userId = String(script.user_id)
+  const scriptName = String(script.name || scriptId).slice(0, 60)
   const eventId = makeEventId(scriptId, { time: eventMs, title })
 
-  // Jatah sinyal mingguan (Free 5 / 7 hari) — dihitung SEBELUM insert,
-  // supaya event ini tidak ikut terhitung (pola yang sama seperti
-  // /api/webhooks/pine-signal).
-  const tier = await getPineLabTier(userId, false)
-  const sevenDaysAgo = new Date(now - 7 * 24 * 3600 * 1000).toISOString()
-  const { count: usedCount } = await admin
-    .from('trade_signals')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .gte('created_at', sevenDaysAgo)
-  const used = typeof usedCount === 'number' ? usedCount : 0
+  // Cap sinyal Free (5/minggu, rolling) — hitung SEBELUM dedupe
+  // (canPushSignal: used = sinyal tercatat SEBELUM event ini).
+  const { data: owner } = await admin.auth.admin.getUserById(userId)
+  const tier = await getPineLabTier(userId, owner?.user?.email ?? null)
+  let usedThisWeek = 0
+  if (tier !== 'pro') {
+    const sevenDaysAgo = new Date(now - 7 * 24 * 3600 * 1000).toISOString()
+    const { count } = await admin
+      .from('trade_signals')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .gte('created_at', sevenDaysAgo)
+    usedThisWeek = count ?? 0
+  }
+  const allowed = canPushSignal(tier, usedThisWeek)
 
   // Simpan (dedupe: kiriman ulang cBot tidak dobel).
   const { data: inserted, error: insErr } = await admin
     .from('trade_signals')
     .upsert(
-      {
+      [{
         user_id: userId,
         script_id: scriptId,
         event_id: eventId,
@@ -137,11 +142,10 @@ export async function POST(req: NextRequest) {
         title,
         message,
         source,
-      },
+      }],
       { onConflict: 'user_id,script_id,event_id', ignoreDuplicates: true },
     )
     .select('id')
-    .maybeSingle()
   if (insErr) {
     // Tabel belum ada (migrasi belum dijalankan) — beri tahu dengan jelas.
     const msg = String((insErr as any)?.message || insErr)
@@ -150,7 +154,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: false, error: 'db_error' }, { status: 500 })
   }
-  if (!inserted) {
+  if (!inserted || inserted.length === 0) {
     return NextResponse.json({ ok: true, pushed: false, duplicate: true })
   }
 
@@ -172,22 +176,46 @@ export async function POST(req: NextRequest) {
   if (!script.active) {
     return NextResponse.json({ ok: true, pushed: false, reason: 'script_inactive' })
   }
-  if (!canPushSignal(tier, used)) {
-    return NextResponse.json({ ok: true, pushed: false, reason: 'weekly_limit' })
+  if (!allowed) {
+    return NextResponse.json({
+      ok: true,
+      event_id: eventId,
+      pushed: false,
+      sent: 0,
+      duplicate: false,
+      reason: 'weekly_limit',
+    })
   }
 
-  // Push ke pemilik script (pola yang sama seperti pine-signal).
-  const scriptName = typeof script.name === 'string' && script.name.trim()
-    ? script.name.trim()
-    : 'Sinyal v11'
-  const pushBody = `[${symbol} ${timeframe}] ${title}: ${message}`
-  let sent = false
-  try {
-    const userRes = await getSupabaseUser(admin, userId)
-    const email = (userRes as any)?.data?.user?.email as string | undefined
-    sent = await pushToUser(userId, email, `Lux Lab · ${scriptName}`, pushBody)
-  } catch {
-    sent = false
+  // Push ke pemilik script (pola persis pine-signal).
+  const res = await pushToUser(
+    admin,
+    userId,
+    {
+      title: `Lux Lab · ${scriptName}`,
+      body: `[${symbol} ${timeframe}] ${title}: ${message}`.slice(0, 220),
+      tag: 'v11-signal',
+      url: '/sinyal',
+      type: 'pine-lab',
+    },
+    { dedupe: false }, // dedupe SUDAH oleh trade_signals DB-level
+  )
+
+  if (res.skipped === 'no-subs') {
+    return NextResponse.json({
+      ok: true,
+      event_id: eventId,
+      pushed: false,
+      sent: 0,
+      duplicate: false,
+      reason: 'no-subs',
+    })
   }
-  return NextResponse.json({ ok: true, pushed: true, sent })
+  return NextResponse.json({
+    ok: true,
+    event_id: eventId,
+    pushed: res.sent > 0,
+    sent: res.sent,
+    duplicate: false,
+  })
 }
