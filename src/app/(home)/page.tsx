@@ -37,6 +37,7 @@ const ContentArticles = dynamic(() => import('@/components/landing/ContentArticl
 const CaraKerjaSection = dynamic(() => import('@/components/landing/CaraKerjaSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const ContohAnalisisSection = dynamic(() => import('@/components/landing/ContohAnalisisSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const UjiStrategiSection = dynamic(() => import('@/components/landing/UjiStrategiSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
+const PineLabSection = dynamic(() => import('@/components/landing/PineLabSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const LuxChartShowcase = dynamic(() => import('@/components/landing/LuxChartShowcase').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const PricingSectionNew = dynamic(() => import('@/components/landing/PricingSectionNew').then(m => ({ default: m.default })), { loading: () => loadingDiv })
 const FAQSection = dynamic(() => import('@/components/landing/FAQSection').then(m => ({ default: m.default })), { loading: () => loadingDiv })
@@ -199,6 +200,11 @@ export default function LuxTradeLanding() {
               scroll landing page tidak pernah tahu. Ditaruh sebelum Pricing
               karena ini fitur PRO/berbayar. */}
           <UjiStrategiSection language={language} />
+          {/* Pine Lab di landing page — 8 Des 2026. Sebelumnya fitur ini
+              cuma ada di /pine-lab, visitor yang scroll landing page tidak
+              pernah tahu. Ditaruh setelah Uji Strategi (sama-sama "Lab")
+              dan sebelum Pricing karena ini fitur PRO/berbayar. */}
+          <PineLabSection language={language} />
           {/* FIX Bos 6 Nov: chart demo dobel bikin bingung → cukup SATU
               (LuxChartShowcase di atas). */}
           <PricingSectionNew
