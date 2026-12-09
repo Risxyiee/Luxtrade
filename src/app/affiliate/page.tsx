@@ -63,6 +63,20 @@ interface Signup {
   isPro: boolean
 }
 
+// Satu baris pelacak detail: semua user lewat link ini, lengkap dengan
+// tanggal daftar, status PRO saat ini, paket + komisi + tanggal komisi.
+interface Tracked {
+  id: string
+  referredEmail: string | null
+  referredName: string | null
+  joinedAt: string
+  isPro: boolean
+  subscriptionType: string | null
+  commissionAmount: number | null
+  commissionStatus: string | null
+  commissionDate: string | null
+}
+
 interface Referral {
   id: string
   referredEmail: string | null
@@ -139,6 +153,7 @@ export default function AffiliatePage() {
   const [affiliateData, setAffiliateData] = useState<AffiliateMe | null>(null)
   const [referrals, setReferrals] = useState<Referral[]>([])
   const [signups, setSignups] = useState<Signup[]>([])
+  const [tracked, setTracked] = useState<Tracked[]>([])
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
 
   // Loading states
@@ -202,6 +217,7 @@ export default function AffiliatePage() {
       const data = await res.json()
       setReferrals(data.referrals ?? [])
       setSignups(data.signups ?? [])
+      setTracked(data.tracked ?? [])
     } catch {
       toast.error('Gagal memuat data referral')
     } finally {
@@ -533,7 +549,7 @@ export default function AffiliatePage() {
         {/* ── 3.5 Realtime Activity Feed — DIHAPUS (F2): socket.io sumber
              event-nya tidak pernah ada di prod, section ini permanen kosong ── */}
 
-        {/* ── 4. Referral History Table ──────────────────────────── */}
+        {/* ── 4. Pelacak Referral (detail) ────────────────────────── */}
         <motion.section
           initial="hidden"
           animate="visible"
@@ -544,82 +560,14 @@ export default function AffiliatePage() {
           <Card className="border-white/10 bg-white/5 backdrop-blur-sm">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg font-semibold">
-                Riwayat Referral
+                Pelacak Referral
               </CardTitle>
             </CardHeader>
             <CardContent>
               {referralsLoading ? (
                 <ReferralTableSkeleton />
-              ) : referrals.length === 0 ? (
-                <EmptyState message="Belum ada referral yang terdaftar." />
-              ) : (
-                <div className="max-h-96 overflow-y-auto custom-scrollbar">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="border-white/10 hover:bg-transparent">
-                        <TableHead className="text-white/60">Email</TableHead>
-                        <TableHead className="text-white/60">Tanggal</TableHead>
-                        <TableHead className="text-white/60 hidden sm:table-cell">
-                          Tipe Subsripsi
-                        </TableHead>
-                        <TableHead className="text-right text-white/60">
-                          Komisi
-                        </TableHead>
-                        <TableHead className="text-right text-white/60">
-                          Status
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {referrals.map((r) => (
-                        <TableRow
-                          key={r.id}
-                          className="border-white/5 hover:bg-white/5"
-                        >
-                          <TableCell className="font-mono text-sm">
-                            {r.referredEmail || '-'}
-                          </TableCell>
-                          <TableCell className="text-sm text-white/70">
-                            {fmtDate(r.createdAt)}
-                          </TableCell>
-                          <TableCell className="hidden sm:table-cell text-sm text-white/70">
-                            {r.subscriptionType || '-'}
-                          </TableCell>
-                          <TableCell className="text-right text-sm font-medium text-amber-300">
-                            {fmt(r.commissionAmount)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <StatusBadge status={r.status} />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </motion.section>
-
-        {/* ── 4.5 Pendaftar (belum berlangganan) ──────────────────── */}
-        <motion.section
-          initial="hidden"
-          animate="visible"
-          variants={fadeUp}
-          custom={5}
-          className="mb-8"
-        >
-          <Card className="border-white/10 bg-white/5 backdrop-blur-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg font-semibold">
-                Pendaftar (belum berlangganan)
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {referralsLoading ? (
-                <ReferralTableSkeleton />
-              ) : signups.length === 0 ? (
-                <EmptyState message="Belum ada pendaftar lewat link kamu." />
+              ) : tracked.length === 0 ? (
+                <EmptyState message="Belum ada yang daftar lewat link kamu." />
               ) : (
                 <div className="max-h-96 overflow-y-auto custom-scrollbar">
                   <Table>
@@ -627,34 +575,60 @@ export default function AffiliatePage() {
                       <TableRow className="border-white/10 hover:bg-transparent">
                         <TableHead className="text-white/60">Email</TableHead>
                         <TableHead className="text-white/60">Tanggal Daftar</TableHead>
+                        <TableHead className="text-white/60">Status</TableHead>
+                        <TableHead className="text-white/60 hidden sm:table-cell">
+                          Paket
+                        </TableHead>
                         <TableHead className="text-right text-white/60">
-                          Status
+                          Komisi
+                        </TableHead>
+                        <TableHead className="text-white/60 hidden sm:table-cell">
+                          Tanggal Komisi
+                        </TableHead>
+                        <TableHead className="text-right text-white/60">
+                          Status Komisi
                         </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {signups.map((s) => (
+                      {tracked.map((t) => (
                         <TableRow
-                          key={s.id}
+                          key={t.id}
                           className="border-white/5 hover:bg-white/5"
                         >
                           <TableCell className="font-mono text-sm">
-                            {s.referredEmail || '-'}
+                            {t.referredEmail || '-'}
                           </TableCell>
                           <TableCell className="text-sm text-white/70">
-                            {fmtDate(s.joinedAt)}
+                            {fmtDate(t.joinedAt)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell>
                             <Badge
                               variant="outline"
                               className={
-                                s.isPro
+                                t.isPro
                                   ? 'border-emerald-500/40 text-emerald-300'
                                   : 'border-white/20 text-white/60'
                               }
                             >
-                              {s.isPro ? 'PRO' : 'Free'}
+                              {t.isPro ? 'PRO' : 'Free'}
                             </Badge>
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell text-sm text-white/70">
+                            {t.subscriptionType || '-'}
+                          </TableCell>
+                          <TableCell className="text-right text-sm font-medium text-amber-300">
+                            {t.commissionAmount != null ? fmt(t.commissionAmount) : '-'}
+                          </TableCell>
+                          <TableCell className="hidden sm:table-cell text-sm text-white/70">
+                            {t.commissionDate ? fmtDate(t.commissionDate) : '-'}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {t.commissionStatus ? (
+                              <StatusBadge status={t.commissionStatus} />
+                            ) : (
+                              <span className="text-sm text-white/40">-</span>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}

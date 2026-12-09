@@ -47,26 +47,45 @@ export async function GET(request: NextRequest) {
     // ── Pelacak: pendaftar lewat link ini yang BELUM berlangganan ──
     // (belum ada di ledger affiliate_referrals). Supaya afiliator bisa
     // lihat siapa yang sudah daftar tapi belum beli.
-    let signups: { id: string; referredEmail: string | null; referredName: string | null; joinedAt: string; isPro: boolean }[] = []
-    if (affiliate.referral_code) {
-      const { data: signedUp } = await admin.from('profiles')
-        .select('id, email, full_name, created_at, is_pro')
-        .eq('referred_by_code', affiliate.referral_code)
-        .order('created_at', { ascending: false })
-        .limit(50)
-      const paidIds = new Set((referrals || []).map((r) => r.referred_user_id))
-      signups = (signedUp || [])
-        .filter((p: any) => !paidIds.has(p.id))
-        .map((p: any) => ({
-          id: p.id,
-          referredEmail: p.email || null,
-          referredName: p.full_name || null,
-          joinedAt: p.created_at,
-          isPro: !!p.is_pro,
-        }))
-    }
+    const { data: signedUp } = affiliate.referral_code
+      ? await admin.from('profiles')
+          .select('id, email, full_name, created_at, is_pro')
+          .eq('referred_by_code', affiliate.referral_code)
+          .order('created_at', { ascending: false })
+          .limit(100)
+      : { data: null }
+    const paidIds = new Set((referrals || []).map((r) => r.referred_user_id))
+    const signups: { id: string; referredEmail: string | null; referredName: string | null; joinedAt: string; isPro: boolean }[] = (signedUp || [])
+      .filter((p: any) => !paidIds.has(p.id))
+      .map((p: any) => ({
+        id: p.id,
+        referredEmail: p.email || null,
+        referredName: p.full_name || null,
+        joinedAt: p.created_at,
+        isPro: !!p.is_pro,
+      }))
 
-    const responseData = { referrals: enrichedReferrals, signups }
+    // ── Pelacak detail (9 Des): SATU daftar semua user lewat link ini ──
+    // Gabung profiles (tanggal daftar + status PRO saat ini) dengan ledger
+    // (paket, komisi, tanggal komisi). Jadi kelihatan: sudah daftar atau
+    // belum, PRO atau Free, tanggal daftar + tanggal jadi PRO.
+    const ledgerMap = new Map((referrals || []).map((r: any) => [r.referred_user_id, r]))
+    const tracked = (signedUp || []).map((p: any) => {
+      const ledger: any = ledgerMap.get(p.id)
+      return {
+        id: p.id,
+        referredEmail: p.email || null,
+        referredName: p.full_name || null,
+        joinedAt: p.created_at,
+        isPro: !!p.is_pro,
+        subscriptionType: ledger?.subscription_type || null,
+        commissionAmount: ledger ? ledger.commission_amount : null,
+        commissionStatus: ledger?.status || null,
+        commissionDate: ledger?.created_at || null,
+      }
+    })
+
+    const responseData = { referrals: enrichedReferrals, signups, tracked }
 
     // Cache the result
     referralCache.set(authUser.id, { data: responseData, expiry: Date.now() + CACHE_TTL })
