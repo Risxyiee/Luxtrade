@@ -23,6 +23,12 @@
  *
  * FAIL-OPEN (pola rollback-safe): ledger gagal (tabel/kolom belum ada) →
  *   saldo tetap diupdate seperti perilaku lama; hanya dedupe yang hilang.
+ *
+ * RATE CUSTOM (2026-12-09): affiliates.commission_rate (NULL = standar).
+ *   Kalau terisi (mis. 0.30), rate itu menimpa input.commissionRate untuk
+ *   aktivasi ini DAN setiap perpanjangan (webhook Midtrans memanggil lib ini
+ *   tiap pembayaran berhasil). Kolom belum ada → select diulang tanpa kolom
+ *   (fail-open, rate standar).
  */
 
 import { sendAdminNotification } from '@/lib/admin-notify'
@@ -86,7 +92,7 @@ export async function applyActivationCommission(
   admin: AdminClient,
   input: CommissionInput,
 ): Promise<CommissionResult> {
-  const amount = Math.round((input.price || 0) * (input.commissionRate || 0))
+  let amount = Math.round((input.price || 0) * (input.commissionRate || 0))
   const base: CommissionResult = { paid: false, amount }
 
   try {
@@ -99,12 +105,35 @@ export async function applyActivationCommission(
     if (!code) return { ...base, skipped: 'no_referrer', detail: 'pembeli tanpa referred_by_code' }
 
     // ── 2. Referrer via tabel affiliates (sumber withdraw) ──
-    const { data: affiliate } = await admin.from('affiliates')
-      .select('id, user_id, referral_code, current_balance, total_earned')
-      .eq('referral_code', code)
-      .maybeSingle()
+    // commission_rate = rate custom per-affiliate (mis. 0.30 khusus partner
+    // awal). Kolom ditambah migrasi 20261209; kalau migrasi belum jalan,
+    // select gagal schema → ulangi tanpa kolom (rate standar, fail-open).
+    let affiliate: any = null
+    {
+      const sel = await admin.from('affiliates')
+        .select('id, user_id, referral_code, current_balance, total_earned, commission_rate')
+        .eq('referral_code', code)
+        .maybeSingle()
+      if (sel.error && isSchemaError(sel.error)) {
+        const retry = await admin.from('affiliates')
+          .select('id, user_id, referral_code, current_balance, total_earned')
+          .eq('referral_code', code)
+          .maybeSingle()
+        affiliate = retry.data ?? null
+      } else {
+        affiliate = sel.data ?? null
+      }
+    }
 
     if (affiliate?.id) {
+      // ── 2b. Rate custom per-affiliate (mis. 0.30) menimpa rate standar.
+      // Berlaku untuk aktivasi ini DAN setiap perpanjangan (webhook Midtrans
+      // memanggil lib ini tiap pembayaran berhasil).
+      const customRate = Number(affiliate.commission_rate)
+      if (Number.isFinite(customRate) && customRate > 0 && customRate <= 1) {
+        amount = Math.round((input.price || 0) * customRate)
+      }
+
       const key = activationKeyOf(input)
 
       // ── 3. LEDGER + dedupe ──
