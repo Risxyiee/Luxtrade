@@ -69,6 +69,20 @@ export default function SourceCapture() {
       }
 
       void fetch(`/api/src-track?src=${encodeURIComponent(src || 'direct')}`, { keepalive: true }).catch(() => {})
+
+      // Pelacak klik referral (dashboard afiliasi): kirim kode ?ref= mentah
+      // sekali per sesi tab (guard SESS di atas). Fire-and-forget.
+      try {
+        const refCode = qs.get('ref')?.trim().toUpperCase() || ''
+        if (refCode && /^[A-Z0-9_-]{3,32}$/.test(refCode)) {
+          void fetch('/api/affiliate/track-click', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: refCode }),
+            keepalive: true,
+          }).catch(() => {})
+        }
+      } catch { /* diam */ }
     } catch { /* sessionStorage bisa diblokir — atribusi opsional */ }
   }, [])
   return null

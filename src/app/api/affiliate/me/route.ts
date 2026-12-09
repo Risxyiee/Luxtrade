@@ -73,8 +73,34 @@ export async function GET(request: NextRequest) {
       finalAffiliate = updated
     }
 
+    // Link referral LANGSUNG ke halaman daftar (bukan landing page):
+    // tombol Daftar di landing tidak membawa ?ref=, jadi pendaftar yang
+    // klik link lalu daftar lewat tombol itu kehilangan atribusi dan
+    // komisinya tidak tercatat. Halaman signup sudah membaca ?ref=.
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://luxtradee.web.id'
-    const referralLink = `${baseUrl}?ref=${finalAffiliate!.referral_code}`
+    const referralLink = `${baseUrl}/auth/signup?ref=${finalAffiliate!.referral_code}`
+
+    // ── Pelacak dashboard afiliasi: Klik / Pendaftar / Berlangganan ──
+    // Fail-open: tabel affiliate_clicks belum ada (migrasi belum jalan) → 0.
+    const stats = { clicks: 0, signups: 0, paid: 0 }
+    try {
+      const { count: clickCount } = await admin.from('affiliate_clicks')
+        .select('id', { count: 'exact', head: true })
+        .eq('referral_code', finalAffiliate!.referral_code)
+      if (typeof clickCount === 'number') stats.clicks = clickCount
+    } catch { /* tabel belum ada → 0 */ }
+    try {
+      const { count: signupCount } = await admin.from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('referred_by_code', finalAffiliate!.referral_code)
+      if (typeof signupCount === 'number') stats.signups = signupCount
+    } catch { /* abaikan → 0 */ }
+    try {
+      const { count: paidCount } = await admin.from('affiliate_referrals')
+        .select('id', { count: 'exact', head: true })
+        .eq('affiliate_id', finalAffiliate!.id)
+      if (typeof paidCount === 'number') stats.paid = paidCount
+    } catch { /* abaikan → 0 */ }
 
     return NextResponse.json({
       referralCode: finalAffiliate!.referral_code,
@@ -84,6 +110,7 @@ export async function GET(request: NextRequest) {
       // ⚠️ Saldo dibaca dari current_balance (bukan `balance` yang tak ada)
       currentBalance: finalAffiliate!.current_balance ?? 0,
       referralLink,
+      stats,
     })
   } catch (error) {
     console.error('Affiliate me GET error:', error)

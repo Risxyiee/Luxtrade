@@ -27,10 +27,10 @@ export async function GET(request: NextRequest) {
     }
 
     // Find the affiliate record for this user
-    const { data: affiliate } = await admin.from('affiliates').select('id').eq('user_id', authUser.id).maybeSingle()
+    const { data: affiliate } = await admin.from('affiliates').select('id, referral_code').eq('user_id', authUser.id).maybeSingle()
 
     if (!affiliate) {
-      return NextResponse.json({ referrals: [] })
+      return NextResponse.json({ referrals: [], signups: [] })
     }
 
     // Get all referrals for this affiliate
@@ -44,7 +44,29 @@ export async function GET(request: NextRequest) {
       ? await batchEnrichReferrals(admin, referrals)
       : []
 
-    const responseData = { referrals: enrichedReferrals }
+    // ── Pelacak: pendaftar lewat link ini yang BELUM berlangganan ──
+    // (belum ada di ledger affiliate_referrals). Supaya afiliator bisa
+    // lihat siapa yang sudah daftar tapi belum beli.
+    let signups: { id: string; referredEmail: string | null; referredName: string | null; joinedAt: string; isPro: boolean }[] = []
+    if (affiliate.referral_code) {
+      const { data: signedUp } = await admin.from('profiles')
+        .select('id, email, full_name, created_at, is_pro')
+        .eq('referred_by_code', affiliate.referral_code)
+        .order('created_at', { ascending: false })
+        .limit(50)
+      const paidIds = new Set((referrals || []).map((r) => r.referred_user_id))
+      signups = (signedUp || [])
+        .filter((p: any) => !paidIds.has(p.id))
+        .map((p: any) => ({
+          id: p.id,
+          referredEmail: p.email || null,
+          referredName: p.full_name || null,
+          joinedAt: p.created_at,
+          isPro: !!p.is_pro,
+        }))
+    }
+
+    const responseData = { referrals: enrichedReferrals, signups }
 
     // Cache the result
     referralCache.set(authUser.id, { data: responseData, expiry: Date.now() + CACHE_TTL })

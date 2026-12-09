@@ -15,6 +15,9 @@ import {
   ArrowDownToLine,
   Loader2,
   Pencil,
+  MousePointerClick,
+  UserPlus,
+  BadgeCheck,
 } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -49,6 +52,15 @@ interface AffiliateMe {
   totalPaid: number
   currentBalance: number
   referralLink: string
+  stats?: { clicks: number; signups: number; paid: number }
+}
+
+interface Signup {
+  id: string
+  referredEmail: string | null
+  referredName: string | null
+  joinedAt: string
+  isPro: boolean
 }
 
 interface Referral {
@@ -126,6 +138,7 @@ export default function AffiliatePage() {
   // Auth + data states
   const [affiliateData, setAffiliateData] = useState<AffiliateMe | null>(null)
   const [referrals, setReferrals] = useState<Referral[]>([])
+  const [signups, setSignups] = useState<Signup[]>([])
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
 
   // Loading states
@@ -148,8 +161,10 @@ export default function AffiliatePage() {
   // Realtime state — DIHAPUS (socket.io mati, lihat catatan di atas)
 
   // ── Build referral link from code ──
+  // Link LANGSUNG ke halaman daftar: tombol Daftar di landing tidak
+  // membawa ?ref=, jadi link ke landing kehilangan atribusi.
   const referralLink = affiliateData
-    ? `${SITE_URL}?ref=${affiliateData.referralCode}`
+    ? `${SITE_URL}/auth/signup?ref=${affiliateData.referralCode}`
     : ''
 
   // ── Auth check ────────────────────────────────────────────────────
@@ -186,6 +201,7 @@ export default function AffiliatePage() {
       if (!res.ok) throw new Error()
       const data = await res.json()
       setReferrals(data.referrals ?? [])
+      setSignups(data.signups ?? [])
     } catch {
       toast.error('Gagal memuat data referral')
     } finally {
@@ -481,6 +497,39 @@ export default function AffiliatePage() {
           </motion.div>
         </motion.section>
 
+        {/* ── 3.5 Pelacak — Klik / Pendaftar / Berlangganan ────────── */}
+        <motion.section
+          initial="hidden"
+          animate="visible"
+          variants={stagger}
+          className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3"
+        >
+          <motion.div variants={fadeUp} custom={2}>
+            <StatsCard
+              icon={<MousePointerClick className="h-5 w-5 text-cyan-400" />}
+              label="Klik Link"
+              value={String(affiliateData.stats?.clicks ?? 0)}
+              gradient="from-cyan-500/20 to-cyan-600/5"
+            />
+          </motion.div>
+          <motion.div variants={fadeUp} custom={3}>
+            <StatsCard
+              icon={<UserPlus className="h-5 w-5 text-amber-400" />}
+              label="Pendaftar"
+              value={String(affiliateData.stats?.signups ?? signups.length)}
+              gradient="from-amber-500/20 to-amber-600/5"
+            />
+          </motion.div>
+          <motion.div variants={fadeUp} custom={4}>
+            <StatsCard
+              icon={<BadgeCheck className="h-5 w-5 text-emerald-400" />}
+              label="Berlangganan"
+              value={String(affiliateData.stats?.paid ?? totalReferrals)}
+              gradient="from-emerald-500/20 to-emerald-600/5"
+            />
+          </motion.div>
+        </motion.section>
+
         {/* ── 3.5 Realtime Activity Feed — DIHAPUS (F2): socket.io sumber
              event-nya tidak pernah ada di prod, section ini permanen kosong ── */}
 
@@ -541,6 +590,71 @@ export default function AffiliatePage() {
                           </TableCell>
                           <TableCell className="text-right">
                             <StatusBadge status={r.status} />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </motion.section>
+
+        {/* ── 4.5 Pendaftar (belum berlangganan) ──────────────────── */}
+        <motion.section
+          initial="hidden"
+          animate="visible"
+          variants={fadeUp}
+          custom={5}
+          className="mb-8"
+        >
+          <Card className="border-white/10 bg-white/5 backdrop-blur-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg font-semibold">
+                Pendaftar (belum berlangganan)
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {referralsLoading ? (
+                <ReferralTableSkeleton />
+              ) : signups.length === 0 ? (
+                <EmptyState message="Belum ada pendaftar lewat link kamu." />
+              ) : (
+                <div className="max-h-96 overflow-y-auto custom-scrollbar">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="border-white/10 hover:bg-transparent">
+                        <TableHead className="text-white/60">Email</TableHead>
+                        <TableHead className="text-white/60">Tanggal Daftar</TableHead>
+                        <TableHead className="text-right text-white/60">
+                          Status
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {signups.map((s) => (
+                        <TableRow
+                          key={s.id}
+                          className="border-white/5 hover:bg-white/5"
+                        >
+                          <TableCell className="font-mono text-sm">
+                            {s.referredEmail || '-'}
+                          </TableCell>
+                          <TableCell className="text-sm text-white/70">
+                            {fmtDate(s.joinedAt)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Badge
+                              variant="outline"
+                              className={
+                                s.isPro
+                                  ? 'border-emerald-500/40 text-emerald-300'
+                                  : 'border-white/20 text-white/60'
+                              }
+                            >
+                              {s.isPro ? 'PRO' : 'Free'}
+                            </Badge>
                           </TableCell>
                         </TableRow>
                       ))}
