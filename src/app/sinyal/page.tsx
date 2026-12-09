@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
-/* Halaman Sinyal — feed sinyal realtime dari cBot v11 (VPS).
+/* Halaman Sinyal — feed sinyal ENTRY realtime dari cBot v11 (VPS).
+ * ENTRY-ONLY (keputusan Bos 9 Des 12:04 WIB): web hanya kirim sinyal
+ * ENTRY — SIGNAL (pending) tidak disimpan & tidak tampil di sini.
  * Login-gated: hanya sinyal milik sendiri. Isi per event: arah
- * (BUY/SELL), entry, SL, TP, status (Sinyal / Aktif / TP Hit / SL Hit /
+ * (BUY/SELL), entry, SL, TP, status (Aktif / TP Hit / SL Hit /
  * Tutup), waktu. TIDAK menampilkan resep strategi (tanpa angka body /
  * ADX / fractal) — sama seperti Pine Lab: cuma nama script + sinyalnya.
  */
@@ -90,10 +92,10 @@ export default function SinyalPage() {
         {!loading && !error && quota && quota.tier === 'free' && quota.signalsPerWeek !== null && (
           <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
             <p className="text-xs text-white/70">
-              Sinyal minggu ini: <span className="font-bold text-white">{quota.signalsUsedThisWeek}/{quota.signalsPerWeek}</span>
+              Entry minggu ini: <span className="font-bold text-white">{quota.signalsUsedThisWeek}/{quota.signalsPerWeek}</span>
               {quota.signalsUsedThisWeek >= quota.signalsPerWeek
-                ? ' — jatah Free minggu ini habis, sinyal baru muncul minggu depan.'
-                : ' — Free dibatasi 5 sinyal/minggu.'}
+                ? ' — jatah Free minggu ini habis, sinyal entry baru muncul minggu depan.'
+                : ' — Free dibatasi 5 sinyal entry/minggu.'}
             </p>
             {quota.signalsUsedThisWeek >= quota.signalsPerWeek && (
               <Link href="/pricing" className="text-xs text-blue-400 hover:text-blue-300">
@@ -121,10 +123,10 @@ export default function SinyalPage() {
 
         {!loading && !error && items.length === 0 && (
           <div className="mt-8 rounded-xl border border-white/10 bg-white/[0.03] p-6 text-center">
-            <p className="text-sm text-white/70">Belum ada sinyal.</p>
+            <p className="text-sm text-white/70">Belum ada sinyal entry.</p>
             <p className="text-xs text-white/40 mt-2">
-              Sinyal baru dari strategi v11 akan muncul di sini begitu
-              kondisinya terpenuhi — lengkap dengan entry, SL, dan TP.
+              Sinyal entry baru dari strategi v11 akan muncul di sini begitu
+              ada posisi kebuka — lengkap dengan entry, SL, dan TP.
             </p>
           </div>
         )}

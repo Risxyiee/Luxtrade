@@ -10,11 +10,12 @@ export const dynamic = 'force-dynamic'
  * Status per event: SIGNAL → Sinyal, ENTRY → Aktif, SL_HIT → SL Hit,
  * TP_HIT → TP Hit, CLOSE → Tutup.
  *
- * ATURAN SAMA seperti Pine Lab (keputusan Bos 8 Des 21:39 WIB):
- * Free dibatasi 5 sinyal/minggu (rolling 7 hari), PRO tanpa batas.
- * Yang ditampilkan ke Free = 5 sinyal tertua dalam jendela 7 hari —
- * persis set yang lolos cap push (canPushSignal di webhook), jadi
- * halaman tidak membocorkan sinyal di luar jatah. PRO lihat 30 terbaru.
+ * ATURAN ENTRY-ONLY (keputusan Bos 9 Des 12:04 WIB): web hanya kirim
+ * sinyal ENTRY. SIGNAL (pending) tidak disimpan webhook, jadi tidak
+ * pernah tampil di sini. Free dibatasi 5 ENTRY/minggu (rolling 7 hari),
+ * PRO tanpa batas. Yang ditampilkan ke Free = 5 ENTRY tertua dalam
+ * jendela 7 hari (persis set yang lolos cap push) + hasil tradenya
+ * (SL Hit / TP Hit / Tutup) — hasil tidak makan jatah. PRO lihat 30 terbaru.
  */
 
 const STATUS_LABEL: Record<string, string> = {
@@ -42,13 +43,15 @@ export async function GET(request: NextRequest) {
       .from('trade_signals')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
+      .eq('event', 'ENTRY')
       .gte('created_at', since)
     usedThisWeek = count ?? 0
-    // 5 tertua dalam jendela = set yang lolos cap; tampilkan terbaru dulu.
-    const { data, error } = await admin
+    // ENTRY: 5 tertua dalam jendela = set yang lolos cap; tampilkan terbaru dulu.
+    const { data: entryRows, error } = await admin
       .from('trade_signals')
       .select(cols)
       .eq('user_id', user.id)
+      .eq('event', 'ENTRY')
       .gte('created_at', since)
       .order('created_at', { ascending: true })
       .limit(perWeek)
@@ -59,7 +62,17 @@ export async function GET(request: NextRequest) {
       }
       return NextResponse.json({ ok: false, error: 'db_error' }, { status: 500 })
     }
-    rows = [...(data ?? [])].reverse()
+    // Hasil trade (SL/TP/CLOSE) dari jendela yang sama — riwayat, bukan jatah.
+    const { data: outcomeRows } = await admin
+      .from('trade_signals')
+      .select(cols)
+      .eq('user_id', user.id)
+      .in('event', ['SL_HIT', 'TP_HIT', 'CLOSE'])
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(10)
+    rows = [...(entryRows ?? []), ...(outcomeRows ?? [])].sort((a: any, b: any) =>
+      String(b.created_at).localeCompare(String(a.created_at)))
   } else {
     const { data, error } = await admin
       .from('trade_signals')
@@ -80,6 +93,7 @@ export async function GET(request: NextRequest) {
       .from('trade_signals')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
+      .eq('event', 'ENTRY')
       .gte('created_at', since)
     usedThisWeek = count ?? 0
   }
