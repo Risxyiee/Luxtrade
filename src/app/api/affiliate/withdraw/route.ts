@@ -2,8 +2,38 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-alt'
 import { getAuthenticatedUser } from '@/lib/api-auth'
 import { rateLimitByUser } from '@/lib/rate-limit'
+import { sendAdminNotification } from '@/lib/admin-notify'
 
 const MIN_WITHDRAWAL = 100000 // Rp100.000
+
+// ── Notif admin saat ada request penarikan (9 Des 2026) ──
+// Best-effort: gagal/kirim lambat TIDAK BOLEH menggagalkan penarikan.
+// Jalur yang sama dengan notif komisi (Discord webhook admin).
+async function notifyAdminWithdrawal(
+  admin: ReturnType<typeof getSupabaseAdmin> & NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  affiliate: { user_id: string; referral_code?: string | null },
+  amount: number,
+  bankAccountInfo: string,
+  withdrawalId?: string | null,
+) {
+  try {
+    const { data: profile } = await admin.from('profiles').select('full_name, email').eq('id', affiliate.user_id).maybeSingle()
+    const name = profile?.full_name || affiliate.referral_code || affiliate.user_id
+    const email = profile?.email || '-'
+    const formatted = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount)
+    await sendAdminNotification(
+      `🏦 <b>REQUEST PENARIKAN AFILIASI</b>\n\n` +
+      `👤 Affiliate: ${name}\n` +
+      `📧 Email: ${email}\n` +
+      `🏷️ Kode: ${affiliate.referral_code || '-'}\n` +
+      `💵 Jumlah: <b>${formatted}</b>\n` +
+      `🏦 Rekening: <code>${bankAccountInfo}</code>\n` +
+      `🆔 Withdrawal: <code>${withdrawalId || '-'}</code>\n\n` +
+      `⏰ ${new Date().toLocaleString('id-ID')}\n\n` +
+      `<i>Transfer manual, lalu tandai lunas di Admin Panel.</i>`,
+    )
+  } catch { /* notifikasi gagal = diam, penarikan tetap jalan */ }
+}
 
 // POST /api/affiliate/withdraw - Request a withdrawal
 export async function POST(request: NextRequest) {
@@ -116,6 +146,8 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: 'Failed to create withdrawal' }, { status: 500 })
         }
 
+        await notifyAdminWithdrawal(admin, affiliate, res.amount ?? amount, bankAccountInfo.trim(), res.withdrawal_id)
+
         return NextResponse.json({
           success: true,
           withdrawal: {
@@ -202,6 +234,8 @@ export async function POST(request: NextRequest) {
         .eq('id', affiliate.id)
       return NextResponse.json({ error: 'Failed to create withdrawal' }, { status: 500 })
     }
+
+    await notifyAdminWithdrawal(admin, affiliate, amount, bankAccountInfo.trim(), withdrawal.id)
 
     return NextResponse.json({
       success: true,
