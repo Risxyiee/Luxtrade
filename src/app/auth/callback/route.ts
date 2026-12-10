@@ -57,6 +57,12 @@ export async function GET(request: NextRequest) {
     return loginRedirect(request, pesanIndonesia(error?.message || 'Gagal menukar kode login.'))
   }
 
+  // Kode referral yang dibawa lewat Google OAuth (10 Des): halaman
+  // signup/login menyimpan ?ref= di cookie lx_ref sebelum redirect ke
+  // Google, karena state form tidak selamat dari OAuth. Teruskan ke
+  // ensure-profile supaya atribusi + bonus PRO 7 hari ikut jalan.
+  const refCode = request.cookies.get('lx_ref')?.value?.toUpperCase() || null
+
   // Best-effort: pastikan profil + sync (dulu dilakukan client page).
   // Gagal di sini TIDAK boleh menggagalkan login — dashboard tetap jalan.
   try {
@@ -74,7 +80,7 @@ export async function GET(request: NextRequest) {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ userId: data.user.id, email: data.user.email, fullName }),
+      body: JSON.stringify({ userId: data.user.id, email: data.user.email, fullName, referralCode: refCode }),
       signal: timeout,
     }).catch(() => null)
     await fetch(`${origin}/api/auth/sync-user`, {
@@ -87,5 +93,7 @@ export async function GET(request: NextRequest) {
     /* abaikan — login sudah sah */
   }
 
-  return NextResponse.redirect(new URL('/dashboard', request.url))
+  const res = NextResponse.redirect(new URL('/dashboard', request.url))
+  if (refCode) res.cookies.set('lx_ref', '', { path: '/', maxAge: 0 })
+  return res
 }

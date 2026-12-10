@@ -473,6 +473,13 @@ function SignUpForm() {
       setGoogleLoading(false)
       return
     }
+    // Bawa kode referral lewat Google OAuth (10 Des): OAuth mengalihkan
+    // browser ke Google lalu balik ke /auth/callback — state form hilang,
+    // jadi simpan kode di cookie first-party (SameSite=Lax, 30 menit);
+    // callback baca cookie ini dan teruskan ke ensure-profile.
+    if (referralCode.trim()) {
+      document.cookie = `lx_ref=${encodeURIComponent(referralCode.trim().toUpperCase())}; path=/; max-age=1800; SameSite=Lax`
+    }
     const { error: oauthError } = await supabaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -590,7 +597,7 @@ function SignUpForm() {
               <LuxInput
                 id="fullName"
                 type="text"
-                placeholder="Trader LuxTradee"
+                placeholder="Nama lengkap kamu"
                 value={fullName}
                 onChange={(e) => { setFullName(e.target.value); setFieldErrors(prev => ({ ...prev, fullName: false })) }}
                 required
@@ -607,7 +614,7 @@ function SignUpForm() {
               <LuxInput
                 id="email"
                 type="email"
-                placeholder="trader@luxtradee.com"
+                placeholder="nama@email.com"
                 value={email}
                 onChange={(e) => { setEmail(e.target.value); setFieldErrors(prev => ({ ...prev, email: false })) }}
                 required
@@ -670,7 +677,7 @@ function SignUpForm() {
               <LuxInput
                 id="referralCode"
                 type="text"
-                placeholder="TRADERCEPAT"
+                placeholder="Kode referral (opsional)"
                 value={referralCode}
                 onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
                 icon={Tag}

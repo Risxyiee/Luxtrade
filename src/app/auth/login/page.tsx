@@ -245,6 +245,11 @@ function AuthPage() {
       setGoogleLoading(false)
       return
     }
+    // Bawa kode referral lewat Google OAuth (10 Des): sama seperti halaman
+    // signup — simpan di cookie lx_ref sebelum redirect ke Google.
+    if (referralCode.trim()) {
+      document.cookie = `lx_ref=${encodeURIComponent(referralCode.trim().toUpperCase())}; path=/; max-age=1800; SameSite=Lax`
+    }
     const { error } = await supabaseClient.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -380,7 +385,7 @@ function AuthPage() {
               <form onSubmit={handleLogin} className="space-y-5">
                 <div>
                   <label className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest mb-2 block">Email atau Username</label>
-                  <LuxInput icon={Mail} placeholder="trader@luxtradee.com" value={email} onChange={e => setEmail(e.target.value)} required mono error={loginFieldErrors.email} onClearError={() => setLoginFieldErrors(p => ({ ...p, email: false }))} />
+                  <LuxInput icon={Mail} placeholder="nama@email.com" value={email} onChange={e => setEmail(e.target.value)} required mono error={loginFieldErrors.email} onClearError={() => setLoginFieldErrors(p => ({ ...p, email: false }))} />
                 </div>
                 <div>
                   <div className="flex justify-between items-center mb-2">
@@ -439,11 +444,11 @@ function AuthPage() {
               <form onSubmit={handleRegister} className="space-y-4">
                 <div>
                   <label className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest mb-2 block">Nama Lengkap</label>
-                  <LuxInput icon={User} placeholder="Trader LuxTradee" value={fullName} onChange={e => setFullName(e.target.value)} required error={regFieldErrors.name} onClearError={() => setRegFieldErrors(p => ({ ...p, name: false }))} />
+                  <LuxInput icon={User} placeholder="Nama lengkap kamu" value={fullName} onChange={e => setFullName(e.target.value)} required error={regFieldErrors.name} onClearError={() => setRegFieldErrors(p => ({ ...p, name: false }))} />
                 </div>
                 <div>
                   <label className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest mb-2 block">Email</label>
-                  <LuxInput icon={Mail} placeholder="trader@luxtradee.com" value={email} onChange={e => setEmail(e.target.value)} required mono error={regFieldErrors.email} onClearError={() => setRegFieldErrors(p => ({ ...p, email: false }))} />
+                  <LuxInput icon={Mail} placeholder="nama@email.com" value={email} onChange={e => setEmail(e.target.value)} required mono error={regFieldErrors.email} onClearError={() => setRegFieldErrors(p => ({ ...p, email: false }))} />
                 </div>
                 <div>
                   <label className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest mb-2 block">Password</label>
@@ -464,7 +469,7 @@ function AuthPage() {
                 </div>
                 <div>
                   <label className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest mb-2 block">Kode Referral / Promo (Opsional)</label>
-                  <LuxInput icon={Tag} placeholder="TRADERCEPAT" value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase())} mono />
+                  <LuxInput icon={Tag} placeholder="Kode referral (opsional)" value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase())} mono />
                 </div>
                 <div className="flex items-start gap-3 pt-2">
                   <input type="checkbox" checked={termsChecked} onChange={e => { setTermsChecked(e.target.checked); setTermsError(false) }} className="auth-checkbox" />
