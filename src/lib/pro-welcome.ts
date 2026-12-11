@@ -155,22 +155,42 @@ export async function sendProWelcome(input: ProWelcomeInput): Promise<ProWelcome
       console.warn('[pro-welcome] affiliates lookup failed (non-blocking):', affErr)
     }
 
-    const validUntil = formatProValidUntil(input.validUntilIso)
+    // Fallback nama + tanggal dari Auth metadata — untuk user daftar via
+    // Google, profiles.full_name / subscription_until bisa kosong sementara
+    // nama + tanggalnya ada di user_metadata (Admin Panel memakai fallback
+    // yang sama saat menampilkan nama/tanggal).
+    let displayName = input.name || ''
+    let validUntilIso = input.validUntilIso
+    if (!displayName || !validUntilIso) {
+      try {
+        const { data: { user: authUser } } = await input.admin.auth.admin.getUserById(input.userId)
+        const meta = (authUser?.user_metadata || {}) as Record<string, unknown>
+        if (!displayName) {
+          displayName = (meta.full_name as string) || (meta.name as string) || ''
+        }
+        if (!validUntilIso) {
+          validUntilIso = (meta.subscription_until as string) || null
+        }
+      } catch (metaErr) {
+        console.warn('[pro-welcome] auth metadata fallback failed (non-blocking):', metaErr)
+      }
+    }
+    const validUntil = formatProValidUntil(validUntilIso)
 
     // ── Email ──
     try {
       const html = result.isAffiliate
         ? getAffiliateWelcomeEmailHtml({
-            name: input.name,
+            name: displayName,
             planName: input.planName,
-            validUntilIso: input.validUntilIso,
+            validUntilIso,
             referralCode: referralCode as string,
             commissionRate,
           })
         : getProWelcomeEmailHtml({
-            name: input.name,
+            name: displayName,
             planName: input.planName,
-            validUntilIso: input.validUntilIso,
+            validUntilIso,
           })
       const subject = result.isAffiliate
         ? 'Selamat datang di PRO + Partner Afiliasi Luxtradee!'
