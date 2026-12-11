@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Crown, Share2, Check, CalendarDays } from 'lucide-react'
+import { Share2, Check, CalendarDays } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 
@@ -26,8 +26,9 @@ function formatValidUntil(iso: string | null | undefined): string {
 }
 
 /**
- * Kartu PRO — tampil di atas dashboard untuk user PRO: nama, badge PRO,
- * tanggal berakhir, tombol Bagikan (Web Share API, fallback salin teks).
+ * Kartu PRO — tampil di atas dashboard untuk user PRO: logo Luxtradee,
+ * nama, badge PRO, tanggal berakhir, tombol Bagikan (Web Share API,
+ * fallback salin teks). Tema biru, tanpa emoji.
  */
 export default function ProCard({ name, validUntilIso, language = 'id' }: ProCardProps) {
   const [copied, setCopied] = useState(false)
@@ -57,24 +58,26 @@ export default function ProCard({ name, validUntilIso, language = 'id' }: ProCar
   }
 
   return (
-    <Card className="relative overflow-hidden border-amber-500/40 bg-gradient-to-br from-amber-500/15 via-[#11141d] to-blue-600/15">
-      <div className="absolute -top-10 -right-10 w-40 h-40 bg-amber-500/20 rounded-full blur-3xl pointer-events-none" />
+    <Card className="relative overflow-hidden border-blue-500/40 bg-gradient-to-br from-blue-600/20 via-[#11141d] to-blue-600/10">
+      <div className="absolute -top-10 -right-10 w-40 h-40 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
       <CardContent className="relative p-5 lg:p-6">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/30 flex-shrink-0">
-            <Crown className="w-6 h-6 text-[#11141d]" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="LuxTradee"
+            className="w-12 h-12 rounded-full object-cover flex-shrink-0 shadow-lg shadow-blue-500/30"
+          />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-0.5">
-              <span className="text-[11px] font-bold text-amber-300 uppercase tracking-[0.18em]">
+              <span className="text-[11px] font-bold text-blue-300 uppercase tracking-[0.18em]">
                 {language === 'id' ? 'Kartu PRO' : 'PRO Card'}
               </span>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-[#11141d]">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-500 text-white">
                 PRO
               </span>
             </div>
             <p className="text-lg font-bold text-white truncate">{displayName}</p>
-            <p className="text-sm text-amber-200/80 flex items-center gap-1.5 mt-0.5">
+            <p className="text-sm text-blue-200/80 flex items-center gap-1.5 mt-0.5">
               <CalendarDays className="w-3.5 h-3.5 flex-shrink-0" />
               {validUntil
                 ? language === 'id'
@@ -89,7 +92,7 @@ export default function ProCard({ name, validUntilIso, language = 'id' }: ProCar
             onClick={handleShare}
             variant="outline"
             size="sm"
-            className="border-amber-500/40 text-amber-300 hover:bg-amber-500/10 hover:text-amber-200 flex-shrink-0"
+            className="border-blue-500/40 text-blue-300 hover:bg-blue-500/10 hover:text-blue-200 flex-shrink-0"
           >
             {copied ? (
               <>
