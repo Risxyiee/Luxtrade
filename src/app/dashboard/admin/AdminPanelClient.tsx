@@ -239,6 +239,35 @@ export default function AdminPanelClient() {
     }
   }
 
+  // Kirim ulang sambutan PRO (email + push) — mis. user yang sudah PRO
+  // sebelum fitur sambutan ada, atau sambutan pertama gagal terkirim.
+  const resendWelcome = async (userId: string, email: string) => {
+    if (!confirm(`Kirim ulang sambutan PRO (email + notif) ke ${email}?`)) return
+
+    setUpdatingId(userId)
+    try {
+      const res = await authFetch('/api/admin/resend-welcome', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId }),
+        credentials: 'include',
+      })
+      const data = await res.json()
+
+      if (res.ok) {
+        toast.success(`Sambutan PRO terkirim ke ${email}${data.isAffiliate ? ' (versi afiliator)' : ''} — email: ${data.emailSent ? 'ya' : 'tidak'}, notif: ${data.pushSent ? 'ya' : 'tidak'}`)
+      } else {
+        console.error(`🔧 [ADMIN PANEL] Resend welcome failed (${res.status}):`, data)
+        toast.error(data.error || 'Gagal mengirim sambutan PRO', { duration: 8000 })
+      }
+    } catch (error) {
+      console.error('Error resending welcome:', error)
+      toast.error('Network error saat mengirim sambutan')
+    } finally {
+      setUpdatingId(null)
+    }
+  }
+
   // Auto-refresh every 60 seconds (only when tab is visible)
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
   useEffect(() => {
@@ -753,6 +782,14 @@ export default function AdminPanelClient() {
                               >
                                 <Crown className="w-4 h-4 mr-2" />
                                 Upgrade PRO — Lifetime
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator className="bg-white/[0.06]" />
+                              <DropdownMenuItem
+                                onClick={() => resendWelcome(u?.id || '', u?.email || '')}
+                                className="text-emerald-300 focus:text-emerald-200 focus:bg-emerald-500/10 cursor-pointer py-2.5"
+                              >
+                                <Mail className="w-4 h-4 mr-2" />
+                                Kirim sambutan PRO (email + notif)
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>

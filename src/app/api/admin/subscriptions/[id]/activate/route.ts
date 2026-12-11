@@ -3,6 +3,7 @@ import { getSupabaseAdmin, getAdminAuth } from '@/lib/supabase-admin-alt'
 import { requireAdmin } from '@/lib/admin-auth'
 import { PRICING } from '@/lib/pricing'
 import { applyActivationCommission } from '@/lib/affiliate-commission'
+import { sendProWelcome } from '@/lib/pro-welcome'
 
 // Commission rates — calculated dynamically from PRICING
 const AFFILIATE_COMMISSION_RATE = 0.20 // 20% for recurring PRO
@@ -15,7 +16,7 @@ const AFFILIATE_LIFETIME_RATE = 0.15  // 15% one-time for Lifetime
 async function resolveUser(admin: NonNullable<ReturnType<typeof getSupabaseAdmin>>, userId: string) {
   const { data: profile } = await admin
     .from('profiles')
-    .select('id, email, full_name, my_referral_code, referred_by_code')
+    .select('id, email, full_name, my_referral_code, referred_by_code, is_pro, subscription_until')
     .eq('id', userId)
     .single()
 
@@ -26,6 +27,8 @@ async function resolveUser(admin: NonNullable<ReturnType<typeof getSupabaseAdmin
       fullName: profile.full_name || '',
       myReferralCode: profile.my_referral_code || null,
       referredByCode: profile.referred_by_code || null,
+      isPro: !!profile.is_pro,
+      subscriptionUntil: (profile.subscription_until as string | null) || null,
     }
   }
 
@@ -54,6 +57,8 @@ async function resolveUser(admin: NonNullable<ReturnType<typeof getSupabaseAdmin
       fullName: authUser.user_metadata?.full_name || authUser.user_metadata?.name || '',
       myReferralCode: null,
       referredByCode: null,
+      isPro: false,
+      subscriptionUntil: null,
     }
   } catch (err) {
     console.warn('[admin/subscription/activate] getUserInfo lookup failed:', err)
@@ -236,6 +241,23 @@ export async function POST(
     } catch (commissionError) {
       console.error('❌ Commission update error (non-blocking):', commissionError)
       // Don't fail activation if commission fails
+    }
+
+    // ── Sambutan PRO (email + push) — hanya transisi ke PRO, best-effort ──
+    const wasProActive =
+      !!userProfile.isPro &&
+      !!userProfile.subscriptionUntil &&
+      new Date(userProfile.subscriptionUntil) > new Date()
+    if (!wasProActive) {
+      const welcome = await sendProWelcome({
+        admin,
+        userId,
+        email: userProfile.email,
+        name: userProfile.fullName,
+        planName: planConfig.name,
+        validUntilIso: subscriptionUntil,
+      })
+      console.log(`📬 [SUBSCRIPTION ACTIVATE] Sambutan PRO: email=${welcome.emailSent}, push=${welcome.pushSent}, affiliator=${welcome.isAffiliate}`)
     }
 
     return NextResponse.json({

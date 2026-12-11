@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { verifyMidtransSignature } from '@/lib/payment/midtrans'
 import { getAdminAuth, getSupabaseAdmin } from '@/lib/supabase-admin-alt'
 import { applyActivationCommission } from '@/lib/affiliate-commission'
+import { sendProWelcome } from '@/lib/pro-welcome'
 import { invalidateUserProCache } from '@/lib/pro-check'
 
 export const dynamic = 'force-dynamic'
@@ -192,9 +193,15 @@ export async function POST(request: NextRequest) {
       // If user already has active subscription, extend from current expiry
       const { data: existingProfile } = await svc
         .from('profiles')
-        .select('subscription_until, is_pro')
+        .select('subscription_until, is_pro, email, full_name')
         .eq('id', userId)
         .single()
+
+      // Sambutan PRO hanya saat transisi Free/kedaluwarsa -> PRO (bukan perpanjangan).
+      const wasProActive =
+        !!existingProfile?.is_pro &&
+        !!existingProfile?.subscription_until &&
+        new Date(existingProfile.subscription_until as string) > now
 
       if (existingProfile?.is_pro && existingProfile?.subscription_until && new Date(existingProfile.subscription_until) > now) {
         subscriptionUntil.setTime(new Date(existingProfile.subscription_until).getTime())
@@ -283,6 +290,21 @@ export async function POST(request: NextRequest) {
         console.log('💰 [Midtrans Webhook] Komisi affiliate:', JSON.stringify(commission))
       } catch (commErr) {
         console.error('⚠️ [Midtrans Webhook] Komisi affiliate gagal (non-blocking):', commErr)
+      }
+
+      // ── 7c. Sambutan PRO (email + push) — hanya transisi ke PRO, best-effort ──
+      if (!wasProActive) {
+        const welcome = await sendProWelcome({
+          admin: svc,
+          userId,
+          email: existingProfile?.email || '',
+          name: existingProfile?.full_name || '',
+          planName: paymentOrder.plan === 'LIFETIME'
+            ? 'PRO Lifetime (Midtrans)'
+            : `PRO ${durationMonths} Bulan (Midtrans)`,
+          validUntilIso: subUntilIso,
+        })
+        console.log(`📬 [Midtrans Webhook] Sambutan PRO: email=${welcome.emailSent}, push=${welcome.pushSent}, affiliator=${welcome.isAffiliate}`)
       }
     }
 

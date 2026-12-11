@@ -15,6 +15,7 @@ import { useMotionSafe } from '@/hooks/use-motion-safe'
 import ActivityFeed from '@/components/ActivityFeed'
 import { useConfetti } from '@/hooks/useConfetti'
 import AnimatedStatCard from '../components/AnimatedStatCard'
+import ProCard from '../components/ProCard'
 
 // PERF (F1): recharts (~100KB gz + deps d3) TIDAK masuk chunk awal dashboard —
 // chart Performa Sesi di-lazy-load sebagai komponen terpisah.
@@ -378,6 +379,23 @@ function DashboardTab({
           </CardContent>
         </Card>
       </motion.div>
+
+      {/* ============================================ */}
+      {/* 1.2 KARTU PRO (hanya user PRO)               */}
+      {/* ============================================ */}
+      {isPro && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.05 }}
+        >
+          <ProCard
+            name={profile?.full_name}
+            validUntilIso={profile?.subscription_until}
+            language={language}
+          />
+        </motion.div>
+      )}
 
       {/* ============================================ */}
       {/* 1.5 QUICK ACTION BUTTONS                    */}

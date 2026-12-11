@@ -3,6 +3,7 @@ import { db, isDatabaseAvailable } from '@/lib/db'
 import { requireAdmin } from '@/lib/admin-auth'
 import { PRICING } from '@/lib/pricing'
 import { applyActivationCommission } from '@/lib/affiliate-commission'
+import { sendProWelcome } from '@/lib/pro-welcome'
 import { createClient } from '@supabase/supabase-js'
 import { invalidateUserProCache } from '@/lib/pro-check'
 
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest) {
     // Try Supabase profiles table first
     const { data: existingProfile } = await supabaseAdmin
       .from('profiles')
-      .select('email, full_name')
+      .select('email, full_name, is_pro, subscription_until')
       .eq('id', userId)
       .single()
 
@@ -123,6 +124,12 @@ export async function POST(request: NextRequest) {
         updated_at: new Date().toISOString(),
       }, { onConflict: 'id' })
     }
+
+    // Sambutan PRO hanya saat transisi Free/kedaluwarsa -> PRO (bukan perpanjangan).
+    const wasProActive =
+      !!existingProfile?.is_pro &&
+      !!existingProfile?.subscription_until &&
+      new Date(existingProfile.subscription_until as string) > new Date()
 
     const { error: updateError } = await supabaseAdmin
       .from('profiles')
@@ -244,6 +251,19 @@ export async function POST(request: NextRequest) {
       console.log(`✅ [ACTIVATE] Commission result: paid=${commission.paid}, skipped=${commission.skipped || '-'}, ledger=${commission.ledger ?? '-'}, detail=${commissionDetail}`)
     } catch (commissionError) {
       console.error('❌ Commission update error (non-blocking):', commissionError)
+    }
+
+    // ── Sambutan PRO (email + push) — hanya transisi ke PRO, best-effort ──
+    if (!wasProActive) {
+      const welcome = await sendProWelcome({
+        admin: supabaseAdmin,
+        userId,
+        email: userEmail,
+        name: userName,
+        planName: planConfig.name,
+        validUntilIso: subscriptionUntil,
+      })
+      console.log(`📬 [ACTIVATE] Sambutan PRO: email=${welcome.emailSent}, push=${welcome.pushSent}, affiliator=${welcome.isAffiliate}`)
     }
 
     return NextResponse.json({
