@@ -52,10 +52,46 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   })
 }
 
+/** "salman hassan" -> "Salman Hassan"; "luxtradee" -> "Luxtradee". */
+function titleCase(s: string): string {
+  return s
+    .split(' ')
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
+    .join(' ')
+}
+
+/**
+ * Gambar teks dengan jarak antar huruf (letter-spacing manual — properti
+ * ctx.letterSpacing belum didukung semua browser/iOS). Teks tetap
+ * terpusat di cx. Mengasumsikan ctx.textAlign sudah 'center' sebelumnya
+ * tidak berlaku — fungsi ini menggambar per huruf dengan align kiri.
+ */
+function drawSpacedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  cx: number,
+  y: number,
+  spacing: number,
+) {
+  const chars = [...text]
+  const widths = chars.map((ch) => ctx.measureText(ch).width)
+  const total = widths.reduce((a, b) => a + b, 0) + spacing * (chars.length - 1)
+  let x = cx - total / 2
+  const prevAlign = ctx.textAlign
+  ctx.textAlign = 'left'
+  chars.forEach((ch, i) => {
+    ctx.fillText(ch, x, y)
+    x += widths[i] + spacing
+  })
+  ctx.textAlign = prevAlign
+}
+
 /**
  * Gambar Kartu PRO sebagai PNG 1080×1080 (siap dipamerin di WA/IG)
  * lalu unduh sebagai file. Digambar manual di Canvas — tanpa dependensi
  * tambahan, jadi tidak ada risiko build pecah karena paket baru.
+ * Tipografi memakai font situs (Lexend untuk display, Inter untuk body)
+ * supaya hasilnya konsisten dengan brand, bukan font sistem polos.
  */
 async function downloadProCardImage(displayName: string, validUntil: string) {
   const W = 1080
@@ -66,9 +102,11 @@ async function downloadProCardImage(displayName: string, validUntil: string) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return false
 
-  // Latar: gradien biru gelap
+  const name = titleCase(displayName)
+
+  // ── Latar: gradien biru gelap ──
   const bg = ctx.createLinearGradient(0, 0, W, H)
-  bg.addColorStop(0, '#0e1a33')
+  bg.addColorStop(0, '#0a1128')
   bg.addColorStop(0.55, '#0b1220')
   bg.addColorStop(1, '#0a1a3d')
   ctx.fillStyle = bg
@@ -84,18 +122,32 @@ async function downloadProCardImage(displayName: string, validUntil: string) {
   }
   glow(920, 170, 430, 'rgba(59,130,246,0.35)')
   glow(150, 920, 430, 'rgba(37,99,235,0.28)')
+  glow(540, 250, 300, 'rgba(59,130,246,0.18)')
 
-  // Bingkai kartu
-  ctx.strokeStyle = 'rgba(59,130,246,0.45)'
-  ctx.lineWidth = 4
+  // Bingkai gradien
+  const frameGrad = ctx.createLinearGradient(0, 0, W, H)
+  frameGrad.addColorStop(0, 'rgba(96,165,250,0.75)')
+  frameGrad.addColorStop(0.5, 'rgba(59,130,246,0.25)')
+  frameGrad.addColorStop(1, 'rgba(96,165,250,0.75)')
+  ctx.strokeStyle = frameGrad
+  ctx.lineWidth = 3
   roundRectPath(ctx, 28, 28, W - 56, H - 56, 48)
   ctx.stroke()
 
-  // Logo Luxtradee (lingkaran)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+
+  // ── Logo Luxtradee (lingkaran + cincin dekoratif) ──
+  ctx.strokeStyle = 'rgba(147,197,253,0.14)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.arc(540, 250, 168, 0, Math.PI * 2)
+  ctx.stroke()
+
   const logo = await loadImage('/logo.png')
   const cx = 540
-  const cy = 290
-  const r = 105
+  const cy = 250
+  const r = 115
   ctx.save()
   ctx.beginPath()
   ctx.arc(cx, cy, r, 0, Math.PI * 2)
@@ -107,64 +159,95 @@ async function downloadProCardImage(displayName: string, validUntil: string) {
     ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
   }
   ctx.restore()
-  ctx.strokeStyle = 'rgba(147,197,253,0.6)'
+  ctx.strokeStyle = 'rgba(147,197,253,0.65)'
   ctx.lineWidth = 4
   ctx.beginPath()
   ctx.arc(cx, cy, r, 0, Math.PI * 2)
   ctx.stroke()
 
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-
-  // LUXTRADEE
+  // ── Wordmark LUXTRADEE (spasi lebar, Lexend) ──
   ctx.fillStyle = '#93c5fd'
-  ctx.font = '700 42px system-ui, -apple-system, "Segoe UI", sans-serif'
-  ctx.fillText('L U X T R A D E E', 540, 478)
+  ctx.font = '700 42px Lexend, Inter, system-ui, sans-serif'
+  drawSpacedText(ctx, 'LUXTRADEE', 540, 445, 14)
 
-  // Badge PRO (pil biru)
-  ctx.font = '800 40px system-ui, -apple-system, "Segoe UI", sans-serif'
+  // Garis pendek di bawah wordmark
+  const lineGrad = ctx.createLinearGradient(480, 0, 600, 0)
+  lineGrad.addColorStop(0, 'rgba(59,130,246,0)')
+  lineGrad.addColorStop(0.5, 'rgba(96,165,250,0.9)')
+  lineGrad.addColorStop(1, 'rgba(59,130,246,0)')
+  ctx.strokeStyle = lineGrad
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.moveTo(480, 495)
+  ctx.lineTo(600, 495)
+  ctx.stroke()
+
+  // ── Badge PRO (pil gradien biru + glow) ──
+  ctx.font = '800 40px Lexend, Inter, system-ui, sans-serif'
   const badgeText = 'PRO'
-  const badgeW = ctx.measureText(badgeText).width + 56
+  const badgeW = ctx.measureText(badgeText).width + 64
   const badgeH = 72
   const badgeX = 540 - badgeW / 2
   const badgeY = 530
-  ctx.fillStyle = '#2563eb'
+  ctx.save()
+  ctx.shadowColor = 'rgba(37,99,235,0.55)'
+  ctx.shadowBlur = 28
+  const badgeGrad = ctx.createLinearGradient(badgeX, 0, badgeX + badgeW, 0)
+  badgeGrad.addColorStop(0, '#3b82f6')
+  badgeGrad.addColorStop(1, '#1e40af')
+  ctx.fillStyle = badgeGrad
   roundRectPath(ctx, badgeX, badgeY, badgeW, badgeH, badgeH / 2)
   ctx.fill()
+  ctx.restore()
   ctx.fillStyle = '#ffffff'
   ctx.fillText(badgeText, 540, badgeY + badgeH / 2 + 2)
 
-  // Nama — kecilkan font kalau kepanjangan
-  let nameSize = 96
-  ctx.font = `800 ${nameSize}px system-ui, -apple-system, "Segoe UI", sans-serif`
-  while (nameSize > 44 && ctx.measureText(displayName).width > 880) {
+  // ── Nama (Lexend, gradien putih → biru muda, glow halus) ──
+  let nameSize = 108
+  ctx.font = `800 ${nameSize}px Lexend, Inter, system-ui, sans-serif`
+  while (nameSize > 44 && ctx.measureText(name).width > 880) {
     nameSize -= 4
-    ctx.font = `800 ${nameSize}px system-ui, -apple-system, "Segoe UI", sans-serif`
+    ctx.font = `800 ${nameSize}px Lexend, Inter, system-ui, sans-serif`
   }
-  ctx.fillStyle = '#ffffff'
-  ctx.fillText(displayName, 540, 700)
+  const nameGrad = ctx.createLinearGradient(0, 660, 0, 770)
+  nameGrad.addColorStop(0, '#ffffff')
+  nameGrad.addColorStop(1, '#bfdbfe')
+  ctx.save()
+  ctx.shadowColor = 'rgba(59,130,246,0.45)'
+  ctx.shadowBlur = 26
+  ctx.fillStyle = nameGrad
+  ctx.fillText(name, 540, 712)
+  ctx.restore()
+
+  // ── Sublabel MEMBER PRO ──
+  ctx.fillStyle = '#7dd3fc'
+  ctx.font = '600 30px Inter, system-ui, sans-serif'
+  drawSpacedText(ctx, 'MEMBER PRO', 540, 788, 10)
 
   // Garis pemisah
   ctx.strokeStyle = 'rgba(147,197,253,0.35)'
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(340, 780)
-  ctx.lineTo(740, 780)
+  ctx.moveTo(340, 845)
+  ctx.lineTo(740, 845)
   ctx.stroke()
 
-  // Tanggal berakhir
-  ctx.fillStyle = '#bfdbfe'
-  ctx.font = '600 44px system-ui, -apple-system, "Segoe UI", sans-serif'
+  // ── Tanggal: label kecil + tanggal besar ──
+  ctx.fillStyle = '#94a3b8'
+  ctx.font = '600 26px Inter, system-ui, sans-serif'
+  drawSpacedText(ctx, 'BERLAKU SAMPAI', 540, 898, 8)
+  ctx.fillStyle = '#ffffff'
+  ctx.font = '700 56px Lexend, Inter, system-ui, sans-serif'
   ctx.fillText(
-    validUntil ? `Berlaku sampai ${validUntil}` : 'Member PRO aktif',
+    validUntil ? validUntil : 'Member PRO aktif',
     540,
-    845,
+    955,
   )
 
-  // Footer
+  // ── Footer ──
   ctx.fillStyle = '#60a5fa'
-  ctx.font = '600 36px system-ui, -apple-system, "Segoe UI", sans-serif'
-  ctx.fillText('luxtradee.web.id', 540, 985)
+  ctx.font = '600 34px Inter, system-ui, sans-serif'
+  ctx.fillText('luxtradee.web.id', 540, 1018)
 
   // Unduh
   const blob = await new Promise<Blob | null>((resolve) => {
