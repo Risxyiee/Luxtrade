@@ -211,7 +211,7 @@ export async function POST(request: NextRequest) {
     admin,
     userId,
     {
-      title: `Lux Lab · ${scriptName}`,
+      title: `Pine Lab · ${scriptName}`,
       body: `[${symbol} H1] ${title}: ${message}`.slice(0, 220),
       tag: 'pine-lab',
       url: '/pine-lab',

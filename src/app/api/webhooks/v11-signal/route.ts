@@ -22,11 +22,14 @@ export const maxDuration = 60
  * sinyal mingguan Free sudah habis (aturan yang sama seperti Pine Lab:
  * Free 5 sinyal / 7 hari, PRO tanpa batas).
  *
- * ENTRY-ONLY (keputusan Bos 9 Des 12:04 WIB): web hanya kirim sinyal
- * ENTRY. SIGNAL (pending dipasang) bukan sinyal yang bisa dieksekusi
- * manual — diabaikan total: tidak disimpan, tidak makan jatah Free,
- * tidak dipush. SL_HIT/TP_HIT/CLOSE disimpan sebagai riwayat di /sinyal
- * tapi tidak dipush. Cap Free 5/minggu dihitung dari ENTRY saja.
+ * ENTRY-ONLY (keputusan Bos 9 Des 12:04 WIB, ditegaskan lagi 14 Des):
+ * web hanya kirim sinyal ENTRY. SIGNAL (pending dipasang) bukan sinyal
+ * yang bisa dieksekusi manual — diabaikan total: tidak disimpan,
+ * tidak makan jatah Free, tidak dipush. SL_HIT/TP_HIT/CLOSE disimpan
+ * sebagai riwayat di /sinyal tapi tidak dipush. Cap Free 5/minggu
+ * dihitung dari ENTRY saja. Judul notif berawalan "VPS ·" supaya beda
+ * dari notif Pine Lab web ("Pine Lab ·") — dua jalur jalan bareng
+ * sampai jalur web benar-benar terbukti (Bos 14 Des).
  *
  * JANGAN ubah validasi/secret tanpa mengubah cBot juga (source:
  * ~/workspace/trading-backtest/ctrader-build/LuxtradeV11Universal/).
@@ -113,9 +116,10 @@ export async function POST(req: NextRequest) {
   const scriptName = String(script.name || scriptId).slice(0, 60)
   const eventId = makeEventId(scriptId, { time: eventMs, title })
 
-  // ENTRY-ONLY (Bos 9 Des 12:04 WIB): web hanya kirim sinyal ENTRY.
-  // SIGNAL (pending dipasang) bukan sinyal yang bisa dieksekusi manual —
-  // abaikan total: tidak disimpan, tidak makan jatah Free, tidak dipush.
+  // ENTRY-ONLY (Bos 9 Des 12:04 WIB, ditegaskan lagi 14 Des): web hanya
+  // kirim sinyal ENTRY. SIGNAL (pending dipasang) bukan sinyal yang bisa
+  // dieksekusi manual — abaikan total: tidak disimpan, tidak makan
+  // jatah Free, tidak dipush.
   if (event === 'SIGNAL') {
     return NextResponse.json({ ok: true, pushed: false, reason: 'entry_only' })
   }
@@ -192,7 +196,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, pushed: false, reason: 'script_inactive' })
   }
   // Hasil trade disimpan sebagai riwayat di /sinyal, tapi tidak dipush —
-  // yang dikirim ke HP hanya ENTRY (keputusan Bos 9 Des).
+  // yang dikirim ke HP hanya ENTRY (keputusan Bos 9 Des, ditegaskan 14 Des).
   if (event !== 'ENTRY') {
     return NextResponse.json({
       ok: true,
@@ -219,7 +223,7 @@ export async function POST(req: NextRequest) {
     admin,
     userId,
     {
-      title: `Lux Lab · ${scriptName}`,
+      title: `VPS · ${scriptName}`,
       body: `[${symbol} ${timeframe}] ${title}: ${message}`.slice(0, 220),
       tag: 'v11-signal',
       url: '/sinyal',

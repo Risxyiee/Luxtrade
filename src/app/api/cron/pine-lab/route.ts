@@ -339,7 +339,7 @@ async function runCycle(): Promise<NextResponse> {
             admin,
             String(script.user_id),
             {
-              title: `Lux Lab · ${String(script.name).slice(0, 60)}`,
+              title: `Pine Lab · ${String(script.name).slice(0, 60)}`,
               body: `[${sym} H1] ${ev.title}: ${ev.message}`.slice(0, 220),
               tag: 'pine-lab',
               url: '/pine-lab',

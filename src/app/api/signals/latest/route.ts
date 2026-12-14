@@ -10,9 +10,10 @@ export const dynamic = 'force-dynamic'
  * Status per event: SIGNAL → Sinyal, ENTRY → Aktif, SL_HIT → SL Hit,
  * TP_HIT → TP Hit, CLOSE → Tutup.
  *
- * ATURAN ENTRY-ONLY (keputusan Bos 9 Des 12:04 WIB): web hanya kirim
- * sinyal ENTRY. SIGNAL (pending) tidak disimpan webhook, jadi tidak
- * pernah tampil di sini. Free dibatasi 5 ENTRY/minggu (rolling 7 hari),
+ * ATURAN ENTRY-ONLY (keputusan Bos 9 Des 12:04 WIB, ditegaskan lagi
+ * 14 Des): web hanya kirim sinyal ENTRY. SIGNAL (pending) tidak
+ * disimpan webhook, jadi tidak pernah tampil di sini. Free dibatasi
+ * 5 ENTRY/minggu (rolling 7 hari),
  * PRO tanpa batas. Yang ditampilkan ke Free = 5 ENTRY tertua dalam
  * jendela 7 hari (persis set yang lolos cap push) + hasil tradenya
  * (SL Hit / TP Hit / Tutup) — hasil tidak makan jatah. PRO lihat 30 terbaru.

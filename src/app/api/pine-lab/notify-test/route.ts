@@ -48,19 +48,19 @@ export async function POST(request: NextRequest) {
     const tests: { kind: TestItem['kind']; title: string; body: string; tag: string }[] = [
       {
         kind: 'ENTRY',
-        title: 'Lux Lab · Tes Notifikasi',
+        title: 'Pine Lab · Tes Notifikasi',
         body: '[XAUUSD H1] ENTRY LONG: Buy Limit @ 2.650.00 — sinyal tes, bukan sinyal trading.',
         tag: 'pine-lab-test-entry',
       },
       {
         kind: 'TP',
-        title: 'Lux Lab · Tes Notifikasi',
+        title: 'Pine Lab · Tes Notifikasi',
         body: '[XAUUSD H1] TP HIT: LONG entry @ 2.650.00 → take profit @ 2.690.00 ✅',
         tag: 'pine-lab-test-tp',
       },
       {
         kind: 'SL',
-        title: 'Lux Lab · Tes Notifikasi',
+        title: 'Pine Lab · Tes Notifikasi',
         body: '[XAUUSD H1] SL HIT: LONG entry @ 2.650.00 → stop loss @ 2.620.00',
         tag: 'pine-lab-test-sl',
       },
