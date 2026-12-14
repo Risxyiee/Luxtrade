@@ -22,10 +22,10 @@ const PARTNERS: Partner[] = [
     label: { id: 'Partner Prop Firm', en: 'Prop Firm Partner' },
     title: 'LuxTradee × FundingTraders',
     description: {
-      id: 'Ambil akun funded dari prop firm partner kami — link checkout-nya sudah pakai promo LUXX.',
-      en: 'Get a funded account from our prop firm partner — the checkout link already carries the LUXX promo.',
+      id: 'Ambil akun funded dari prop firm partner kami — link checkout-nya sudah pakai promo LUXTRADEE.',
+      en: 'Get a funded account from our prop firm partner — the checkout link already carries the LUXTRADEE promo.',
     },
-    url: 'https://app.fundingtraders.com/express_checkout?ref=epa14020371&promo=LUXX',
+    url: 'https://app.fundingtraders.com/express_checkout?ref=pil14250337&promo=LUXTRADEE',
     domain: 'fundingtraders.com',
     logo: '/fundingtraders-logo-mark.png',
     logoAlt: 'FundingTraders',
