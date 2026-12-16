@@ -46,15 +46,91 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const formatted = affiliates.map((a: any) => ({
-      userId: a.user_id,
-      email: emailMap.get(a.user_id) || null,
-      referralCode: a.referral_code,
-      totalEarned: a.total_earned,
-      totalPaid: a.total_paid,
-      currentBalance: a.current_balance,
-      referralCount: a.affiliate_referrals?.[0]?.count || 0,
-    }))
+    // Pantau afiliasi (16 Des 2026): klik link + pendaftar per kode
+    // referral, plus riwayat withdrawal per afiliasi. Semua fail-open —
+    // tabel/kolom belum ada = angka 0, halaman tetap jalan.
+    const codes = affiliates.map((a: any) => a.referral_code).filter(Boolean)
+    const clickCount = new Map<string, number>()
+    const signupCount = new Map<string, number>()
+    if (codes.length > 0) {
+      try {
+        const { data: clicks } = await svc
+          .from('affiliate_clicks')
+          .select('referral_code')
+          .in('referral_code', codes)
+          .limit(50000)
+        for (const c of clicks ?? []) {
+          clickCount.set(c.referral_code, (clickCount.get(c.referral_code) ?? 0) + 1)
+        }
+      } catch (e) {
+        console.warn('[admin/affiliates] clicks gagal:', e)
+      }
+      try {
+        const { data: signups } = await svc
+          .from('profiles')
+          .select('referred_by_code')
+          .in('referred_by_code', codes)
+          .limit(50000)
+        for (const s of signups ?? []) {
+          signupCount.set(s.referred_by_code, (signupCount.get(s.referred_by_code) ?? 0) + 1)
+        }
+      } catch (e) {
+        console.warn('[admin/affiliates] signups gagal:', e)
+      }
+    }
+
+    const withdrawalsByAffiliate = new Map<string, any[]>()
+    const affiliateIds = affiliates.map((a: any) => a.id).filter(Boolean)
+    if (affiliateIds.length > 0) {
+      try {
+        const { data: wds } = await svc
+          .from('affiliate_withdrawals')
+          .select('id, affiliate_id, amount, status, bank_account_info, requested_at')
+          .in('affiliate_id', affiliateIds)
+          .order('requested_at', { ascending: false })
+        for (const w of wds ?? []) {
+          const list = withdrawalsByAffiliate.get(w.affiliate_id) ?? []
+          list.push({
+            id: w.id,
+            amount: w.amount,
+            status: w.status,
+            bankInfo: w.bank_account_info ?? '',
+            createdAt: w.requested_at,
+          })
+          withdrawalsByAffiliate.set(w.affiliate_id, list)
+        }
+      } catch (e) {
+        console.warn('[admin/affiliates] withdrawals gagal:', e)
+      }
+    }
+
+    const formatted = affiliates.map((a: any) => {
+      const customRate =
+        typeof a.commission_rate === 'number' && a.commission_rate > 0 && a.commission_rate <= 1
+          ? a.commission_rate
+          : null
+      const referralCount = a.affiliate_referrals?.[0]?.count || 0
+      return {
+        // Field lama (kompatibilitas)
+        userId: a.user_id,
+        email: emailMap.get(a.user_id) || null,
+        referralCode: a.referral_code,
+        totalEarned: a.total_earned,
+        totalPaid: a.total_paid,
+        currentBalance: a.current_balance,
+        referralCount,
+        // Field yang dibaca halaman Admin Affiliate
+        id: a.id,
+        totalReferrals: referralCount,
+        balance: a.current_balance ?? 0,
+        withdrawals: withdrawalsByAffiliate.get(a.id) ?? [],
+        // Pantau: klik, pendaftar, rate efektif (custom atau standar 20%)
+        clicks: clickCount.get(a.referral_code) ?? 0,
+        signups: signupCount.get(a.referral_code) ?? 0,
+        commissionRate: customRate ?? 0.2,
+        isCustomRate: customRate !== null,
+      }
+    })
 
     return NextResponse.json({ affiliates: formatted })
   } catch (error) {

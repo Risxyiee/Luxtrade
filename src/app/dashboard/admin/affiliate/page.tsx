@@ -33,6 +33,9 @@ interface Affiliate {
   id: string
   email: string
   referralCode: string
+  clicks: number
+  signups: number
+  commissionRate: number
   totalReferrals: number
   totalEarned: number
   balance: number
@@ -522,8 +525,17 @@ export default function AffiliateManagementPage() {
                       <TableHead className="text-[#8892b0] font-semibold text-xs uppercase tracking-wider hidden sm:table-cell">
                         Kode Referral
                       </TableHead>
+                      <TableHead className="text-[#8892b0] font-semibold text-xs uppercase tracking-wider text-center hidden md:table-cell">
+                        Klik
+                      </TableHead>
+                      <TableHead className="text-[#8892b0] font-semibold text-xs uppercase tracking-wider text-center hidden md:table-cell">
+                        Pendaftar
+                      </TableHead>
                       <TableHead className="text-[#8892b0] font-semibold text-xs uppercase tracking-wider text-center">
-                        Total Referral
+                        Berlangganan
+                      </TableHead>
+                      <TableHead className="text-[#8892b0] font-semibold text-xs uppercase tracking-wider text-center hidden lg:table-cell">
+                        Rate
                       </TableHead>
                       <TableHead className="text-[#8892b0] font-semibold text-xs uppercase tracking-wider text-right hidden md:table-cell">
                         Total Earned
@@ -564,8 +576,19 @@ export default function AffiliateManagementPage() {
                                 {aff.referralCode}
                               </code>
                             </TableCell>
+                            <TableCell className="text-center hidden md:table-cell">
+                              <span className="text-white/70 font-semibold text-sm">{aff.clicks ?? 0}</span>
+                            </TableCell>
+                            <TableCell className="text-center hidden md:table-cell">
+                              <span className="text-white/70 font-semibold text-sm">{aff.signups ?? 0}</span>
+                            </TableCell>
                             <TableCell className="text-center">
                               <span className="text-white/70 font-semibold text-sm">{aff.totalReferrals}</span>
+                            </TableCell>
+                            <TableCell className="text-center hidden lg:table-cell">
+                              <span className="text-cyan-300 font-semibold text-sm">
+                                {Math.round((aff.commissionRate ?? 0.2) * 100)}%
+                              </span>
                             </TableCell>
                             <TableCell className="text-right hidden md:table-cell">
                               <span className="text-amber-400 text-sm font-medium">
@@ -598,14 +621,34 @@ export default function AffiliateManagementPage() {
                           {/* Expanded detail */}
                           {isExpanded && (
                             <TableRow className="border-white/[0.06] hover:bg-transparent">
-                              <TableCell colSpan={7} className="p-0">
+                              <TableCell colSpan={10} className="p-0">
                                 <div className="bg-white/[0.01] border-t border-white/[0.06] px-6 py-4">
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-4">
                                     <div className="space-y-1">
                                       <p className="text-[10px] uppercase tracking-widest text-white/25 font-semibold">
-                                        Total Referral
+                                        Klik Link
+                                      </p>
+                                      <p className="text-lg font-bold text-white">{aff.clicks ?? 0}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <p className="text-[10px] uppercase tracking-widest text-white/25 font-semibold">
+                                        Pendaftar
+                                      </p>
+                                      <p className="text-lg font-bold text-white">{aff.signups ?? 0}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <p className="text-[10px] uppercase tracking-widest text-white/25 font-semibold">
+                                        Berlangganan
                                       </p>
                                       <p className="text-lg font-bold text-white">{aff.totalReferrals}</p>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <p className="text-[10px] uppercase tracking-widest text-white/25 font-semibold">
+                                        Rate Komisi
+                                      </p>
+                                      <p className="text-lg font-bold text-cyan-300">
+                                        {Math.round((aff.commissionRate ?? 0.2) * 100)}%
+                                      </p>
                                     </div>
                                     <div className="space-y-1">
                                       <p className="text-[10px] uppercase tracking-widest text-white/25 font-semibold">

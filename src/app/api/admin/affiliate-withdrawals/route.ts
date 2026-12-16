@@ -31,7 +31,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ withdrawals: [] })
     }
 
-    return NextResponse.json({ withdrawals: data || [] })
+    // Alias camelCase yang dibaca halaman Admin Affiliate
+    // (kolom asli: bank_account_info, requested_at).
+    const mapped = (data || []).map((w: any) => ({
+      ...w,
+      bankInfo: w.bank_account_info ?? w.bank_info ?? '',
+      createdAt: w.requested_at ?? w.created_at ?? null,
+    }))
+
+    return NextResponse.json({ withdrawals: mapped })
   } catch (error) {
     console.error('Admin affiliate withdrawals GET error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
