@@ -14,50 +14,22 @@ import {
 // 3D Background Components
 // ============================================
 function AuthBackground() {
+  // Struktur disamakan persis dengan AuthBg di halaman login (17 Des 2026):
+  // versi inline sebelumnya menelan klik mouse di seluruh form signup,
+  // sedangkan login dengan kelas CSS ini sehat. Semua lapisan latar
+  // pointer-events: none dari globals.css.
   return (
-    <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+    <>
       {/* Ambient gradients */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: `
-            radial-gradient(ellipse 80% 50% at 20% 0%, rgba(6, 182, 212, 0.1), transparent),
-            radial-gradient(ellipse 60% 50% at 80% 100%, rgba(59, 130, 246, 0.1), transparent)
-          `
-        }}
-      />
-
+      <div className="auth-ambient" />
       {/* Floating Orbs */}
-      <div
-        className="absolute -top-24 -left-24 w-[400px] h-[400px] rounded-full opacity-40 blur-[80px] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #06b6d4, transparent)', animation: 'float-orb 15s ease-in-out infinite' }}
-      />
-      <div
-        className="absolute -bottom-36 -right-36 w-[500px] h-[500px] rounded-full opacity-40 blur-[80px] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, #3b82f6, transparent)', animation: 'float-orb 15s ease-in-out infinite', animationDelay: '-5s' }}
-      />
-      <div
-        className="absolute top-[40%] left-1/2 w-[300px] h-[300px] rounded-full opacity-20 blur-[80px] pointer-events-none -translate-x-1/2"
-        style={{ background: 'radial-gradient(circle, #10b981, transparent)', animation: 'float-orb 15s ease-in-out infinite', animationDelay: '-10s' }}
-      />
-
-      {/* Perspective Grid Floor */}
-      <div
-        className="absolute pointer-events-none opacity-30"
-        style={{
-          bottom: '-50%',
-          left: '-50%',
-          width: '200%',
-          height: '100%',
-          backgroundImage: 'linear-gradient(rgba(6, 182, 212, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(6, 182, 212, 0.1) 1px, transparent 1px)',
-          backgroundSize: '50px 50px',
-          transform: 'perspective(500px) rotateX(60deg)',
-          maskImage: 'linear-gradient(to top, black, transparent 50%)',
-          WebkitMaskImage: 'linear-gradient(to top, black, transparent 50%)',
-        }}
-      />
+      <div className="auth-orb auth-orb-1" />
+      <div className="auth-orb auth-orb-2" />
+      <div className="auth-orb auth-orb-3" />
+      {/* Grid Floor */}
+      <div className="auth-grid-floor" />
       {/* Large background watermark logo */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 1 }}>
+      <div className="fixed inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 2 }}>
         <div style={{
           width: 'clamp(280px, 55vw, 500px)',
           height: 'clamp(280px, 55vw, 500px)',
@@ -73,7 +45,7 @@ function AuthBackground() {
           }} priority={false} />
         </div>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -160,31 +132,16 @@ function GlassCard({ children, className = '' }: { children: React.ReactNode; cl
   }, [])
 
   return (
-    <div ref={containerRef} onMouseMove={handleMouseMove} onMouseLeave={handleMouseLeave} className="w-full max-w-md relative" style={{ perspective: '1500px', transformStyle: 'preserve-3d' }}>
+    <div ref={containerRef} onMouseMove={handleMouseMove} onMouseLeave={handleMouseLeave} className="auth-perspective w-full max-w-md relative z-10">
       <div
         ref={cardRef}
-        className={`relative ${className}`}
+        className={`auth-glass-card ${className}`}
         style={{
-          background: 'rgba(10, 14, 22, 0.6)',
-          backdropFilter: 'blur(40px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(40px) saturate(180%)',
-          borderRadius: '1.5rem',
-          boxShadow: '0 1px 0 0 rgba(255,255,255,0.05) inset, 0 30px 60px -30px rgba(0,0,0,0.9), 0 0 0 1px rgba(255,255,255,0.08)',
-          transformStyle: 'preserve-3d',
-          transition: 'transform 0.1s ease-out',
           transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) ${tilt.x === 0 && tilt.y === 0 ? '' : 'scale(1.02)'}`,
         }}
       >
-        {/* Holographic Glare Layer */}
-        <div
-          className="absolute inset-0 rounded-[inherit] pointer-events-none transition-opacity duration-300"
-          style={{
-            background: `radial-gradient(circle at ${mousePos.x}% ${mousePos.y}%, rgba(255,255,255,0.06), transparent 40%)`,
-            mixBlendMode: 'overlay',
-            zIndex: 2,
-            opacity: (tilt.x !== 0 || tilt.y !== 0) ? 1 : 0,
-          }}
-        />
+        {/* Glare layer (kelas sama seperti login) */}
+        <div className="auth-glare" style={{ background: `radial-gradient(circle at ${mousePos.x}% ${mousePos.y}%, rgba(255,255,255,0.06), transparent 40%)`, opacity: (tilt.x !== 0 || tilt.y !== 0) ? 1 : 0 }} />
         <div className="relative z-[1]">
           {children}
         </div>
@@ -545,14 +502,7 @@ function SignUpForm() {
     <div className="min-h-screen bg-[#030305] flex items-center justify-center p-4 antialiased auth-signup-page">
       <AuthBackground />
 
-      {/* Noise Overlay */}
-      <div
-        className="fixed inset-0 z-[9999] pointer-events-none opacity-[0.03]"
-        style={{
-          mixBlendMode: 'overlay',
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
-        }}
-      />
+      <div className="auth-noise" />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
