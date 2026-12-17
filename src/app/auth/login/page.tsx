@@ -288,7 +288,7 @@ function AuthPage() {
     if (!fullName) errs.name = true
     if (!email) errs.email = true
     if (!password) errs.password = true
-    if (Object.keys(errs).length) { setRegFieldErrors(errs); return }
+    if (Object.keys(errs).length) { setRegFieldErrors(errs); setRegError('Semua field harus diisi ya'); return }
     setRegLoading(true)
     try {
       const res = await fetch('/api/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, fullName, deviceId: generateDeviceId() || null, referralCode: referralCode || null }) })
@@ -382,7 +382,7 @@ function AuthPage() {
                 </div>
               )}
 
-              <form onSubmit={handleLogin} className="space-y-5">
+              <form onSubmit={handleLogin} noValidate className="space-y-5">
                 <div>
                   <label className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest mb-2 block">Email atau Username</label>
                   <LuxInput icon={Mail} placeholder="nama@email.com" value={email} onChange={e => setEmail(e.target.value)} required mono error={loginFieldErrors.email} onClearError={() => setLoginFieldErrors(p => ({ ...p, email: false }))} />
@@ -441,7 +441,7 @@ function AuthPage() {
                 </div>
               )}
 
-              <form onSubmit={handleRegister} className="space-y-4">
+              <form onSubmit={handleRegister} noValidate className="space-y-4">
                 <div>
                   <label className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest mb-2 block">Nama Lengkap</label>
                   <LuxInput icon={User} placeholder="Nama lengkap kamu" value={fullName} onChange={e => setFullName(e.target.value)} required error={regFieldErrors.name} onClearError={() => setRegFieldErrors(p => ({ ...p, name: false }))} />
@@ -478,7 +478,7 @@ function AuthPage() {
                   </label>
                 </div>
                 <div style={{ transform: 'translateZ(60px)' }} className="pt-4">
-                  <button type="submit" disabled={regLoading || !termsChecked} className="auth-glow-btn w-full py-3.5 disabled:opacity-50">
+                  <button type="submit" disabled={regLoading} className="auth-glow-btn w-full py-3.5 disabled:opacity-50">
                     {regLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Membuat akun...</> : <>Buat Akun Gratis <Sparkles className="w-4 h-4" /></>}
                   </button>
                   <p className="mt-4 text-[10px] text-gray-600 flex items-center justify-center gap-1.5 font-[JetBrains_Mono,monospace]">

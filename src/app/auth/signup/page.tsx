@@ -409,10 +409,31 @@ function SignUpForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    setFieldErrors({})
 
+    // Validasi sendiri (form noValidate): validasi bawaan browser
+    // memblokir submit diam-diam — user klik daftar, tidak terjadi
+    // apa-apa, tanpa pesan. Itu eror pendaftaran yang ditemukan
+    // 17 Des 2026. Setiap kegagalan wajib tampil pesannya.
+    const errors: Record<string, boolean> = {}
+    let firstError = ''
+    if (!fullName.trim()) {
+      errors.fullName = true
+      firstError = firstError || 'Nama lengkap wajib diisi'
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errors.email = true
+      firstError = firstError || 'Format email tidak valid — contoh: nama@email.com'
+    }
     if (!hasMinLength || !hasUppercase || !hasLowercase || !hasNumber || !hasSpecial) {
-      setError('Password tidak memenuhi syarat')
+      errors.password = true
+      firstError = firstError || 'Password wajib: minimal 8 karakter, huruf besar, huruf kecil, angka, dan simbol (contoh: !@#)'
+    }
+    if (!ageConfirmed) {
+      firstError = firstError || 'Centang persetujuan Syarat & Ketentuan dulu ya'
+    }
+    setFieldErrors(errors)
+    if (firstError) {
+      setError(firstError)
       return
     }
 
@@ -588,7 +609,7 @@ function SignUpForm() {
             )}
           </AnimatePresence>
 
-          <form onSubmit={handleSubmit} className="space-y-4" style={{ transform: 'translateZ(20px)' }}>
+          <form onSubmit={handleSubmit} noValidate className="space-y-4" style={{ transform: 'translateZ(20px)' }}>
             {/* Full Name */}
             <div>
               <label className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest mb-2 block">
@@ -708,7 +729,7 @@ function SignUpForm() {
             <div style={{ transform: 'translateZ(40px)' }} className="pt-4">
               <button
                 type="submit"
-                disabled={isLoading || !ageConfirmed}
+                disabled={isLoading}
                 className="w-full py-3.5 bg-gradient-to-r from-blue-500 to-cyan-400 text-white text-sm font-medium rounded-xl flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50"
                 style={{
                   boxShadow: '0 0 0 1px rgba(255,255,255,0.1) inset, 0 4px 15px rgba(6, 182, 212, 0.3)',
