@@ -297,3 +297,40 @@ export function getAchievementsByCategory(category: Achievement['category']): Ac
 export function getAchievementsByType(type: Achievement['type']): Achievement[] {
   return ACHIEVEMENTS.filter(a => a.type === type)
 }
+
+/**
+ * Hadiah badge & fitur spesial (diimplementasikan 17 Des 2026 atas
+ * permintaan user; sebelumnya cabangnya kosong/TODO).
+ *
+ * Penyimpanan tanpa kolom baru: profiles.achievements (array teks)
+ * menampung kunci badge `badge:<id>` dan kunci fitur `feature:<nama>`
+ * di samping id achievement biasa. Idempoten — klaim ulang tidak
+ * menggandakan. Badge tampil di Achievement Center (baris badge
+ * terkumpul); fitur spesial dicek lewat hasSpecialFeature() saat
+ * sebuah fitur mau digerbang di balik misi.
+ */
+export function badgeKeyFor(achievement: Achievement): string {
+  const v = achievement.reward.value
+  return `badge:${typeof v === 'string' && v ? v : achievement.id}`
+}
+
+export function featureKeyFor(achievement: Achievement): string {
+  const v = achievement.reward.value
+  return `feature:${typeof v === 'string' && v ? v : achievement.id}`
+}
+
+export function hasSpecialFeature(
+  profileAchievements: string[] | null | undefined,
+  feature: string
+): boolean {
+  return Array.isArray(profileAchievements) && profileAchievements.includes(`feature:${feature}`)
+}
+
+export function earnedBadgeKeys(
+  profileAchievements: string[] | null | undefined
+): string[] {
+  if (!Array.isArray(profileAchievements)) return []
+  return profileAchievements
+    .filter((a) => typeof a === 'string' && a.startsWith('badge:'))
+    .map((a) => a.slice('badge:'.length))
+}

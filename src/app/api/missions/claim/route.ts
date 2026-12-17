@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { ACHIEVEMENTS, getAchievementById } from '@/lib/achievements-data'
+import { ACHIEVEMENTS, getAchievementById, badgeKeyFor, featureKeyFor } from '@/lib/achievements-data'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-alt'
 import { getAuthenticatedUser } from '@/lib/api-auth'
 import { invalidateUserProCache } from '@/lib/pro-check'
@@ -398,14 +398,38 @@ async function applyReward(
         break
       }
 
-      case 'special_feature':
-      case 'badge':
-        // TODO: Implement badge and special feature rewards
+      case 'badge': {
+        // Badge tercatat permanen di profiles.achievements (badge:<id>)
+        // dan tampil di Achievement Center.
+        await recordAchievementKey(admin, userId, badgeKeyFor(achievement))
+        console.log(`[Achievement Reward] Badge ${badgeKeyFor(achievement)} untuk user ${userId}`)
         break
+      }
+
+      case 'special_feature': {
+        // Fitur spesial tercatat sebagai feature:<nama>; gerbang fitur
+        // mengeceknya lewat hasSpecialFeature() di achievements-data.
+        await recordAchievementKey(admin, userId, featureKeyFor(achievement))
+        console.log(`[Achievement Reward] Fitur ${featureKeyFor(achievement)} untuk user ${userId}`)
+        break
+      }
     }
   } catch (error) {
     console.error('[Achievement Reward] Error applying reward:', error)
   }
+}
+
+/** Catat kunci badge/fitur ke profiles.achievements, idempoten. */
+async function recordAchievementKey(
+  admin: ReturnType<typeof getSupabaseAdmin> & NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  userId: string,
+  key: string
+) {
+  const { data: profile } = await admin.from('profiles').select('achievements').eq('id', userId).maybeSingle()
+  if (!profile) return
+  const current: string[] = Array.isArray(profile.achievements) ? profile.achievements : []
+  if (current.includes(key)) return
+  await admin.from('profiles').update({ achievements: [...current, key] }).eq('id', userId)
 }
 
 export async function GET(request: NextRequest) {

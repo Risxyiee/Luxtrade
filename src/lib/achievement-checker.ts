@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS } from './achievements-data'
+import { ACHIEVEMENTS, badgeKeyFor, featureKeyFor } from './achievements-data'
 import { getSupabaseAdmin } from '@/lib/supabase-admin-alt'
 
 export interface AchievementResult {
@@ -272,12 +272,32 @@ async function applyReward(
         break
       }
 
-      case 'special_feature':
-      case 'badge':
-        // TODO: Implement badge and special feature rewards
+      case 'badge': {
+        await recordAchievementKey(admin, userId, badgeKeyFor(achievement))
+        console.log(`[Achievement Checker] Badge ${badgeKeyFor(achievement)} untuk user ${userId}`)
         break
+      }
+
+      case 'special_feature': {
+        await recordAchievementKey(admin, userId, featureKeyFor(achievement))
+        console.log(`[Achievement Checker] Fitur ${featureKeyFor(achievement)} untuk user ${userId}`)
+        break
+      }
     }
   } catch (error) {
     console.error('[Achievement Checker] Error applying reward:', error)
   }
+}
+
+/** Catat kunci badge/fitur ke profiles.achievements, idempoten. */
+async function recordAchievementKey(
+  admin: ReturnType<typeof getSupabaseAdmin> & NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  userId: string,
+  key: string
+) {
+  const { data: profile } = await admin.from('profiles').select('achievements').eq('id', userId).maybeSingle()
+  if (!profile) return
+  const current: string[] = Array.isArray(profile.achievements) ? profile.achievements : []
+  if (current.includes(key)) return
+  await admin.from('profiles').update({ achievements: [...current, key] }).eq('id', userId)
 }
