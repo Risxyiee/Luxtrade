@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { createSupabaseClient } from '@/lib/supabase/server-client'
 import { isUserPro } from '@/lib/pro-check'
+import { encryptSecret } from '@/lib/secret-box'
 
 /**
  * API untuk mengelola integrasi trading pihak ketiga
@@ -122,8 +123,17 @@ export async function POST(req: NextRequest) {
     const webhookUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'https://your-domain.com'}/api/webhook/trading?source=${provider}`
 
     // Insert integrasi baru
-    // NOTE: investor_password is stored as-is for now (TODO: encrypt with pgcrypto in production).
-    // It is NEVER returned in any API response — only used server-side for broker connections.
+    // investor_password terenkripsi AES-GCM (secret-box, 17 Des 2026) dan
+    // TIDAK PERNAH dikembalikan di respons API mana pun.
+    let encryptedPassword: string
+    try {
+      encryptedPassword = await encryptSecret(investor_password)
+    } catch {
+      return NextResponse.json(
+        { error: 'Enkripsi kredensial tidak tersedia. Coba lagi nanti.' },
+        { status: 500 }
+      )
+    }
     const { data: integration, error } = await getSupabaseAdmin()
       .from('trading_integrations')
       .insert({
@@ -131,7 +141,7 @@ export async function POST(req: NextRequest) {
         name,
         provider,
         account_id,
-        investor_password,
+        investor_password: encryptedPassword,
         broker_server,
         account_type: account_type || 'MT5',
         status: 'active',

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { createSupabaseClient } from '@/lib/supabase/server-client'
+import { encryptSecret } from '@/lib/secret-box'
 
 /**
  * API untuk mengelola integrasi trading spesifik (Update & Delete)
@@ -58,7 +59,7 @@ export async function PATCH(
       updated_at: new Date().toISOString()
     }
     if (body.investor_password) {
-      updateData.investor_password = body.investor_password
+      updateData.investor_password = await encryptSecret(body.investor_password)
     }
 
     const { data: integration, error } = await getSupabaseAdmin()
