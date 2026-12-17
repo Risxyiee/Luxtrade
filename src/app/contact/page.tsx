@@ -282,8 +282,8 @@ export default function ContactPage() {
 
                   <p className="text-center text-white/40 text-sm">
                     {isEnglish
-                      ? 'This will open your default email client to send the message.'
-                      : 'Ini akan membuka aplikasi email default Anda untuk mengirim pesan.'}
+                      ? 'Your message is sent directly to our team. We reply by email.'
+                      : 'Pesan terkirim langsung ke tim kami. Balasan via email.'}
                   </p>
                 </form>
               </CardContent>

@@ -54,6 +54,7 @@ function UpgradeFormClient({ user }: UpgradeFormClientProps) {
   const totalSteps = 2
   const progress = (currentStep / totalSteps) * 100
   const [selectedPlan, setSelectedPlan] = useState<any>(null)
+  const [copiedAccount, setCopiedAccount] = useState(false)
 
   // Promo
   /* FIX (audit #30): debounce tanpa cancel + respons out-of-order → hasil
@@ -283,10 +284,14 @@ function UpgradeFormClient({ user }: UpgradeFormClientProps) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => { navigator.clipboard.writeText('105668597393') }}
+                    onClick={() => {
+                      navigator.clipboard.writeText('105668597393')
+                      setCopiedAccount(true)
+                      setTimeout(() => setCopiedAccount(false), 2000)
+                    }}
                     className="text-xs text-emerald-400 hover:text-emerald-300 bg-emerald-500/20 px-2 py-1 rounded"
                   >
-                    Copy
+                    {copiedAccount ? 'Tersalin ✓' : 'Copy'}
                   </button>
                 </div>
                 <p className="text-xs text-white/50">a.n. Rizqi Akbar Pratama — Kode Bank: 542</p>
