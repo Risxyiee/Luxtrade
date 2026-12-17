@@ -28,7 +28,7 @@ async function handle(request: NextRequest) {
 
   if (error) {
     console.error('[encrypt-investor] query gagal:', error.message)
-    return NextResponse.json({ ok: false, error: 'db_error' }, { status: 500 })
+    return NextResponse.json({ ok: false, error: 'db_error', detail: error.code || 'unknown' }, { status: 500 })
   }
 
   let migrated = 0
