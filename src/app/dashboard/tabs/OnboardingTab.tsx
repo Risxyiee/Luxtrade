@@ -36,6 +36,21 @@ interface OnboardingStep {
 const steps: OnboardingStep[] = [
   // SETUP PHASE
   {
+    id: 'add-trade',
+    icon: PlusCircle,
+    titleId: 'Catat Trade Pertama pakai AI',
+    titleEn: 'Log Your First Trade',
+    descId: 'Cara tercepat: upload screenshot trade dari MT5/broker kamu, AI yang membaca dan mengisi jurnalnya otomatis. Bisa juga isi manual: pair, entry/exit, lot, dan P/L.',
+    descEn: 'Fastest way: upload a trade screenshot from MT5/your broker and AI reads it into your journal automatically. Manual entry also works: pair, entry/exit, lot, and P/L.',
+    actionLabelId: 'Catat Trade',
+    actionLabelEn: 'Log Trade',
+    action: 'add-trade',
+    tipId: 'Jujur sama loss — data yang akurat = insight yang berguna.',
+    tipEn: 'Be honest with losses — accurate data = useful insights.',
+    gradient: 'from-emerald-500 to-teal-500',
+    category: 'setup',
+  },
+  {
     id: 'add-account',
     icon: CreditCard,
     titleId: 'Tambah Akun Trading',
@@ -51,27 +66,12 @@ const steps: OnboardingStep[] = [
     category: 'setup',
   },
   {
-    id: 'add-trade',
-    icon: PlusCircle,
-    titleId: 'Catat Trade Pertama',
-    titleEn: 'Log Your First Trade',
-    descId: 'Catat trade pertama kamu — isi pair, entry/exit price, lot size, dan P/L. Bisa juga tambah screenshot chart dan catatan psikologi.',
-    descEn: 'Log your first trade — fill in pair, entry/exit price, lot size, and P/L. You can also add chart screenshots and psychology notes.',
-    actionLabelId: 'Catat Trade',
-    actionLabelEn: 'Log Trade',
-    action: 'add-trade',
-    tipId: 'Jujur sama loss — data yang akurat = insight yang berguna.',
-    tipEn: 'Be honest with losses — accurate data = useful insights.',
-    gradient: 'from-emerald-500 to-teal-500',
-    category: 'setup',
-  },
-  {
     id: 'import-trades',
     icon: Upload,
     titleId: 'Import Trade (Opsional)',
     titleEn: 'Import Trades (Optional)',
-    descId: 'Sudah punya history trade? Import dari CSV, screenshot chart (AI extract), atau webhook FxBlue/Myfxbook.',
-    descEn: 'Already have trade history? Import from CSV, chart screenshot (AI extract), or FxBlue/Myfxbook webhooks.',
+    descId: 'Sudah punya history trade? Import dari CSV atau screenshot chart — AI yang mengekstrak datanya.',
+    descEn: 'Already have trade history? Import from CSV or chart screenshots — AI extracts the data.',
     actionLabelId: 'Buka Tab Trades',
     actionLabelEn: 'Open Trades Tab',
     action: 'trades',
@@ -316,7 +316,7 @@ export default function OnboardingTab({ language: langProp, setActiveTab, setAdd
       void persistSteps(next)
       if (!autoToastShownRef.current) {
         autoToastShownRef.current = true
-        toast.success(isId ? 'Beberapa step otomatis selesai karena kamu udah kerjain! 🎉' : 'Some steps auto-completed — you already did them! 🎉')
+        toast.success(isId ? 'Beberapa step otomatis selesai karena kamu udah kerjain!' : 'Some steps auto-completed — you already did them!')
       }
       // Semua selesai lewat auto-detect → tandai onboarding done di DB
       if (next.size >= steps.length) {
@@ -366,7 +366,7 @@ export default function OnboardingTab({ language: langProp, setActiveTab, setAdd
       next.add(stepId)
       setCelebrationStep(stepId)
       setTimeout(() => setCelebrationStep(null), 1500)
-      toast.success(isId ? 'Step diselesaikan! 🎉' : 'Step completed! 🎉')
+      toast.success(isId ? 'Step diselesaikan!' : 'Step completed!')
     }
     completedRef.current = next
     setCompletedSteps(next)
@@ -375,7 +375,7 @@ export default function OnboardingTab({ language: langProp, setActiveTab, setAdd
     // 10/10 → tandai onboarding selesai di DB (auto stop buka tab ini tiap login)
     if (!wasCompleted && next.size >= steps.length) {
       fetch('/api/onboarding', { method: 'POST', credentials: 'include' }).catch(() => {})
-      toast.success(isId ? 'Semua step selesai! Selamat trading! 🚀' : 'All steps done! Happy trading! 🚀')
+      toast.success(isId ? 'Semua step selesai! Selamat trading!' : 'All steps done! Happy trading!')
     }
   }, [isId, persistSteps])
 
@@ -458,7 +458,7 @@ export default function OnboardingTab({ language: langProp, setActiveTab, setAdd
               </div>
 
               <h1 className="text-2xl md:text-3xl font-bold mb-2">
-                {isId ? 'Selamat Datang di LuxTradee! 🚀' : 'Welcome to LuxTradee! 🚀'}
+                {isId ? 'Selamat Datang di LuxTradee!' : 'Welcome to LuxTradee!'}
               </h1>
               <p className="text-white/80 text-sm md:text-base mb-4">
                 {isId

@@ -36,9 +36,16 @@ export async function GET(request: NextRequest) {
     const stepsCompleted = Array.isArray(profile?.onboarding_steps) ? profile.onboarding_steps : []
     const isCompleted = profile?.onboarding_completed === true || stepsCompleted.length >= 10
 
+    // User yang sudah punya trade tidak diarahkan ke onboarding lagi
+    // (17 Des 2026): onboarding hanya untuk yang benar-benar baru.
+    const { count: tradeCount } = await admin.from('trades')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+
     return NextResponse.json({
       completed: isCompleted,
       stepsCount: stepsCompleted.length,
+      hasTrades: (tradeCount ?? 0) > 0,
     })
   } catch (err) {
     console.warn('[onboarding GET] Error:', err)

@@ -784,7 +784,7 @@ function LuxTradeDashboardContent() {
     fetch('/api/onboarding', { credentials: 'include' })
       .then(res => res.json())
       .then(data => {
-        if (!data.completed) {
+        if (!data.completed && !data.hasTrades) {
           landOnOnboardingTab()
         }
       })
