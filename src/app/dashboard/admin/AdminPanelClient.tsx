@@ -8,7 +8,7 @@ import {
   Clock, Ban, CheckCircle, XCircle, Share2, CreditCard,
   AlertTriangle, Bug, Info, DatabaseBackup,
   Tag, Send, UserPen, ChevronDown, ChevronLeft, ChevronRight,
-  Link2, Award, Bot, ShieldAlert, Copy, Activity as ActivityIcon,
+  Link2, Award, Bot, ShieldAlert, Copy, Activity as ActivityIcon, Filter,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -66,6 +66,7 @@ const quickActions = [
   { href: '/admin-subscriptions', label: 'Kelola Langganan', icon: CreditCard },
   { href: '/kantor-ceo', label: 'Kantor AI (Ruang COO)', icon: Bot },
   { href: '/dashboard/admin/affiliate', label: 'Affiliate', icon: Share2 },
+  { href: '/dashboard/admin/funnel', label: 'Funnel User', icon: Filter },
   { href: '/dashboard/admin/promo-codes', label: 'Promo Codes', icon: Tag },
   { href: '/dashboard/admin/social-links', label: 'Social Links', icon: Link2 },
   { href: '/dashboard/admin/testimonials', label: 'Testimonials', icon: Award },
