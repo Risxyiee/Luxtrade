@@ -87,6 +87,9 @@ function CheckoutContent() {
       if (!supabase) return
       const { data: { session } } = await supabase.auth.getSession()
       if (session?.user) {
+        // Isi email dari sesi: tanpa ini baris "Akun:" di langkah bayar
+        // kosong padahal user sudah login (temuan tes live 17 Des 2026).
+        if (session.user.email) setEmail(session.user.email)
         setStep('payment')
       }
     })
