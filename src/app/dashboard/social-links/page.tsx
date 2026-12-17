@@ -236,7 +236,7 @@ export default function SocialLinksPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {/* Platform Selection */}
               <div className="space-y-2">
                 <Label className="text-white/90 font-medium">{content.platform} *</Label>
@@ -285,7 +285,7 @@ export default function SocialLinksPage() {
               {/* Submit Button */}
               <Button
                 type="submit"
-                disabled={submitting || !formData.platform || !formData.url}
+                disabled={submitting}
                 className="w-full h-12 bg-gradient-to-r from-blue-500 to-cyan-600 hover:from-blue-600 hover:to-cyan-600 text-white font-semibold"
               >
                 {submitting ? (

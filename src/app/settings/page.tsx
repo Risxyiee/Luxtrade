@@ -258,7 +258,7 @@ export default function SettingsPage() {
                         </div>
                       </div>
 
-                      <form onSubmit={handleUpdateProfile} className="space-y-4">
+                      <form noValidate onSubmit={handleUpdateProfile} className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div className="space-y-2">
                             <Label className="text-[11px] text-white/50 uppercase tracking-wider font-[JetBrains_Mono,monospace]">Nama Lengkap</Label>
@@ -318,7 +318,7 @@ export default function SettingsPage() {
                         </div>
                       </div>
 
-                      <form onSubmit={handleChangePassword} className="space-y-4">
+                      <form noValidate onSubmit={handleChangePassword} className="space-y-4">
                         <div className="space-y-2">
                           <Label className="text-[11px] text-white/50 uppercase tracking-wider font-[JetBrains_Mono,monospace]">Password Saat Ini</Label>
                           <div className="relative">

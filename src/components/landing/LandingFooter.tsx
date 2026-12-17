@@ -146,7 +146,7 @@ export default function LandingFooter({ language, totalTraders = null }: Landing
                     )}
               </p>
             </div>
-            <form onSubmit={handleSubscribe} className="flex w-full sm:w-auto gap-2">
+            <form onSubmit={handleSubscribe} noValidate className="flex w-full sm:w-auto gap-2">
               <input
                 type="email"
                 value={email}

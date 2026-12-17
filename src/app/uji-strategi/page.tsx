@@ -564,7 +564,7 @@ export default function UjiStrategiPage() {
                         </Button>
                       </form>
                     </div>
-                    <form onSubmit={submitRules} className="space-y-5">
+                    <form onSubmit={submitRules} noValidate className="space-y-5">
                     <div>
                       <label className="block text-sm font-bold text-white/80 mb-2">{isEnglish ? 'Test type' : 'Jenis tes'}</label>
                       <div className="flex flex-wrap gap-2">

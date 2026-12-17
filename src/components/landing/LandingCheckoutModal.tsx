@@ -429,7 +429,7 @@ export default function LandingCheckoutModal({
                 )}
 
                 {authMode === 'login' ? (
-                  <form onSubmit={handleLogin} className="space-y-3">
+                  <form onSubmit={handleLogin} noValidate className="space-y-3">
                     <div>
                       <label className="text-white/50 text-xs mb-1 block">Email</label>
                       <div className="relative">
@@ -466,7 +466,7 @@ export default function LandingCheckoutModal({
                     </button>
                   </form>
                 ) : (
-                  <form onSubmit={handleSignup} className="space-y-3">
+                  <form onSubmit={handleSignup} noValidate className="space-y-3">
                     <div>
                       <label className="text-white/50 text-xs mb-1 block">{isEn ? 'Full Name' : 'Nama Lengkap'}</label>
                       <div className="relative">

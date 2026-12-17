@@ -31,6 +31,16 @@ export default function ContactPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    // Validasi manual (form noValidate): tanpa ini submit kosong membuka
+    // mailto kosong alih-alih memberi tahu field mana yang kurang.
+    if (!formData.name.trim() || !formData.email.trim() || !formData.subject.trim() || !formData.message.trim()) {
+      toast.error(isEnglish ? 'Please fill in all fields first.' : 'Lengkapi semua field dulu ya.')
+      return
+    }
+    if (!formData.email.includes('@')) {
+      toast.error(isEnglish ? 'Please enter a valid email.' : 'Format email tidak valid — contoh: nama@email.com')
+      return
+    }
     setIsSubmitting(true)
 
     try {
@@ -165,7 +175,7 @@ export default function ContactPage() {
           >
             <Card className="backdrop-blur-xl bg-gradient-to-br from-blue-500/10 to-cyan-500/10 border border-blue-500/30 p-8">
               <CardContent className="p-0">
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="space-y-6">
                   {/* Honeypot — tersembunyi dari manusia, umpan untuk bot */}
                   <input
                     type="text"

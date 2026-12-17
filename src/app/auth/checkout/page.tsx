@@ -252,7 +252,7 @@ function CheckoutContent() {
   return (
     <div className="min-h-screen bg-[#050510] flex items-center justify-center p-4">
       {/* Background */}
-      <div className="fixed inset-0 -z-10">
+      <div className="fixed inset-0 -z-10 pointer-events-none">
         <div className="absolute inset-0 bg-gradient-to-b from-[#050510] via-[#060818] to-[#050510]" />
         <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-[150px]" />
         <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-blue-500/10 rounded-full blur-[100px]" />
@@ -355,7 +355,7 @@ function CheckoutContent() {
               )}
 
               {mode === 'login' ? (
-                <form onSubmit={handleLogin} className="space-y-4">
+                <form onSubmit={handleLogin} noValidate className="space-y-4">
                   <div>
                     <Label className="text-white/60 text-sm">Email</Label>
                     <div className="relative mt-1.5">
@@ -378,7 +378,7 @@ function CheckoutContent() {
                   </Button>
                 </form>
               ) : (
-                <form onSubmit={handleSignup} className="space-y-4">
+                <form onSubmit={handleSignup} noValidate className="space-y-4">
                   <div>
                     <Label className="text-white/60 text-sm">Nama Lengkap</Label>
                     <div className="relative mt-1.5">

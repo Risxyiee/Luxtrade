@@ -267,7 +267,7 @@ export default function TestimonialForm({ isOpen, onClose, onSuccess, language =
 
               {/* Normal Form */}
               {submitStatus !== 'need-login' && (
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} noValidate className="space-y-6">
                   {/* Rating */}
                   <div className="space-y-2">
                     <Label className="text-base">
