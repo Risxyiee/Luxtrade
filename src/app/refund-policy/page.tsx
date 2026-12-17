@@ -192,7 +192,7 @@ export default function RefundPolicyPage() {
             <Link prefetch={false} href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
             <Link prefetch={false} href="/refund-policy" className="hover:text-white transition-colors">Refund Policy</Link>
             <Link prefetch={false} href="/faq" className="hover:text-white transition-colors">FAQ</Link>
-            <Link prefetch={false} href="/kontak" className="hover:text-white transition-colors">Kontak</Link>
+            <Link prefetch={false} href="/contact" className="hover:text-white transition-colors">Kontak</Link>
           </div>
         </div>
       </footer>

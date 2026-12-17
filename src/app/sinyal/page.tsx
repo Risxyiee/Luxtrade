@@ -98,7 +98,7 @@ export default function SinyalPage() {
                 : ' — Free dibatasi 5 sinyal entry/minggu.'}
             </p>
             {quota.signalsUsedThisWeek >= quota.signalsPerWeek && (
-              <Link href="/pricing" className="text-xs text-blue-400 hover:text-blue-300">
+              <Link href="/#pricing" className="text-xs text-blue-400 hover:text-blue-300">
                 Upgrade ke PRO untuk sinyal tanpa batas →
               </Link>
             )}

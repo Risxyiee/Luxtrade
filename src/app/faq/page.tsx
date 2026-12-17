@@ -59,7 +59,7 @@ const faqSections: { title: string; items: FAQItem[] }[] = [
         answer: (
           <>
             Karena LuxTradee adalah produk digital (SaaS), pembelian bersifat non-refundable. Namun kami menyediakan free trial 7 hari untuk evaluasi. Pengecualian hanya untuk pembayaran ganda atau error teknis. Lihat halaman{' '}
-            <Link prefetch={false} href="/refund" className="text-cyan-400 underline hover:text-cyan-300 transition-colors">Refund Policy</Link> untuk detail lengkap.
+            <Link prefetch={false} href="/refund-policy" className="text-cyan-400 underline hover:text-cyan-300 transition-colors">Refund Policy</Link> untuk detail lengkap.
           </>
         ),
       },
@@ -207,9 +207,9 @@ export default function FAQPage() {
             <Link prefetch={false} href="/disclaimer" className="hover:text-white transition-colors">Disclaimer</Link>
             <Link prefetch={false} href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
             <Link prefetch={false} href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
-            <Link prefetch={false} href="/refund" className="hover:text-white transition-colors">Refund Policy</Link>
+            <Link prefetch={false} href="/refund-policy" className="hover:text-white transition-colors">Refund Policy</Link>
             <Link prefetch={false} href="/faq" className="hover:text-white transition-colors">FAQ</Link>
-            <Link prefetch={false} href="/kontak" className="hover:text-white transition-colors">Kontak</Link>
+            <Link prefetch={false} href="/contact" className="hover:text-white transition-colors">Kontak</Link>
           </div>
         </div>
       </footer>
