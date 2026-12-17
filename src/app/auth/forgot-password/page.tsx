@@ -124,6 +124,11 @@ function ForgotPasswordContent() {
       setError('Email harus diisi')
       return
     }
+    if (!email.includes('@') || !email.includes('.')) {
+      setFieldError(true)
+      setError('Format email tidak valid — contoh: nama@email.com')
+      return
+    }
 
     setIsLoading(true)
 
@@ -137,7 +142,13 @@ function ForgotPasswordContent() {
       const data = await response.json()
 
       if (!response.ok) {
-        setError(data.error || 'Gagal mengirim link reset password.')
+        // Jangan tampilkan pesan mentah backend (bahasa Inggris) ke user.
+        const raw = String(data.error || '')
+        setError(
+          /invalid|format/i.test(raw)
+            ? 'Format email tidak valid — contoh: nama@email.com'
+            : 'Gagal mengirim link reset password. Coba lagi sebentar lagi.'
+        )
       } else {
         setSuccess(true)
       }
