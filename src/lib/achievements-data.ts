@@ -29,7 +29,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Complete your very first trade in LuxTradee',
     category: 'trading',
     type: 'automatic',
-    icon: '🚀',
+    icon: 'Rocket',
     rarity: 'common',
     reward: {
       type: 'pro_days',
@@ -48,7 +48,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Accumulate over $100 in total profit',
     category: 'trading',
     type: 'automatic',
-    icon: '💰',
+    icon: 'Wallet',
     rarity: 'rare',
     reward: {
       type: 'pro_days',
@@ -67,7 +67,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Achieve 3 consecutive winning trades',
     category: 'trading',
     type: 'automatic',
-    icon: '🔥',
+    icon: 'Flame',
     rarity: 'rare',
     reward: {
       type: 'pro_days',
@@ -86,7 +86,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Reach $500 in total profit',
     category: 'trading',
     type: 'automatic',
-    icon: '👑',
+    icon: 'Crown',
     rarity: 'epic',
     reward: {
       type: 'pro_days',
@@ -105,7 +105,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Log 100 trades in your journal',
     category: 'trading',
     type: 'automatic',
-    icon: '⚡',
+    icon: 'Zap',
     rarity: 'epic',
     reward: {
       type: 'pro_days',
@@ -126,7 +126,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Login to LuxTradee for 7 consecutive days',
     category: 'engagement',
     type: 'automatic',
-    icon: '🎯',
+    icon: 'Target',
     rarity: 'rare',
     reward: {
       type: 'pro_days',
@@ -145,7 +145,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Log 50 trades in your journal',
     category: 'engagement',
     type: 'automatic',
-    icon: '💎',
+    icon: 'Gem',
     rarity: 'rare',
     reward: {
       type: 'pro_days',
@@ -164,7 +164,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Maintain a 30-day login streak',
     category: 'engagement',
     type: 'automatic',
-    icon: '📅',
+    icon: 'CalendarDays',
     rarity: 'epic',
     reward: {
       type: 'pro_days',
@@ -185,7 +185,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Share your LuxTradee trading results on TikTok',
     category: 'social',
     type: 'manual',
-    icon: '📱',
+    icon: 'Smartphone',
     rarity: 'legendary',
     reward: {
       type: 'pro_days',
@@ -204,7 +204,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Create and share a LuxTradee review on YouTube',
     category: 'social',
     type: 'manual',
-    icon: '🎥',
+    icon: 'Video',
     rarity: 'legendary',
     reward: {
       type: 'pro_days',
@@ -223,7 +223,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Post your trading journey on Instagram with LuxTradee',
     category: 'social',
     type: 'manual',
-    icon: '📸',
+    icon: 'Camera',
     rarity: 'epic',
     reward: {
       type: 'pro_days',
@@ -242,7 +242,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Mention @LuxTradee in your trading tweet',
     category: 'social',
     type: 'manual',
-    icon: '🐦',
+    icon: 'Share2',
     rarity: 'rare',
     reward: {
       type: 'pro_days',
@@ -263,7 +263,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Catat 25 trade di jurnal LuxTradee',
     category: 'trading',
     type: 'automatic',
-    icon: '📓',
+    icon: 'NotebookPen',
     rarity: 'common',
     reward: {
       type: 'badge',
@@ -282,7 +282,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Menang 5 trade beruntun',
     category: 'trading',
     type: 'automatic',
-    icon: '🎯',
+    icon: 'Target',
     rarity: 'rare',
     reward: {
       type: 'badge',
@@ -301,7 +301,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     description: 'Login 14 hari beruntun',
     category: 'engagement',
     type: 'automatic',
-    icon: '🛡️',
+    icon: 'ShieldCheck',
     rarity: 'rare',
     reward: {
       type: 'badge',

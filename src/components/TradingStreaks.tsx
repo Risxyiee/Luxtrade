@@ -11,10 +11,23 @@ import {
   Target,
   TrendingUp,
   Calendar,
+  Lock,
+  NotebookPen,
+  Heart,
+  Wallet,
+  ShieldCheck,
+  Globe,
+  type LucideIcon,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
+
+
+// Ikon achievement: nama -> komponen lucide (tanpa emoji, 17 Des 2026)
+const STREAK_ICONS: Record<string, LucideIcon> = {
+  Target, NotebookPen, Medal, Heart, Flame, Wallet, ShieldCheck, Globe,
+}
 
 // ---------------------------------------------------------------------------
 // Types
@@ -63,49 +76,49 @@ const ACHIEVEMENTS: Achievement[] = [
     id: 'first_trade',
     name: 'First Trade',
     desc: 'Log your first trade',
-    icon: '🎯',
+    icon: 'Target',
     condition: (t) => t.length >= 1,
   },
   {
     id: 'ten_trades',
     name: 'Dedicated',
     desc: 'Log 10 trades',
-    icon: '📝',
+    icon: 'NotebookPen',
     condition: (t) => t.length >= 10,
   },
   {
     id: 'fifty_trades',
     name: 'Veteran',
     desc: 'Log 50 trades',
-    icon: '🏅',
+    icon: 'Medal',
     condition: (t) => t.length >= 50,
   },
   {
     id: 'profitable',
     name: 'In the Green',
     desc: 'Overall positive P/L',
-    icon: '💚',
+    icon: 'Heart',
     condition: (t) => t.reduce((s, x) => s + x.profit_loss, 0) > 0,
   },
   {
     id: 'three_win_streak',
     name: 'Hot Streak',
     desc: '3 winning days in a row',
-    icon: '🔥',
+    icon: 'Flame',
     condition: (_, s) => s.bestWinStreak >= 3,
   },
   {
     id: 'five_win_streak',
     name: 'On Fire',
     desc: '5 winning days in a row',
-    icon: '🔥',
+    icon: 'Flame',
     condition: (_, s) => s.bestWinStreak >= 5,
   },
   {
     id: 'high_wr',
     name: 'Sharp Shooter',
     desc: 'Win rate above 70%',
-    icon: '🎯',
+    icon: 'Target',
     condition: (t) => {
       const wins = t.filter((x) => x.profit_loss > 0).length
       return t.length >= 10 && wins / t.length >= 0.7
@@ -115,14 +128,14 @@ const ACHIEVEMENTS: Achievement[] = [
     id: 'big_profit',
     name: 'Big Winner',
     desc: 'Single trade profit > $500',
-    icon: '💰',
+    icon: 'Wallet',
     condition: (t) => t.some((x) => x.profit_loss > 500),
   },
   {
     id: 'risk_manager',
     name: 'Risk Manager',
     desc: 'Max drawdown < 10% of profit',
-    icon: '🛡️',
+    icon: 'ShieldCheck',
     condition: (t) => {
       const total = t.reduce((s, x) => s + x.profit_loss, 0)
       return total > 0
@@ -132,7 +145,7 @@ const ACHIEVEMENTS: Achievement[] = [
     id: 'diversified',
     name: 'Diversified',
     desc: 'Trade 5+ different symbols',
-    icon: '🌐',
+    icon: 'Globe',
     condition: (t) => new Set(t.map((x) => x.symbol)).size >= 5,
   },
 ]
@@ -541,8 +554,10 @@ export default function TradingStreaks({ trades }: TradingStreaksProps) {
                           <div className="pointer-events-none absolute -inset-px rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/10 opacity-0 transition-opacity group-hover:opacity-100" />
                         )}
 
-                        <span className="text-2xl leading-none">
-                          {unlocked ? achievement.icon : '🔒'}
+                        <span className={unlocked ? 'text-amber-300' : 'text-white/30'}>
+                          {unlocked
+                            ? React.createElement(STREAK_ICONS[achievement.icon] ?? Award, { className: 'h-6 w-6', 'aria-hidden': true })
+                            : <Lock className="h-6 w-6" aria-hidden />}
                         </span>
                         <p
                           className={`text-xs font-semibold ${
