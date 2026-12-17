@@ -254,6 +254,65 @@ export const ACHIEVEMENTS: Achievement[] = [
       target: 1,
       description: 'Mention on Twitter'
     }
+  },
+
+  // ==================== BADGE (17 Des 2026) ====================
+  {
+    id: 'badge_jurnalis',
+    title: 'Jurnalis Rajin',
+    description: 'Catat 25 trade di jurnal LuxTradee',
+    category: 'trading',
+    type: 'automatic',
+    icon: '📓',
+    rarity: 'common',
+    reward: {
+      type: 'badge',
+      value: 'jurnalis',
+      label: 'Badge Jurnalis Rajin'
+    },
+    criteria: {
+      type: 'trade_count',
+      target: 25,
+      description: 'Catat 25 trade'
+    }
+  },
+  {
+    id: 'badge_sniper',
+    title: 'Sniper',
+    description: 'Menang 5 trade beruntun',
+    category: 'trading',
+    type: 'automatic',
+    icon: '🎯',
+    rarity: 'rare',
+    reward: {
+      type: 'badge',
+      value: 'sniper',
+      label: 'Badge Sniper'
+    },
+    criteria: {
+      type: 'win_streak',
+      target: 5,
+      description: '5 kemenangan beruntun'
+    }
+  },
+  {
+    id: 'badge_disiplin',
+    title: 'Disiplin',
+    description: 'Login 14 hari beruntun',
+    category: 'engagement',
+    type: 'automatic',
+    icon: '🛡️',
+    rarity: 'rare',
+    reward: {
+      type: 'badge',
+      value: 'disiplin',
+      label: 'Badge Disiplin'
+    },
+    criteria: {
+      type: 'login_streak',
+      target: 14,
+      description: 'Login 14 hari beruntun'
+    }
   }
 ]
 
