@@ -99,49 +99,17 @@ function SpinningLogo() {
 // 3D Glassmorphism Card Wrapper
 // ============================================
 function GlassCard({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  const cardRef = useRef<HTMLDivElement>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [mousePos, setMousePos] = useState({ x: 50, y: 50 })
-  const [tilt, setTilt] = useState({ x: 0, y: 0 })
-  const isTouchDevice = useRef(false)
-
-  const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    if (isTouchDevice.current || !containerRef.current || !cardRef.current) return
-    const rect = containerRef.current.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-    const centerX = rect.width / 2
-    const centerY = rect.height / 2
-
-    setTilt({
-      x: ((y - centerY) / centerY) * -8,
-      y: ((x - centerX) / centerX) * 8,
-    })
-    setMousePos({
-      x: (x / rect.width) * 100,
-      y: (y / rect.height) * 100,
-    })
-  }, [])
-
-  const handleMouseLeave = useCallback(() => {
-    setTilt({ x: 0, y: 0 })
-  }, [])
-
-  React.useEffect(() => {
-    isTouchDevice.current = 'ontouchstart' in window || navigator.maxTouchPoints > 0
-  }, [])
-
+  // Kartu statis (17 Des 2026): versi tilt 3D (preserve-3d + rotate
+  // mengikuti mouse + translateZ) membuat klik mouse di form signup
+  // tidak konsisten — field kehilangan fokus, tombol submit meleset.
+  // Terbukti tes browser 3 putaran: checkbox 3/3, field 1/3, submit 0/3.
+  // Tampilan kaca dipertahankan, gerakan 3D dimatikan.
   return (
-    <div ref={containerRef} onMouseMove={handleMouseMove} onMouseLeave={handleMouseLeave} className="auth-perspective w-full max-w-md relative z-10">
+    <div className="w-full max-w-md relative z-10">
       <div
-        ref={cardRef}
         className={`auth-glass-card ${className}`}
-        style={{
-          transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) ${tilt.x === 0 && tilt.y === 0 ? '' : 'scale(1.02)'}`,
-        }}
+        style={{ transformStyle: 'flat' }}
       >
-        {/* Glare layer (kelas sama seperti login) */}
-        <div className="auth-glare" style={{ background: `radial-gradient(circle at ${mousePos.x}% ${mousePos.y}%, rgba(255,255,255,0.06), transparent 40%)`, opacity: (tilt.x !== 0 || tilt.y !== 0) ? 1 : 0 }} />
         <div className="relative z-[1]">
           {children}
         </div>
@@ -515,7 +483,7 @@ function SignUpForm() {
           <SpinningLogo />
 
           {/* Header */}
-          <div className="mb-8 text-center" style={{ transform: 'translateZ(20px)' }}>
+          <div className="mb-8 text-center">
             <h1 className="text-2xl font-light text-white tracking-wide mb-2">
               Buat Akun Baru
             </h1>
@@ -559,7 +527,7 @@ function SignUpForm() {
             )}
           </AnimatePresence>
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4" style={{ transform: 'translateZ(20px)' }}>
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             {/* Full Name */}
             <div>
               <label className="text-[10px] font-[JetBrains_Mono,monospace] text-gray-500 uppercase tracking-widest mb-2 block">
@@ -676,7 +644,7 @@ function SignUpForm() {
             />
 
             {/* Submit Button */}
-            <div style={{ transform: 'translateZ(40px)' }} className="pt-4">
+            <div className="pt-4">
               <button
                 type="submit"
                 disabled={isLoading}
