@@ -23,7 +23,7 @@ interface GrowthHook {
 /** Amunisi proaktif dari Growth Sentinel (karyawan Kevin) — fallback statis. */
 const FALLBACK_HOOK: GrowthHook = {
   greeting: '',
-  chips: ['Lihat sinyal terbaru 📊', 'Cara mulai gratis? 🆓'],
+  chips: ['Lihat sinyal terbaru', 'Cara mulai gratis?'],
 }
 
 const TEASER_DELAY_MS = 12_000 // sapa visitor setelah 12 detik menjelajah
@@ -51,8 +51,8 @@ export default function CSBotWidget({ language }: CSBotWidgetProps) {
 
   // Welcome message — pakai hook sentinel kalau sudah ada (pintu depan hidup)
   const welcomeMessage = (language === 'id'
-    ? (hook?.greeting || 'Halo! 👋 Ada yang bisa dibantu? Tanya apa aja tentang LuxTradee.')
-    : (hook?.greeting || 'Hi! 👋 How can I help? Ask anything about LuxTradee.'))
+    ? (hook?.greeting || 'Halo! Ada yang bisa dibantu? Tanya apa aja tentang LuxTradee.')
+    : (hook?.greeting || 'Hi! How can I help? Ask anything about LuxTradee.'))
 
   const chips = hook?.chips?.length ? hook.chips : FALLBACK_HOOK.chips
 
@@ -205,8 +205,8 @@ export default function CSBotWidget({ language }: CSBotWidgetProps) {
       // GROWTH: email lead tersimpan → konfirmasi kecil biar visitor yakin
       if (data.leadCaptured) {
         toast.success(language === 'en'
-          ? 'Email noted! We\'ll send you free signals 📬'
-          : 'Email tercatat! Sinyal & tips gratis segera meluncur 📬')
+          ? 'Email noted! We\'ll send you free signals'
+          : 'Email tercatat! Sinyal & tips gratis segera meluncur')
       }
 
       if (data.limited) {

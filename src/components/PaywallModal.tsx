@@ -2,7 +2,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion'
 import { DISCORD_INVITE_URL } from '@/lib/site-links'
-import { X, Crown, Lock, Sparkles, ExternalLink, Check, HelpCircle } from 'lucide-react'
+import { X, Crown, Lock, Sparkles, ExternalLink, Check, HelpCircle, Flame, Brain, Bell, LineChart, Eye, ShieldCheck, CreditCard } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -51,43 +51,42 @@ export default function PaywallModal({
       title: isEnglish ? 'LIFETIME ULTRA' : 'LIFETIME ULTRA',
       price: formatRupiah(PRICING.PRO_LIFETIME),
       period: isEnglish ? '/ One-Time Payment' : '/ Sekali Bayar',
-      description: isEnglish ? 'Lifetime access at promotional price' : 'Akses seumur hidup dengan harga promo',
-      promo: isEnglish ? 'PROMO: ONLY 30 SLOTS LEFT!' : 'PROMO MERDEKA TRADER - SISA 30 SLOT!'
+      description: isEnglish ? 'Lifetime access at promotional price' : 'Akses seumur hidup dengan harga promo'
     }
   }
 
   // Features list based on language - Matching landing page features
   // FREEMIUM BARU (9 Nov): jurnal & analitik = gratis — yang dijual = lapisan AI + otomasi.
   const proFeatures = isEnglish ? [
-    '🔥 Unlimited AI Chat (journal & analytics stay free)',
-    '🧠 AI Insights & AI Weekly Report — mistake patterns detected',
-    '🔔 Unlimited Price & TradingView Alerts (phone push)',
-    '📈 Official TradingView Chart + VIP Signals (phone push)',
-    '📈 Market Watchlist & Market News',
-    '🛡️ Prop Firm Guard — automated rule monitoring',
-    '👑 Priority Support',
+    { icon: Flame, text: 'Unlimited AI Chat (journal & analytics stay free)' },
+    { icon: Brain, text: 'AI Insights & AI Weekly Report — mistake patterns detected' },
+    { icon: Bell, text: 'Unlimited Price & TradingView Alerts (phone push)' },
+    { icon: LineChart, text: 'Official TradingView Chart + VIP Signals (phone push)' },
+    { icon: Eye, text: 'Market Watchlist & Market News' },
+    { icon: ShieldCheck, text: 'Prop Firm Guard — automated rule monitoring' },
+    { icon: Crown, text: 'Priority Support' },
   ] : [
-    '🔥 Tanya AI Tanpa Batas (jurnal & analitik tetap gratis)',
-    '🧠 AI Insights & Laporan Mingguan AI — deteksi pola kesalahan',
-    '🔔 Price Alert & Alert TradingView Tanpa Batas (push HP)',
-    '📈 Chart Resmi TradingView + Sinyal VIP (push HP)',
-    '📈 Watchlist Pasar & Berita Pasar',
-    '🛡️ Prop Firm Guard — pemantauan aturan otomatis',
-    '👑 Dukungan Prioritas',
+    { icon: Flame, text: 'Tanya AI Tanpa Batas (jurnal & analitik tetap gratis)' },
+    { icon: Brain, text: 'AI Insights & Laporan Mingguan AI — deteksi pola kesalahan' },
+    { icon: Bell, text: 'Price Alert & Alert TradingView Tanpa Batas (push HP)' },
+    { icon: LineChart, text: 'Chart Resmi TradingView + Sinyal VIP (push HP)' },
+    { icon: Eye, text: 'Watchlist Pasar & Berita Pasar' },
+    { icon: ShieldCheck, text: 'Prop Firm Guard — pemantauan aturan otomatis' },
+    { icon: Crown, text: 'Dukungan Prioritas' },
   ]
 
   const annualFeatures = proFeatures
 
   const lifetimeFeatures = isEnglish ? [
-    '👑 LIFETIME ACCESS',
-    'All Elite PRO Features Forever',
-    'AI Layer, Price Alerts & Prop Firm Guard Included',
-    'No More Monthly Fees',
+    { icon: Crown, text: 'LIFETIME ACCESS' },
+    { icon: Check, text: 'All Elite PRO Features Forever' },
+    { icon: Check, text: 'AI Layer, Price Alerts & Prop Firm Guard Included' },
+    { icon: Check, text: 'No More Monthly Fees' },
   ] : [
-    '👑 AKSES SEUMUR HIDUP',
-    'Semua Fitur Elite PRO Terbuka Selamanya',
-    'Lapisan AI, Price Alert & Prop Firm Guard Termasuk',
-    'Tanpa Biaya Bulanan Lagi',
+    { icon: Crown, text: 'AKSES SEUMUR HIDUP' },
+    { icon: Check, text: 'Semua Fitur Elite PRO Terbuka Selamanya' },
+    { icon: Check, text: 'Lapisan AI, Price Alert & Prop Firm Guard Termasuk' },
+    { icon: Check, text: 'Tanpa Biaya Bulanan Lagi' },
   ]
 
   const handleAnnualUpgrade = () => {
@@ -254,8 +253,8 @@ export default function PaywallModal({
                               >
                                 {proFeatures.map((feature, index) => (
                                   <div key={index} className="flex items-start gap-2 text-xs text-white/60">
-                                    <Check className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
-                                    <span className="leading-relaxed">{feature}</span>
+                                    <feature.icon className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                                    <span className="leading-relaxed">{feature.text}</span>
                                   </div>
                                 ))}
                               </motion.div>
@@ -354,15 +353,12 @@ export default function PaywallModal({
                         <div className="space-y-2">
                           {lifetimeFeatures.map((feature, index) => (
                             <div key={index} className="flex items-start gap-2 text-xs text-white/60">
-                              <Check className="w-3.5 h-3.5 text-amber-400 flex-shrink-0 mt-0.5" />
-                              <span className="leading-relaxed">{feature}</span>
+                              <feature.icon className="w-3.5 h-3.5 text-amber-400 flex-shrink-0 mt-0.5" />
+                              <span className="leading-relaxed">{feature.text}</span>
                             </div>
                           ))}
                         </div>
 
-                        {pricing.lifetime.promo && (
-                          <p className="text-xs text-red-400/80 mt-2 font-semibold">{pricing.lifetime.promo}</p>
-                        )}
                       </CardContent>
                     </Card>
                   </div>
@@ -428,7 +424,7 @@ export default function PaywallModal({
                   <div className="mt-6 pt-4 border-t border-white/10">
                     <div className="text-center space-y-2">
                       <p className="text-xs text-white/40 font-semibold mb-3">
-                        {isEnglish ? '💳 Payment Guide' : '💳 Panduan Pembayaran'}
+                        <span className="inline-flex items-center gap-1.5"><CreditCard className="w-3.5 h-3.5" /> {isEnglish ? 'Payment Guide' : 'Panduan Pembayaran'}</span>
                       </p>
 
                       {isEnglish ? (

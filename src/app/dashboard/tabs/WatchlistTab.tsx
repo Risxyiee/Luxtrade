@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Eye, Plus, Trash2, TrendingUp as TrendingUpIcon, Bell, BellRing, Crown, Lock, CheckCircle2, RefreshCw, AlertTriangle, Target, Loader2 } from 'lucide-react'
+import { Eye, Plus, Trash2, Pencil, TrendingUp as TrendingUpIcon, Bell, BellRing, Crown, Lock, CheckCircle2, RefreshCw, AlertTriangle, Target, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -151,8 +151,8 @@ export default function WatchlistTab({
       clearTriggered(targetItem.id)
       toast.success(
         language === 'id'
-          ? `🎯 Target ${n} tersimpan — push otomatis saat ${targetItem.symbol} menyentuhnya`
-          : `🎯 Target ${n} saved — automatic push when ${targetItem.symbol} reaches it`,
+          ? `Target ${n} tersimpan — push otomatis saat ${targetItem.symbol} menyentuhnya`
+          : `Target ${n} saved — automatic push when ${targetItem.symbol} reaches it`,
         { duration: 5000 }
       )
       setTargetItem(null)
@@ -282,8 +282,8 @@ export default function WatchlistTab({
               ? (language === 'id' ? ' (melewati target)' : ' (crossed target)')
               : ''
             const msg = language === 'id'
-              ? `🎯 ${item.symbol} — Target ${target} tercapai! Harga: ${formatPrice(item.symbol, price)}${detectionMethod}`
-              : `🎯 ${item.symbol} — Target ${target} reached! Price: ${formatPrice(item.symbol, price)}${detectionMethod}`
+              ? `${item.symbol} — Target ${target} tercapai! Harga: ${formatPrice(item.symbol, price)}${detectionMethod}`
+              : `${item.symbol} — Target ${target} reached! Price: ${formatPrice(item.symbol, price)}${detectionMethod}`
             toast.success(msg, { duration: 8000 })
             // Auto-disable alert after trigger
             toggleAlert(item.id)
@@ -464,7 +464,7 @@ export default function WatchlistTab({
                             <span className="text-sm font-bold text-emerald-400 inline-flex items-center gap-1">
                               {item.target_price}
                               <span className="text-[10px] font-medium text-emerald-400/60 opacity-0 group-hover/target:opacity-100 transition-opacity">
-                                ✏️
+                                <Pencil className="w-3 h-3" />
                               </span>
                             </span>
                           )}
@@ -480,7 +480,7 @@ export default function WatchlistTab({
                           return (
                             <div className="mt-1.5">
                               <span className={`text-[10px] font-medium ${near ? 'text-emerald-400' : 'text-lux-text-muted dark:text-gray-500'}`}>
-                                {near ? '🎯 ' : dist > 0 ? '▲ ' : '▼ '}
+                                {near ? '' : dist > 0 ? '▲ ' : '▼ '}
                                 {abs.toFixed(2)}% {language === 'id' ? 'ke target' : 'to target'}
                               </span>
                               <div className="h-1 mt-1 rounded-full bg-white/10 dark:bg-white/5 overflow-hidden">
@@ -518,7 +518,7 @@ export default function WatchlistTab({
           <div className="flex flex-col items-center gap-1 mt-2">
             {alertItems.size > 0 && (
               <p className="text-xs text-lux-text-muted dark:text-gray-500 text-center">
-                🔔 {language === 'id' ? 'Alert aktif — harga dicek setiap 15 detik' : 'Alerts active — prices checked every 15s'}
+                {language === 'id' ? 'Alert aktif — harga dicek setiap 15 detik' : 'Alerts active — prices checked every 15s'}
               </p>
             )}
             {lastPriceUpdate > 0 && (

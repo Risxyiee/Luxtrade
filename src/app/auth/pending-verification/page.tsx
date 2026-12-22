@@ -40,7 +40,7 @@ function PendingVerificationForm() {
       setTimeLeft(data.timeLeftSeconds || 0)
 
       if (data.verified) {
-        console.log(`✅ User verified! Source: ${data.source || 'unknown'}`)
+        console.log(`User verified! Source: ${data.source || 'unknown'}`)
         setStatus('verified')
       } else {
         setStatus('unverified')
@@ -161,7 +161,7 @@ function PendingVerificationForm() {
           <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-4">
             <CheckCircle className="w-8 h-8 text-emerald-400" />
           </div>
-          <h2 className="text-xl font-bold text-white mb-2">Email Sudah Terverifikasi! ✅</h2>
+          <h2 className="text-xl font-bold text-white mb-2">Email Sudah Terverifikasi!</h2>
           <p className="text-white/60 text-sm mb-6">
             Akun kamu sudah aktif. Langsung login aja!
           </p>
@@ -190,7 +190,7 @@ function PendingVerificationForm() {
           <div className="w-20 h-20 rounded-full bg-amber-500/10 border-2 border-amber-500/30 flex items-center justify-center mx-auto mb-4">
             <Mail className="w-10 h-10 text-amber-400" />
           </div>
-          <h1 className="text-2xl font-bold text-white mb-2">Verifikasi Email Kamu 📬</h1>
+          <h1 className="text-2xl font-bold text-white mb-2">Verifikasi Email Kamu</h1>
           <p className="text-white/50 text-sm">
             Kami kirim link verifikasi ke email kamu. Buka email dan klik tombol verifikasi.
           </p>

@@ -1,5 +1,7 @@
 'use client'
 
+import { X } from 'lucide-react'
+
 /**
  * ============================================================
  * LuxChart — chart candlestick bermerek Luxtradee (ganti penuh
@@ -4121,7 +4123,7 @@ export default function LuxChart({
               onClick={() => setToolsOpen(false)}
               className="text-white/50 hover:text-white text-xs px-2 py-0.5 cursor-pointer"
             >
-              ✕ Tutup
+              <span className="inline-flex items-center gap-1"><X className="w-3.5 h-3.5" /> Tutup</span>
             </button>
           </div>
           <div className="flex gap-1 px-3 pb-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

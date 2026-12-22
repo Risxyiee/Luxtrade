@@ -852,7 +852,7 @@ function CalendarTab({ trades, language }: CalendarTabProps) {
                 </span>
               </div>
               <div className="text-[11px] text-lux-text-muted dark:text-gray-500">
-                🔥 {tradingStreak > 0 ? 'Keep going!' : 'Start trading!'}
+                <Flame className="inline w-3.5 h-3.5 -mt-0.5 text-amber-400" /> {tradingStreak > 0 ? 'Keep going!' : 'Start trading!'}
               </div>
             </div>
           </div>

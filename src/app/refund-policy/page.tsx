@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, AlertTriangle } from 'lucide-react'
 
 export default function RefundPolicyPage() {
   return (
@@ -52,7 +52,7 @@ export default function RefundPolicyPage() {
           {/* CRITICAL BANNER */}
           <div className="bg-gradient-to-r from-red-500/10 via-blue-500/10 to-red-500/10 border border-red-500/25 rounded-2xl p-5 mb-8">
             <p className="text-white/80 leading-relaxed text-sm">
-              <strong className="text-red-300">⚠️ Penting:</strong> LuxTradee adalah produk digital berupa langganan SaaS (Software-as-a-Service). 
+              <strong className="text-red-300 inline-flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> Penting:</strong> LuxTradee adalah produk digital berupa langganan SaaS (Software-as-a-Service). 
               Ini <strong className="text-red-300">BUKAN barang fisik</strong> yang dapat dikembalikan. 
               Seluruh pembelian langganan bersifat <strong className="text-red-300">FINAL dan TIDAK DAPAT dikembalikan (non-refundable)</strong> secara default, 
               sesuai dengan sifat produk digital yang diakses secara instan setelah pembayaran berhasil.

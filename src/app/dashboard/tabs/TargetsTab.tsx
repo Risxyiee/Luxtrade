@@ -177,7 +177,7 @@ function TargetsTab({ language, analytics, trades }: TargetsTabProps) {
                   <div className="flex items-center gap-2">
                     {isCompleted && (
                       <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30">
-                        ✓ {language === "id" ? "Tercapai" : "Completed"}
+                        <Check className="w-3.5 h-3.5 mr-1" /> {language === "id" ? "Tercapai" : "Completed"}
                       </Badge>
                     )}
                   </div>

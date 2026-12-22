@@ -5,7 +5,7 @@ import { DISCORD_INVITE_URL } from '@/lib/site-links'
 import {
   ArrowRight, ArrowLeft, AlertCircle, Loader2,
   CheckCircle, Tag, Sparkles, Shield, Zap, Star,
-  Gift, Lock, Check, MessageCircle
+  Gift, Lock, Check, MessageCircle, BarChart3, Crown
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,17 +19,17 @@ import { PRICING, formatRupiah } from '@/lib/pricing'
 const PLANS = [
   {
     id: 'pro-1m', plan: 'PRO', durationMonths: 1, label: '1 Bulan',
-    price: PRICING.PRO_30_DAYS, originalPrice: PRICING.PRO_30_DAYS_ORIGINAL, popular: false, emoji: '📊',
+    price: PRICING.PRO_30_DAYS, originalPrice: PRICING.PRO_30_DAYS_ORIGINAL, popular: false, icon: BarChart3,
     features: ['Semua fitur PRO', 'Analisis AI', 'Backtest strategi 2x/bulan', 'Jurnal otomatis', 'Unlimited trades']
   },
   {
     id: 'pro-1y', plan: 'PRO', durationMonths: 12, label: '1 Tahun',
-    price: PRICING.PRO_ANNUAL, popular: true, savings: '16%', emoji: '⭐',
+    price: PRICING.PRO_ANNUAL, popular: true, savings: '16%', icon: Star,
     features: ['Semua fitur PRO', 'Analisis AI', 'Backtest strategi 2x/bulan', 'Jurnal otomatis', 'Unlimited trades', 'Priority support']
   },
   {
     id: 'lifetime', plan: 'LIFETIME', durationMonths: 1200, label: 'Lifetime',
-    price: PRICING.PRO_LIFETIME, popular: false, badge: 'PROMO', emoji: '👑',
+    price: PRICING.PRO_LIFETIME, popular: false, badge: 'PROMO', icon: Crown,
     features: ['Semua fitur selamanya', 'Analisis AI', 'Backtest strategi 2x/bulan', 'Jurnal otomatis', 'Unlimited trades', 'Priority support', 'Early access', 'Exclusive community']
   }
 ]
@@ -201,7 +201,7 @@ function UpgradeFormClient({ user }: UpgradeFormClientProps) {
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="text-xl flex-shrink-0">{plan.emoji}</div>
+                          <plan.icon className="w-6 h-6 flex-shrink-0 text-blue-400" />
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-white font-bold text-sm">{plan.plan}</span>
@@ -258,7 +258,7 @@ function UpgradeFormClient({ user }: UpgradeFormClientProps) {
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="text-xl flex-shrink-0">{selectedPlan.emoji}</div>
+                      <selectedPlan.icon className="w-6 h-6 flex-shrink-0 text-blue-400" />
                       <div className="min-w-0">
                         <p className="text-white font-bold text-sm">{selectedPlan.plan} {selectedPlan.label}</p>
                         <p className="text-gray-400 text-xs truncate">{selectedPlan.features.slice(0, 2).join(' · ')}</p>
@@ -291,7 +291,7 @@ function UpgradeFormClient({ user }: UpgradeFormClientProps) {
                     }}
                     className="text-xs text-emerald-400 hover:text-emerald-300 bg-emerald-500/20 px-2 py-1 rounded"
                   >
-                    {copiedAccount ? 'Tersalin ✓' : 'Copy'}
+                    {copiedAccount ? <span className="inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" /> Tersalin</span> : 'Copy'}
                   </button>
                 </div>
                 <p className="text-xs text-white/50">a.n. Rizqi Akbar Pratama — Kode Bank: 542</p>

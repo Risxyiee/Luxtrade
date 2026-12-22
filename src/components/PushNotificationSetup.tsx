@@ -30,7 +30,7 @@ const strings = {
     freeDesc: 'Upgrade ke Pro biar notif trade & price alert masuk langsung ke HP.',
     freeUpgrade: 'Upgrade',
     later: 'Nanti',
-    iosWarning: '⚠️ Di iPhone, install app ke Home Screen dulu biar push notification jalan.',
+    iosWarning: 'Di iPhone, install app ke Home Screen dulu biar push notification jalan.',
     iosAction: 'Lihat cara install',
   },
   en: {
@@ -41,7 +41,7 @@ const strings = {
     freeDesc: 'Upgrade to Pro so trade & price alerts go straight to your phone.',
     freeUpgrade: 'Upgrade',
     later: 'Later',
-    iosWarning: '⚠️ On iPhone, install the app to Home Screen first for push notifications to work.',
+    iosWarning: 'On iPhone, install the app to Home Screen first for push notifications to work.',
     iosAction: 'See how to install',
   },
 } as const

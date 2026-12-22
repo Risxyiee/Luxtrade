@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   BookOpen, Plus, Edit, Trash2, Smile, Meh, Frown, Sparkles,
-  BarChart3, Brain, Zap, Crown, RefreshCw, Calendar, Tag, Image as ImageIcon, Link2, ChevronLeft, ChevronRight, X, PenLine
+  BarChart3, Brain, Zap, Crown, RefreshCw, Calendar, Tag, Image as ImageIcon, Link2, ChevronLeft, ChevronRight, X, PenLine, Flame, Moon, Trophy, Lightbulb, CheckCircle2
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -71,12 +71,12 @@ function getMoodIcon(mood: string | null) {
   }
 }
 
-function getMoodEmoji(mood: string | null) {
+function getMoodIconLarge(mood: string | null) {
   switch (mood) {
-    case 'confident': return '😊'
-    case 'neutral': return '😐'
-    case 'anxious': return '😰'
-    default: return '📝'
+    case 'confident': return <Smile className="w-5 h-5 text-emerald-400" />
+    case 'neutral': return <Meh className="w-5 h-5 text-blue-400" />
+    case 'anxious': return <Frown className="w-5 h-5 text-red-400" />
+    default: return <PenLine className="w-5 h-5 text-blue-400" />
   }
 }
 
@@ -654,8 +654,8 @@ function JournalTab({
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-blue-200">
                   {language === 'id'
-                    ? '📝 Belum menulis jurnal hari ini. Catat trading kamu sekarang!'
-                    : "📝 Haven't written a journal entry today. Log your trades now!"}
+                    ? 'Belum menulis jurnal hari ini. Catat trading kamu sekarang!'
+                    : "Haven't written a journal entry today. Log your trades now!"}
                 </p>
               </div>
             </div>
@@ -700,7 +700,7 @@ function JournalTab({
                   animate={quickStreak > 0 ? { scale: [1, 1.08, 1] } : {}}
                   transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
                 >
-                  <span className="text-2xl">{quickStreak > 0 ? '🔥' : '💤'}</span>
+                  {quickStreak > 0 ? <Flame className="w-7 h-7 text-white" /> : <Moon className="w-7 h-7 text-white" />}
                 </motion.div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-blue-300/60 uppercase tracking-wider">{language === 'id' ? 'Streak Jurnal' : 'Journal Streak'}</p>
@@ -722,13 +722,13 @@ function JournalTab({
                     {hasTodayEntry ? (
                       <>
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-medium">
-                          ✅ {language === 'id' ? 'Sudah journaling hari ini' : 'Journaled today'}
+                          <CheckCircle2 className="w-3.5 h-3.5" /> {language === 'id' ? 'Sudah journaling hari ini' : 'Journaled today'}
                         </span>
                       </>
                     ) : (
                       <>
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300/70 text-[11px] font-medium">
-                          📝 {language === 'id' ? 'Belum journaling hari ini' : "Haven't journaled today"}
+                          <PenLine className="w-3.5 h-3.5" /> {language === 'id' ? 'Belum journaling hari ini' : "Haven't journaled today"}
                         </span>
                         <Button
                           size="sm"
@@ -767,7 +767,7 @@ function JournalTab({
               {quickStreak >= 7 && (
                 <div className="mt-2 p-2 rounded-lg bg-cyan-500/10 border border-cyan-500/20">
                   <p className="text-xs text-cyan-300 font-medium">
-                    🏆 {quickStreak} {language === 'id' ? 'hari' : 'day'} streak! {language === 'id' ? 'Konsisten adalah kunci trader sukses.' : 'Consistency is the key to successful trading.'}
+                    <Trophy className="inline w-3.5 h-3.5 -mt-0.5" /> {quickStreak} {language === 'id' ? 'hari' : 'day'} streak! {language === 'id' ? 'Konsisten adalah kunci trader sukses.' : 'Consistency is the key to successful trading.'}
                   </p>
                 </div>
               )}
@@ -842,16 +842,16 @@ function JournalTab({
                     <p className="text-sm font-medium text-lux-text-secondary dark:text-gray-400 mb-3">{language === 'id' ? 'Distribusi Mood' : 'Mood Distribution'}</p>
                     <div className="flex items-center gap-4">
                       {[
-                        { label: language === 'id' ? 'Percaya Diri' : 'Confident', emoji: '😊', count: journalAnalytics.moodDistribution?.confident || 0, color: 'bg-emerald-500' },
-                        { label: language === 'id' ? 'Netral' : 'Neutral', emoji: '😐', count: journalAnalytics.moodDistribution?.neutral || 0, color: 'bg-blue-500' },
-                        { label: language === 'id' ? 'Cemas' : 'Anxious', emoji: '😰', count: journalAnalytics.moodDistribution?.anxious || 0, color: 'bg-red-500' },
+                        { label: language === 'id' ? 'Percaya Diri' : 'Confident', icon: Smile, iconColor: 'text-emerald-400', count: journalAnalytics.moodDistribution?.confident || 0, color: 'bg-emerald-500' },
+                        { label: language === 'id' ? 'Netral' : 'Neutral', icon: Meh, iconColor: 'text-blue-400', count: journalAnalytics.moodDistribution?.neutral || 0, color: 'bg-blue-500' },
+                        { label: language === 'id' ? 'Cemas' : 'Anxious', icon: Frown, iconColor: 'text-red-400', count: journalAnalytics.moodDistribution?.anxious || 0, color: 'bg-red-500' },
                       ].map(m => {
                         const total = journalAnalytics.totalEntries || 1
                         const pct = Math.round((m.count / total) * 100)
                         return (
                           <div key={m.label} className="flex-1">
                             <div className="flex items-center gap-1 mb-1">
-                              <span className="text-sm">{m.emoji}</span>
+                              <m.icon className={`w-4 h-4 ${m.iconColor}`} />
                               <span className="text-xs text-lux-text-muted dark:text-gray-500">{m.label}</span>
                               <span className="text-xs text-gray-600 ml-auto">{pct}%</span>
                             </div>
@@ -876,7 +876,7 @@ function JournalTab({
                       <div className="flex items-end gap-2 h-20">
                         {journalAnalytics.moodTrend.map((item: any, i: number) => (
                           <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                            <span className="text-xs">{getMoodEmoji(
+                            <span className="text-xs inline-flex">{getMoodIconLarge(
                               item.moodScore >= 3 ? 'confident' : item.moodScore >= 2 ? 'neutral' : item.moodScore >= 1 ? 'anxious' : null
                             )}</span>
                             <motion.div
@@ -942,7 +942,7 @@ function JournalTab({
             <h3 className="text-lg font-semibold mb-2">{language === 'id' ? 'Belum Ada Entri Jurnal' : 'No Journal Entries'}</h3>
             <p className="text-lux-text-secondary dark:text-gray-400 mb-4">{language === 'id' ? 'Mulai dokumentasikan trade Anda!' : 'Start documenting your trades!'}</p>
             <div className="p-3 rounded-lg bg-blue-500/5 border border-blue-500/10 max-w-sm mx-auto mb-4">
-              <p className="text-xs text-blue-300/70 italic">💡 {language === 'id' ? 'Prompt Harian' : 'Daily Prompt'}: &ldquo;{todayPrompt}&rdquo;</p>
+              <p className="text-xs text-blue-300/70 italic"><Lightbulb className="inline w-3.5 h-3.5 -mt-0.5" /> {language === 'id' ? 'Prompt Harian' : 'Daily Prompt'}: &ldquo;{todayPrompt}&rdquo;</p>
             </div>
             <Button onClick={onAdd} variant="outline" className="border-blue-500/30 text-blue-400">
               <Plus className="w-4 h-4 mr-2" /> {language === 'id' ? 'Tulis Entri Pertama' : 'Write First Entry'}
@@ -970,7 +970,7 @@ function JournalTab({
               <CardContent className="p-4 lg:p-6">
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <span className="text-xl">{getMoodEmoji(entry.mood)}</span>
+                    {getMoodIconLarge(entry.mood)}
                     <h4 className="font-bold text-lg">{entry.title}</h4>
                   </div>
                   <div className="flex items-center gap-2">

@@ -5,8 +5,8 @@
  *
  * Sumber data = /api/notifications/feed → tabel notification_log
  * (diisi otomatis oleh push-notify.ts untuk SEMUA alert otomatis:
- * 🚨 guard prop firm, 📈 sinyal VIP, 🎯 price alert,
- * 💥 big win/loss/streak/daily-limit, 🌅 reminder harian, 📊 rekap
+ * guard prop firm, sinyal VIP, price alert,
+ * big win/loss/streak/daily-limit, reminder harian, rekap
  * mingguan). Desktop & user tanpa push tetap kebagian riwayat.
  *
  * Dulu: stub client-side yang mengarang notifikasi dari 5 trade
@@ -15,7 +15,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { Bell, CheckCheck, Loader2 } from 'lucide-react'
+import { Bell, CheckCheck, Loader2, Briefcase, Target, Newspaper } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 interface NotificationItem {
@@ -36,11 +36,11 @@ interface NotificationCenterProps {
   language?: 'id' | 'en'
 }
 
-const TYPE_ICON: Record<string, string> = {
-  trade: '💼',
-  'price-alert': '🎯',
-  news: '📰',
-  general: '🔔',
+const TYPE_ICON: Record<string, typeof Bell> = {
+  trade: Briefcase,
+  'price-alert': Target,
+  news: Newspaper,
+  general: Bell,
 }
 
 function timeAgo(iso: string, lang: 'id' | 'en'): string {
@@ -230,9 +230,10 @@ export default function NotificationCenter({
                         n.read ? '' : 'bg-emerald-500/[0.06]'
                       }`}
                     >
-                      <span className="text-base leading-none mt-0.5 shrink-0">
-                        {TYPE_ICON[n.type ?? ''] ?? '🔔'}
-                      </span>
+                      {(() => {
+                        const TypeIcon = TYPE_ICON[n.type ?? ''] ?? Bell
+                        return <TypeIcon className="w-4 h-4 mt-0.5 shrink-0 text-blue-400" />
+                      })()}
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5">
                           {!n.read && (

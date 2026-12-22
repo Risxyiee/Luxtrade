@@ -407,7 +407,7 @@ function AchievementCard({
                 disabled={claiming}
                 className="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-semibold"
               >
-                {claiming ? 'Claiming...' : 'CLAIM REWARD 🎁'}
+                {claiming ? 'Claiming...' : <span className="inline-flex items-center gap-2"><Gift className="w-4 h-4" /> CLAIM REWARD</span>}
               </Button>
             </motion.div>
           )}
@@ -550,7 +550,7 @@ function AchievementDetailDialog({
                 disabled={claiming}
                 className="flex-1 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-semibold"
               >
-                {claiming ? 'Claiming...' : 'CLAIM REWARD 🎁'}
+                {claiming ? 'Claiming...' : <span className="inline-flex items-center gap-2"><Gift className="w-4 h-4" /> CLAIM REWARD</span>}
               </Button>
             )}
           </div>

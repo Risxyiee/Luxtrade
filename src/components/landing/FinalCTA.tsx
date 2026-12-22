@@ -11,7 +11,7 @@ interface FinalCTAProps {
   language?: 'id' | 'en'
 }
 
-/* ─── 🧪 MESIN A/B TEST CTA (eksperimen otomatis Farhan — Growth Hacker) ───
+/* ─── MESIN A/B TEST CTA (eksperimen otomatis Farhan — Growth Hacker) ───
    Pengunjung dibagi 50/50 ke varian teks tombol CTA. Bucket disimpan di
    localStorage biar pengunjung yang sama selalu lihat varian yang sama
    (tidak ada yang ganti-ganti). View & click dikirim ke /api/ab-track →

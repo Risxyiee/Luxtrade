@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   X, Crown, ArrowRight, ArrowLeft, CheckCircle,
   ShieldCheck, Sparkles, Loader2, Calendar, Zap, Gem,
-  Lock, ChevronRight, Mail, Eye, EyeOff, AlertCircle, User
+  Lock, ChevronRight, Mail, Eye, EyeOff, AlertCircle, User, Check
 } from 'lucide-react'
 import { formatRupiah, type PricingPlan, PRICING } from '@/lib/pricing'
 import { getClientBrowserAsync } from '@/lib/supabase-browser'
@@ -597,7 +597,7 @@ export default function LandingCheckoutModal({
                         onKeyDown={e => e.key === 'Enter' && applyPromo()}
                       />
                       <button onClick={applyPromo} disabled={promoApplied} className="px-3 py-2 bg-white/10 rounded-lg text-xs hover:bg-white/20 transition-colors font-medium text-white/70 disabled:opacity-40 cursor-pointer">
-                        {promoApplied ? '✓' : (isEn ? 'Apply' : 'Terapkan')}
+                        {promoApplied ? <Check className="w-4 h-4" /> : (isEn ? 'Apply' : 'Terapkan')}
                       </button>
                     </div>
                     {promoError && <p className="mt-1.5 text-[11px] text-blue-400/80 font-mono">{isEn ? 'Invalid or expired code.' : 'Kode tidak valid atau kedaluwarsa.'}</p>}
@@ -710,7 +710,7 @@ export default function LandingCheckoutModal({
                 >
                   <CheckCircle className="w-8 h-8 text-blue-400" />
                 </motion.div>
-                <h3 className="text-xl font-bold text-white mb-2">{isEn ? 'Thank You! 🎉' : 'Terima Kasih! 🎉'}</h3>
+                <h3 className="text-xl font-bold text-white mb-2">{isEn ? 'Thank You!' : 'Terima Kasih!'}</h3>
                 <p className="text-white/50 text-xs mb-1 max-w-xs">
                   {isEn
                     ? 'Payment is being processed. PRO will activate automatically once confirmed.'

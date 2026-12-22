@@ -79,7 +79,7 @@ export function RewardBugButton({
 
       // Success
       toast.success(
-        `🎉 Berhasil! User mendapatkan akses PRO 30 hari. Berlaku hingga: ${new Date(result.bugReport.subscriptionExtendedUntil).toLocaleDateString('id-ID')}`,
+        `Berhasil! User mendapatkan akses PRO 30 hari. Berlaku hingga: ${new Date(result.bugReport.subscriptionExtendedUntil).toLocaleDateString('id-ID')}`,
         { duration: 5000 }
       )
 

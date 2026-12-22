@@ -344,7 +344,7 @@ export default function PricingSectionNew({
               </button>
               {/* Payment security badges */}
               <p className="mt-4 text-center text-xs text-gray-500 flex items-center justify-center gap-2">
-                <Lock className="w-3 h-3" /> {language === 'en' ? 'Secure payment via Midtrans 🔒' : 'Pembayaran aman via Midtrans 🔒'}
+                <Lock className="w-3 h-3" /> {language === 'en' ? 'Secure payment via Midtrans' : 'Pembayaran aman via Midtrans'}
               </p>
               <p className="mt-1.5 text-center text-xs text-gray-500 flex items-center justify-center gap-1.5">
                 <ShieldCheck className="w-3 h-3" /> {language === 'en' ? 'No auto-renew. Cancel anytime.' : 'Tanpa auto-renew. Bisa cancel kapan pun.'}

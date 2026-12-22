@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Loader2, CheckCircle, AlertCircle, CreditCard } from 'lucide-react'
+import { Loader2, CheckCircle, AlertCircle, CreditCard, BarChart3, Wallet, Coins } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface AddAccountFormProps {
@@ -259,13 +259,13 @@ export default function AddAccountForm({ open, onOpenChange, onSuccess }: AddAcc
               </SelectTrigger>
               <SelectContent className="bg-lux-bg-card dark:bg-[#080b12] border-lux-input-border dark:border-blue-900/30">
                 <SelectItem value="DEMO" className="text-blue-400">
-                  📊 Demo Account
+                  <span className="inline-flex items-center gap-2"><BarChart3 className="w-4 h-4" /> Demo Account</span>
                 </SelectItem>
                 <SelectItem value="REAL" className="text-green-400">
-                  💰 Real Account
+                  <span className="inline-flex items-center gap-2"><Wallet className="w-4 h-4" /> Real Account</span>
                 </SelectItem>
                 <SelectItem value="CENT" className="text-yellow-400">
-                  🪙 Cent Account
+                  <span className="inline-flex items-center gap-2"><Coins className="w-4 h-4" /> Cent Account</span>
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -323,10 +323,10 @@ export default function AddAccountForm({ open, onOpenChange, onSuccess }: AddAcc
                 </SelectTrigger>
                 <SelectContent className="bg-lux-bg-card dark:bg-[#080b12] border-lux-input-border dark:border-blue-900/30">
                   <SelectItem value="USD">
-                    🇺🇸 USD
+                    USD
                   </SelectItem>
                   <SelectItem value="IDR">
-                    🇮🇩 IDR
+                    IDR
                   </SelectItem>
                 </SelectContent>
               </Select>

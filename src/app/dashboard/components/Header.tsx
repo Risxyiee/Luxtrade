@@ -23,14 +23,9 @@ import type { TradeAlertPreferences } from '@/lib/trade-alerts'
 // Lazy-loaded to reduce initial bundle
 const NotificationCenter = dynamic(() => import('@/components/NotificationCenter').then(m => ({ default: m.default })), { ssr: false })
 
-// Currency flag emoji helper
-function getAccountFlag(currency: string): string {
-  const flags: Record<string, string> = {
-    USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', AUD: '🇦🇺',
-    CAD: '🇨🇦', CHF: '🇨🇭', NZD: '🇳🇿', IDR: '🇮🇩', SGD: '🇸🇬',
-    CNY: '🇨🇳', KRW: '🇰🇷', INR: '🇮🇳', BRL: '🇧🇷', MXN: '🇲🇽',
-  }
-  return flags[currency] || '💰'
+// Currency code label helper
+function getAccountCurrencyCode(currency: string): string {
+  return currency || '—'
 }
 
 interface HeaderProps {
@@ -185,7 +180,7 @@ const Header = memo(function Header({
                   onClick={() => { setSelectedAccountId(acc.id); setAccountDropdownOpen(false) }}
                   className={`w-full flex items-center gap-2 px-3 py-2 text-sm transition-colors ${selectedAccountId === acc.id ? 'bg-blue-500/15 text-blue-300' : 'text-lux-text-secondary dark:text-gray-300 hover:bg-white/5'}`}
                 >
-                  <span className="text-sm flex-shrink-0">{getAccountFlag(acc.currency)}</span>
+                  <span className="text-xs font-mono font-semibold text-gray-300 flex-shrink-0">{getAccountCurrencyCode(acc.currency)}</span>
                   <span className="flex-1 text-left truncate font-medium">{acc.name}</span>
                   {selectedAccountId === acc.id && <Check className="w-3.5 h-3.5 text-blue-400" />}
                 </button>

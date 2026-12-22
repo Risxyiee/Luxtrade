@@ -24,7 +24,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import {
   Loader2, Send, CheckCircle2, XCircle, RefreshCw, Trash2,
-  BellRing, ShieldCheck, ExternalLink, Link2, Unlink,
+  BellRing, ShieldCheck, ExternalLink, Link2, Unlink, AlertTriangle,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -65,7 +65,7 @@ export default function TelegramSettingsPage() {
          bukan saat pertama buka halaman dalam keadaan sudah terhubung */
       if (isBound && !justBoundRef.current && silent) {
         justBoundRef.current = true
-        toast.success('🎉 Telegram berhasil terhubung!')
+        toast.success('Telegram berhasil terhubung!')
       }
     } catch (x: any) {
       if (!silent) setErr(String(x?.message || x).slice(0, 140))
@@ -125,7 +125,7 @@ export default function TelegramSettingsPage() {
       const res = await fetch('/api/send-alert', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: '🚀 <b>Tes alert Luxtradee</b>\n\nKalau pesan ini muncul di chat-mu, alert Telegram sudah siap dipakai dari chart. ✅' }),
+        body: JSON.stringify({ message: '<b>Tes alert Luxtradee</b>\n\nKalau pesan ini muncul di chat-mu, alert Telegram sudah siap dipakai dari chart.' }),
       })
       const r = await res.json()
       if (res.status === 429) {
@@ -136,7 +136,7 @@ export default function TelegramSettingsPage() {
         toast.error(String(r?.error || `HTTP ${res.status}`).slice(0, 160))
         return
       }
-      toast.success(r?.isPro ? '✅ Tes alert terkirim (Pro — tanpa batas)!' : `✅ Tes alert terkirim! Sisa kuota hari ini: ${r?.remaining ?? 0}.`)
+      toast.success(r?.isPro ? 'Tes alert terkirim (Pro — tanpa batas)!' : `Tes alert terkirim! Sisa kuota hari ini: ${r?.remaining ?? 0}.`)
     } catch (x: any) {
       toast.error(String(x?.message || x).slice(0, 140))
     } finally { setTesting(false) }
@@ -161,7 +161,7 @@ export default function TelegramSettingsPage() {
           <CardTitle className="text-base flex items-center gap-2 flex-wrap">
             Status Koneksi
             {loading ? null : bound ? (
-              <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Terhubung ✅</Badge>
+              <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-400/25"><CheckCircle2 className="w-3.5 h-3.5 mr-1" />Terhubung</Badge>
             ) : (
               <Badge variant="outline" className="text-white/40 border-white/15">Belum terhubung</Badge>
             )}
@@ -195,7 +195,7 @@ export default function TelegramSettingsPage() {
 
           {!err && warn && (
             <div className="text-[11.5px] rounded-lg px-2.5 py-1.5 border border-amber-400/30 bg-amber-400/10 text-amber-200 flex items-start gap-1.5">
-              <span className="mt-0.5 shrink-0">⚠️</span>
+              <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
               <span className="flex-1">{warn}</span>
             </div>
           )}
@@ -215,7 +215,7 @@ export default function TelegramSettingsPage() {
               </li>
               <li className="flex gap-2">
                 <span className="shrink-0 w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-bold flex items-center justify-center border border-emerald-400/25">3</span>
-                <span className="pt-0.5">Balik ke halaman ini — status berubah <b className="text-emerald-300">Terhubung</b> otomatis. 🎉</span>
+                <span className="pt-0.5">Balik ke halaman ini — status berubah <b className="text-emerald-300">Terhubung</b> otomatis.</span>
               </li>
             </ol>
           )}
@@ -254,7 +254,7 @@ export default function TelegramSettingsPage() {
           {!loading && bound && (
             <div className="text-[11.5px] rounded-lg px-2.5 py-1.5 border border-emerald-400/25 bg-emerald-400/10 text-emerald-200 flex items-start gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-              Semua alert dari chart (tombol 🔔 Alert TG) sekarang masuk ke Telegram-mu.
+              Semua alert dari chart (tombol Alert TG) sekarang masuk ke Telegram-mu.
             </div>
           )}
         </CardContent>
@@ -292,7 +292,7 @@ export default function TelegramSettingsPage() {
       <div className="text-[12px] text-white/50 flex items-center gap-1.5 flex-wrap">
         <ExternalLink className="w-3.5 h-3.5" />
         Sudah terhubung? Coba dari{' '}
-        <Link href="/dashboard" className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2">Trading Chart → 🔔 Alert TG</Link>
+        <Link href="/dashboard" className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2">Trading Chart → Alert TG</Link>
       </div>
     </div>
   )

@@ -457,14 +457,14 @@ export default function AffiliateTab({ isPro, onUpgrade, language }: AffiliateTa
 
   const promoTexts = affiliate ? {
     whatsapp: language === 'id'
-      ? `Hai! 🔥 Trading kamu bisa jadi lebih terorganisir dengan LuxTradee. Catat setiap transaksi, analisa performa, dan tingkatkan konsistensi. Daftar gratis pakai link saya: ${affiliate.referralLink}\n\nKalo kamu upgrade ke Pro, aku dapat komisi loh! Makasih 🙏`
-      : `Hey! 🔥 Your trading can be more organized with LuxTradee. Track every trade, analyze performance, and improve consistency. Sign up free with my link: ${affiliate.referralLink}\n\nIf you upgrade to Pro, I earn a commission! Thanks 🙏`,
+      ? `Hai! Trading kamu bisa jadi lebih terorganisir dengan LuxTradee. Catat setiap transaksi, analisa performa, dan tingkatkan konsistensi. Daftar gratis pakai link saya: ${affiliate.referralLink}\n\nKalo kamu upgrade ke Pro, aku dapat komisi loh! Makasih`
+      : `Hey! Your trading can be more organized with LuxTradee. Track every trade, analyze performance, and improve consistency. Sign up free with my link: ${affiliate.referralLink}\n\nIf you upgrade to Pro, I earn a commission! Thanks`,
     telegram: language === 'id'
-      ? `📊 LuxTradee - Jurnal Trading Terbaik\n\nCatat trading, analisa performa, dan tingkatkan skill kamu. Daftar pakai link referral saya dan mulai perjalanan trading yang lebih baik!\n\n🔗 ${affiliate.referralLink}\n\n#trading #forex #luxtradee`
-      : `📊 LuxTradee - The Best Trading Journal\n\nTrack trades, analyze performance, and level up your skills. Sign up with my referral link and start a better trading journey!\n\n🔗 ${affiliate.referralLink}\n\n#trading #forex #luxtradee`,
+      ? `LuxTradee - Jurnal Trading Terbaik\n\nCatat trading, analisa performa, dan tingkatkan skill kamu. Daftar pakai link referral saya dan mulai perjalanan trading yang lebih baik!\n\n${affiliate.referralLink}\n\n#trading #forex #luxtradee`
+      : `LuxTradee - The Best Trading Journal\n\nTrack trades, analyze performance, and level up your skills. Sign up with my referral link and start a better trading journey!\n\n${affiliate.referralLink}\n\n#trading #forex #luxtradee`,
     twitter: language === 'id'
-      ? `Trading journal yang bikin konsistensi naik 📈\n\nCatat transaksi, analisa performa, & raih target trading kamu dengan LuxTradee.\n\nDaftar: ${affiliate.referralLink}\n\n#TradingJournal #Forex #LuxTradee`
-      : `The trading journal that boosts consistency 📈\n\nTrack trades, analyze performance, & hit your trading targets with LuxTradee.\n\nSign up: ${affiliate.referralLink}\n\n#TradingJournal #Forex #LuxTradee`,
+      ? `Trading journal yang bikin konsistensi naik\n\nCatat transaksi, analisa performa, & raih target trading kamu dengan LuxTradee.\n\nDaftar: ${affiliate.referralLink}\n\n#TradingJournal #Forex #LuxTradee`
+      : `The trading journal that boosts consistency\n\nTrack trades, analyze performance, & hit your trading targets with LuxTradee.\n\nSign up: ${affiliate.referralLink}\n\n#TradingJournal #Forex #LuxTradee`,
   } : { whatsapp: '', telegram: '', twitter: '' }
 
   // Status badge helper

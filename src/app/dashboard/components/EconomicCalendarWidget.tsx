@@ -95,8 +95,8 @@ function MiniCountdown({ dateTime }: { dateTime: string }) {
   const isUrgent = !countdown.includes('h') && !countdown.includes('d') && countdown.includes('m') && !isLive
 
   return (
-    <span className={`text-[10px] font-mono ${isLive ? 'text-red-400 font-bold' : isUrgent ? 'text-amber-400 animate-pulse' : 'text-gray-500'}`}>
-      {isLive ? '🔴 LIVE' : countdown ? '⏱ ' + countdown : ''}
+    <span className={`inline-flex items-center gap-1 text-[10px] font-mono ${isLive ? 'text-red-400 font-bold' : isUrgent ? 'text-amber-400 animate-pulse' : 'text-gray-500'}`}>
+      {isLive ? <><span className="w-2 h-2 rounded-full bg-red-500" /> LIVE</> : countdown ? <><Clock className="w-3 h-3" /> {countdown}</> : ''}
     </span>
   )
 }
@@ -138,10 +138,7 @@ export default function EconomicCalendarWidget({ language, onViewAll }: Economic
     }
   }, [fetchCalendar])
 
-  const getCurrencyFlag = (c: string) => {
-    const flags: Record<string, string> = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', AUD: '🇦🇺', CAD: '🇨🇦', CHF: '🇨🇭', IDR: '🇮🇩' }
-    return flags[c] || '🌐'
-  }
+  const getCurrencyCode = (c: string) => c || '—'
 
   // Find next upcoming event
   const nextEvent = useMemo(() => {
@@ -214,7 +211,7 @@ export default function EconomicCalendarWidget({ language, onViewAll }: Economic
                 key={evt.id || idx}
                 className="flex items-center gap-2 p-2 rounded-lg bg-red-500/5 border border-red-500/10 hover:bg-red-500/10 transition-colors"
               >
-                <span className="text-sm flex-shrink-0">{getCurrencyFlag(evt.currency)}</span>
+                <span className="text-xs font-mono font-semibold text-gray-300 flex-shrink-0">{getCurrencyCode(evt.currency)}</span>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-white truncate">{evt.event}</p>
                   <div className="flex items-center gap-2 mt-0.5">

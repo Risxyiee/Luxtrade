@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import {
   User, Mail, Lock, Eye, EyeOff, Loader2, CheckCircle,
   AlertCircle, ArrowLeft, Save, Trash2, Download, FileText, MailIcon,
-  Shield, ChevronRight, Settings as SettingsIcon, Clock, LogOut
+  Shield, ChevronRight, Settings as SettingsIcon, Clock, LogOut, Check, X
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -379,8 +379,8 @@ export default function SettingsPage() {
                             />
                           </div>
                           {confirmPassword && (
-                            <p className={`text-[11px] ${passwordsMatch ? 'text-emerald-400' : 'text-red-400'}`}>
-                              {passwordsMatch ? '✓ Password cocok' : '✗ Password tidak cocok'}
+                            <p className={`text-[11px] flex items-center gap-1 ${passwordsMatch ? 'text-emerald-400' : 'text-red-400'}`}>
+                              {passwordsMatch ? <><Check className="w-3.5 h-3.5" /> Password cocok</> : <><X className="w-3.5 h-3.5" /> Password tidak cocok</>}
                             </p>
                           )}
                         </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { Trash2, AlertCircle, Loader2 } from 'lucide-react'
+import { Trash2, AlertCircle, Loader2, AlertTriangle } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 
@@ -54,7 +54,7 @@ export default function DeleteAccountDialog({
             <p>Currency: <span className="text-lux-text-primary dark:text-white font-medium">{accountToDelete?.currency}</span></p>
             <p>Type: <span className="text-lux-text-primary dark:text-white font-medium">{accountToDelete?.account_type}</span></p>
             {accountToDelete?.is_default && (
-              <p className="text-amber-400 font-medium">⚠️ Akun Default</p>
+              <p className="text-amber-400 font-medium flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" /> Akun Default</p>
             )}
           </div>
         </div>

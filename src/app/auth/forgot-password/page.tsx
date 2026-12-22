@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Mail, ArrowLeft, Loader2, CheckCircle, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react'
+import { Mail, ArrowLeft, Loader2, CheckCircle, AlertCircle, ArrowRight, ShieldCheck, AlertTriangle } from 'lucide-react'
 
 // ============================================
 // Input field (matches login page .auth-input)
@@ -186,7 +186,7 @@ function ForgotPasswordContent() {
               </div>
               <div className="auth-surface rounded-xl p-4 mb-6" style={{ borderColor: 'rgba(234,179,8,0.15)' }}>
                 <p className="text-amber-400/80 text-[11px] leading-relaxed">
-                  ⚠️ Link reset password cuma berlaku <strong>1 jam</strong>. Kalau kamu nggak merasa minta reset, langsung aja abaikan email ini.
+                  <AlertTriangle className="inline w-3.5 h-3.5 -mt-0.5 mr-1" /> Link reset password cuma berlaku <strong>1 jam</strong>. Kalau kamu nggak merasa minta reset, langsung aja abaikan email ini.
                 </p>
               </div>
               <Link prefetch={false} href="/auth/login" className="block">

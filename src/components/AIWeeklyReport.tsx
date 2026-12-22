@@ -407,12 +407,12 @@ function reportToText(report: WeeklyReport): string {
     lines.push('TRADE TERBAIK & TERBURUK')
     if (report.bestTrade) {
       lines.push(
-        `  ✅ Terbaik: ${report.bestTrade.symbol} (${report.bestTrade.type}) → +${formatCurrency(report.bestTrade.pl)}`
+        `  Terbaik: ${report.bestTrade.symbol} (${report.bestTrade.type}) → +${formatCurrency(report.bestTrade.pl)}`
       )
     }
     if (report.worstTrade) {
       lines.push(
-        `  ❌ Terburuk: ${report.worstTrade.symbol} (${report.worstTrade.type}) → ${formatCurrency(report.worstTrade.pl)}`
+        `  Terburuk: ${report.worstTrade.symbol} (${report.worstTrade.type}) → ${formatCurrency(report.worstTrade.pl)}`
       )
     }
     lines.push('')

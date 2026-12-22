@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Play, Trash2, Loader2, Sparkles } from 'lucide-react'
+import { Play, Trash2, Loader2, Sparkles, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -117,10 +117,11 @@ export default function DemoDataModal({
             </div>
           </div>
 
-          <p className="text-xs text-gray-500">
-            {language === 'id'
-              ? '⚠️ Demo trade akan ditandai [DEMO DATA] dan bisa dihapus kapan saja.'
-              : '⚠️ Demo trades will be marked [DEMO DATA] and can be deleted anytime.'}
+          <p className="text-xs text-gray-500 flex items-start gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-amber-400" />
+            <span>{language === 'id'
+              ? 'Demo trade akan ditandai [DEMO DATA] dan bisa dihapus kapan saja.'
+              : 'Demo trades will be marked [DEMO DATA] and can be deleted anytime.'}</span>
           </p>
         </div>
 

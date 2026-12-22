@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, Smartphone, Share2, Plus, Bell, ChevronRight } from 'lucide-react'
+import { X, Smartphone, Share2, Plus, Bell, ChevronRight, Lightbulb, Mail } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 
 // ─── i18n strings ──────────────────────────────────────────────────────────────
@@ -202,12 +202,12 @@ export default function PWAInstallPrompt({
 
                     {/* Already installed hint */}
                     <p className="text-[11px] text-white/30">
-                      💡 {t.alreadyHave} <span className="text-amber-400/60">{t.alreadyHaveHint}</span>
+                      <Lightbulb className="inline w-3.5 h-3.5 -mt-0.5 text-amber-400" /> {t.alreadyHave} <span className="text-amber-400/60">{t.alreadyHaveHint}</span>
                     </p>
 
                     {/* Email fallback note */}
                     <p className="text-[11px] text-emerald-400/60">
-                      📧 {t.emailFallback}
+                      <Mail className="inline w-3.5 h-3.5 -mt-0.5" /> {t.emailFallback}
                     </p>
                   </motion.div>
                 )}
@@ -261,7 +261,7 @@ export default function PWAInstallPrompt({
           </div>
 
           {/* Email fallback */}
-          <p className="text-[11px] text-emerald-400/60 mb-3">📧 {t.emailFallback}</p>
+          <p className="text-[11px] text-emerald-400/60 mb-3"><Mail className="inline w-3.5 h-3.5 -mt-0.5" /> {t.emailFallback}</p>
 
           {/* Dismiss button */}
           <button

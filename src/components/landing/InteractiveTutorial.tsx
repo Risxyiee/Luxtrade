@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Play, Check, AlertCircle, TrendingUp, Target, FileText, Zap, ArrowRight } from 'lucide-react'
+import { Play, Check, AlertCircle, AlertTriangle, Lightbulb, TrendingUp, Target, FileText, Zap, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -507,8 +507,9 @@ export default function InteractiveTutorial({ language = 'id', onGetStarted }: I
                       <CardContent>
                         <div className="space-y-3">
                           <div className="p-3 bg-blue-500/10 rounded-lg border border-blue-500/20">
-                            <p className="text-sm text-blue-300 font-medium">
-                              {language === 'en' ? '⚠️ Overtrading Pattern Detected' : '⚠️ Pola Overtrading Terdeteksi'}
+                            <p className="text-sm text-blue-300 font-medium flex items-center gap-1.5">
+                              <AlertTriangle className="w-4 h-4 shrink-0" />
+                              {language === 'en' ? 'Overtrading Pattern Detected' : 'Pola Overtrading Terdeteksi'}
                             </p>
                             <p className="text-xs text-gray-400 mt-1">
                               {language === 'en'
@@ -517,8 +518,9 @@ export default function InteractiveTutorial({ language = 'id', onGetStarted }: I
                             </p>
                           </div>
                           <div className="p-3 bg-blue-500/10 rounded-lg border border-blue-500/20">
-                            <p className="text-sm text-blue-300 font-medium">
-                              {language === 'en' ? '💡 Suggestion' : '💡 Saran'}
+                            <p className="text-sm text-blue-300 font-medium flex items-center gap-1.5">
+                              <Lightbulb className="w-4 h-4 shrink-0" />
+                              {language === 'en' ? 'Suggestion' : 'Saran'}
                             </p>
                             <p className="text-xs text-gray-400 mt-1">
                               {language === 'en'

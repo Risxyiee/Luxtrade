@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { type LegalPageTab } from '@/components/LegalPagesModal'
 import { toast } from 'sonner'
 import SocialIcons from './SocialIcons'
+import { Heart } from 'lucide-react'
 
 interface LandingFooterProps {
   language: 'id' | 'en'
@@ -169,7 +170,7 @@ export default function LandingFooter({ language, totalTraders = null }: Landing
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
             <p className="text-[#8892b0] text-[12px]">© 2025 LuxTradee</p>
             <span className="hidden sm:inline text-white/10">•</span>
-            <p className="text-[#8892b0] text-[12px]">Made with <span aria-hidden="true">💙</span> in Indonesia</p>
+            <p className="text-[#8892b0] text-[12px]">Made with <Heart aria-hidden="true" className="inline w-3.5 h-3.5 -mt-0.5 text-blue-400 fill-blue-400" /> in Indonesia</p>
           </div>
 
           <div className="flex items-center gap-4 flex-wrap justify-center">

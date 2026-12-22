@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
-import { Loader2, Plus, ChevronDown, Trash2, Grid3X3, Check, CreditCard } from 'lucide-react'
+import { Loader2, Plus, ChevronDown, Trash2, Grid3X3, Check, CreditCard, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import AddAccountForm from '../components/AddAccountForm'
 import TradingAccountList from '../components/TradingAccountList'
@@ -303,7 +303,7 @@ export default function AccountsTab({ language = 'id', fetchData, selectedAccoun
               <p>{language === 'id' ? 'Anda yakin ingin menghapus akun trading' : 'Are you sure you want to delete trading account'} <strong>{accountToDelete?.name}</strong>?</p>
               {accountToDelete?.account_number && <p>{language === 'id' ? 'Akun' : 'Account'}: {accountToDelete.account_number}</p>}
               {accountToDelete?.broker && <p>Broker: {accountToDelete.broker}</p>}
-              <p className="text-sm text-amber-400 mt-3">⚠️ {language === 'id' ? 'Tindakan ini tidak dapat dibatalkan. Semua trade yang terkait akan dihapus.' : 'This action cannot be undone. All related trades will be deleted.'}</p>
+              <p className="text-sm text-amber-400 mt-3 flex items-start gap-1.5"><AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" /> <span>{language === 'id' ? 'Tindakan ini tidak dapat dibatalkan. Semua trade yang terkait akan dihapus.' : 'This action cannot be undone. All related trades will be deleted.'}</span></p>
             </div>
             <div className="flex justify-end gap-3">
               <Button

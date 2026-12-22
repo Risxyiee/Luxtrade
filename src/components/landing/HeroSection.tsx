@@ -129,7 +129,7 @@ function HeroLogo3D() {
 }
 
 export default function HeroSection({ language = 'id' }: HeroSectionProps) {
-  // Fake stats row removed — no hardcoded numbers like '4.9 ★' or '8 Prop Firms'
+  // Fake stats row removed — no hardcoded numbers like '4.9/5' or '8 Prop Firms'
 
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20 pb-20 z-10">

@@ -19,7 +19,7 @@ export default class GlobalErrorBoundary extends Component<Props, State> {
   }
 
   static getDerivedStateFromError(error: Error): State {
-    console.error('🔴 [GLOBAL ERROR] getDerivedStateFromError:', error)
+    console.error('[GLOBAL ERROR] getDerivedStateFromError:', error)
     return { hasError: true, error }
   }
 
@@ -52,13 +52,13 @@ export default class GlobalErrorBoundary extends Component<Props, State> {
       const last = Number(sessionStorage.getItem(KEY) || 0)
       if (now - last < 15000) return // anti-loop: maks 1× per 15 detik
       sessionStorage.setItem(KEY, String(now))
-      console.warn('♻️ [GLOBAL ERROR] ChunkLoadError terdeteksi → auto-reload (cache lama pasca deploy)')
+      console.warn('[GLOBAL ERROR] ChunkLoadError terdeteksi → auto-reload (cache lama pasca deploy)')
       window.location.reload()
     } catch { /* private mode — biarkan UI manual */ }
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('🔴 [GLOBAL ERROR] componentDidCatch:', { error, errorInfo })
+    console.error('[GLOBAL ERROR] componentDidCatch:', { error, errorInfo })
     this.setState({ error, errorInfo })
     if (this.isChunkError(error)) {
       this.autoReloadOnce()
@@ -84,7 +84,7 @@ export default class GlobalErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen bg-red-950 flex items-center justify-center p-6">
           <div className="max-w-2xl w-full bg-red-900/50 border border-red-500 rounded-xl p-8">
-            <h1 className="text-3xl font-bold text-white mb-4">⚠️ Application Error</h1>
+            <h1 className="text-3xl font-bold text-white mb-4">Application Error</h1>
             <p className="text-red-200 mb-6">
               Something went wrong. The application encountered an error and couldn't recover.
             </p>

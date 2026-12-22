@@ -331,7 +331,7 @@ function LuxTradeDashboardContent() {
       const trialEnd = new Date(effectiveStart)
       trialEnd.setDate(trialEnd.getDate() + TRIAL_DAYS)
 
-      toast.success(`🎉 Trial ${TRIAL_DAYS} hari dimulai! Berlaku sampai ${trialEnd.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`)
+      toast.success(`Trial ${TRIAL_DAYS} hari dimulai! Berlaku sampai ${trialEnd.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`)
     }
   }, [isPro, trialStartedAt, TRIAL_DAYS])
 

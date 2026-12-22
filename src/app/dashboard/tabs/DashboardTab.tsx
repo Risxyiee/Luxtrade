@@ -352,7 +352,7 @@ function DashboardTab({
                   </motion.div>
                 </div>
                 <h1 className="text-lg lg:text-xl font-display font-bold bg-gradient-to-r from-white via-blue-200 to-amber-200 bg-clip-text text-transparent truncate">
-                  {language === 'id' ? `Halo, ${profile?.full_name?.split(' ')[0] || 'Trader'}! 👋` : `Hello, ${profile?.full_name?.split(' ')[0] || 'Trader'}! 👋`}
+                  {language === 'id' ? `Halo, ${profile?.full_name?.split(' ')[0] || 'Trader'}!` : `Hello, ${profile?.full_name?.split(' ')[0] || 'Trader'}!`}
                 </h1>
               </div>
               <div className="flex items-center gap-3 flex-shrink-0">
@@ -615,8 +615,8 @@ function DashboardTab({
                 <div>
                   <p className={`text-sm font-medium ${activeStreak.type === 'win' ? 'text-emerald-300' : 'text-red-300'}`}>
                     {activeStreak.type === 'win'
-                      ? (language === 'id' ? `Win Streak Aktif: ${activeStreak.count} 🔥` : `Active Win Streak: ${activeStreak.count} 🔥`)
-                      : (language === 'id' ? `Lose Streak Aktif: ${activeStreak.count} 🧘` : `Active Lose Streak: ${activeStreak.count} 🧘`)}
+                      ? (language === 'id' ? `Win Streak Aktif: ${activeStreak.count}` : `Active Win Streak: ${activeStreak.count}`)
+                      : (language === 'id' ? `Lose Streak Aktif: ${activeStreak.count}` : `Active Lose Streak: ${activeStreak.count}`)}
                   </p>
                   <p className="text-xs text-lux-text-secondary dark:text-gray-400">
                     {activeStreak.type === 'win'
@@ -625,7 +625,7 @@ function DashboardTab({
                   </p>
                 </div>
               </div>
-              {activeStreak.type === 'win' && activeStreak.count >= 3 && <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="text-4xl">🏆</motion.div>}
+              {activeStreak.type === 'win' && activeStreak.count >= 3 && <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} ><Trophy className="w-10 h-10 text-amber-400" /></motion.div>}
             </CardContent>
           </Card>
         </motion.div>

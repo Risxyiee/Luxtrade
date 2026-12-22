@@ -4,7 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Lock, Eye, EyeOff, Loader2, CheckCircle, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react'
+import { Lock, Eye, EyeOff, Loader2, CheckCircle, AlertCircle, ArrowRight, ShieldCheck, Check, X } from 'lucide-react'
 import { getClientBrowserAsync } from '@/lib/supabase-browser'
 
 // ============================================
@@ -363,8 +363,8 @@ function ResetPasswordContent() {
                 mono
               />
               {confirmPassword && (
-                <p className={`text-[11px] mt-2 ${passwordsMatch ? 'text-emerald-400' : 'text-red-400'}`}>
-                  {passwordsMatch ? '✓ Password cocok' : '✗ Password tidak cocok'}
+                <p className={`text-[11px] mt-2 flex items-center gap-1 ${passwordsMatch ? 'text-emerald-400' : 'text-red-400'}`}>
+                  {passwordsMatch ? <><Check className="w-3.5 h-3.5" /> Password cocok</> : <><X className="w-3.5 h-3.5" /> Password tidak cocok</>}
                 </p>
               )}
             </div>

@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import Image from 'next/image'
-import { X, Send, Minus, ExternalLink } from 'lucide-react'
+import { X, Send, Minus, ExternalLink, MessageCircle, Wrench, CreditCard, BarChart3 } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface DashboardCSBotWidgetProps {
@@ -38,25 +38,25 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
   // Welcome message — personalized if user is logged in
   const welcomeMessage = userName
     ? (language === 'id'
-      ? `Halo ${userName}! 👋 Ada yang bisa dibantu? Tanya apa aja tentang LuxTradee, fitur, billing, atau teknis.`
-      : `Hi ${userName}! 👋 How can I help? Ask about LuxTradee features, billing, or technical issues.`)
+      ? `Halo ${userName}! Ada yang bisa dibantu? Tanya apa aja tentang LuxTradee, fitur, billing, atau teknis.`
+      : `Hi ${userName}! How can I help? Ask about LuxTradee features, billing, or technical issues.`)
     : (language === 'id'
-      ? 'Halo! 👋 Ada yang bisa dibantu? Tanya apa aja tentang LuxTradee.'
-      : 'Hi! 👋 How can I help? Ask anything about LuxTradee.')
+      ? 'Halo! Ada yang bisa dibantu? Tanya apa aja tentang LuxTradee.'
+      : 'Hi! How can I help? Ask anything about LuxTradee.')
 
   // Quick action suggestions
   const quickActions = language === 'id'
     ? [
-        { label: '💬 Cara upgrade PRO', message: 'Bagaimana cara upgrade ke paket PRO?' },
-        { label: '🔧 Masalah teknis', message: 'Saya mengalami masalah teknis' },
-        { label: '💳 Pertanyaan billing', message: 'Saya punya pertanyaan tentang billing' },
-        { label: '📊 Fitur apa saja', message: 'Fitur apa saja yang tersedia di LuxTradee?' },
+        { icon: MessageCircle, label: 'Cara upgrade PRO', message: 'Bagaimana cara upgrade ke paket PRO?' },
+        { icon: Wrench, label: 'Masalah teknis', message: 'Saya mengalami masalah teknis' },
+        { icon: CreditCard, label: 'Pertanyaan billing', message: 'Saya punya pertanyaan tentang billing' },
+        { icon: BarChart3, label: 'Fitur apa saja', message: 'Fitur apa saja yang tersedia di LuxTradee?' },
       ]
     : [
-        { label: '💬 How to upgrade PRO', message: 'How do I upgrade to PRO plan?' },
-        { label: '🔧 Technical issue', message: 'I am experiencing a technical issue' },
-        { label: '💳 Billing question', message: 'I have a billing question' },
-        { label: '📊 Available features', message: 'What features are available in LuxTradee?' },
+        { icon: MessageCircle, label: 'How to upgrade PRO', message: 'How do I upgrade to PRO plan?' },
+        { icon: Wrench, label: 'Technical issue', message: 'I am experiencing a technical issue' },
+        { icon: CreditCard, label: 'Billing question', message: 'I have a billing question' },
+        { icon: BarChart3, label: 'Available features', message: 'What features are available in LuxTradee?' },
       ]
 
   // Scroll to bottom on new messages
@@ -252,9 +252,9 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
                     <button
                       key={i}
                       onClick={() => sendMessage(action.message)}
-                      className="text-[11px] px-2.5 py-1.5 rounded-full bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 border border-blue-500/20 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-full bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 border border-blue-500/20 transition-colors cursor-pointer"
                     >
-                      {action.label}
+                      <action.icon className="w-3.5 h-3.5" /> {action.label}
                     </button>
                   ))}
                 </div>
@@ -367,7 +367,7 @@ export default function DashboardCSBotWidget({ language, userName, isPro }: Dash
           <span className="absolute inset-0 rounded-full bg-gradient-to-r from-blue-500 to-blue-400 animate-ping opacity-20" />
           {/* Tooltip */}
           <span className="absolute right-full mr-3 top-1/2 -translate-y-1/2 bg-[#0d1117]/95 border border-white/[0.08] text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-            {language === 'id' ? '💬 Butuh bantuan?' : '💬 Need help?'}
+            <span className="inline-flex items-center gap-1.5"><MessageCircle className="w-3.5 h-3.5" /> {language === 'id' ? 'Butuh bantuan?' : 'Need help?'}</span>
           </span>
         </button>
       )}

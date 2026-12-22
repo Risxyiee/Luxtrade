@@ -131,13 +131,13 @@ function VerifyForm() {
             <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-4">
               <CheckCircle className="w-8 h-8 text-emerald-400" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">Email Terverifikasi! ✅</h2>
+            <h2 className="text-xl font-bold text-white mb-2">Email Terverifikasi!</h2>
             <p className="text-white/60 text-sm mb-2">
               Akun kamu sudah aktif dan siap dipakai.
             </p>
             <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-lg p-3 mb-6">
               <p className="text-emerald-400/80 text-xs">
-                🎉 Selamat! Kamu sekarang bisa login dan mulai menggunakan semua fitur LuxTradee.
+                Selamat! Kamu sekarang bisa login dan mulai menggunakan semua fitur LuxTradee.
               </p>
               <p className="text-white/40 text-xs mt-1">
                 Otomatis dialihkan ke login — email kamu sudah terisi.
@@ -183,7 +183,7 @@ function VerifyForm() {
             <div className="w-16 h-16 rounded-full bg-amber-500/20 flex items-center justify-center mx-auto mb-4">
               <Mail className="w-8 h-8 text-amber-400" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">Link Sudah Kadaluarsa ⏰</h2>
+            <h2 className="text-xl font-bold text-white mb-2">Link Sudah Kadaluarsa</h2>
             <p className="text-white/60 text-sm mb-2">
               Link verifikasi sudah expired (berlaku 24 jam).
             </p>

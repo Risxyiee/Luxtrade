@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Brain, Sparkles, TrendingUp, MessageCircle, Bot, User, Send, Lock, AlertCircle, Loader2, Mic, Upload, BarChart3, Image as ImageIcon, Lightbulb } from 'lucide-react'
+import { Brain, Sparkles, TrendingUp, MessageCircle, Bot, User, Send, Lock, AlertCircle, Loader2, Mic, Upload, BarChart3, Image as ImageIcon, Lightbulb, Gift } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -162,10 +162,11 @@ export default function AITab({
                   </div>
                   <span>{aiQuota?.total || 10}</span>
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-600">
+                <p className="text-xs text-gray-500 dark:text-gray-600 flex items-center justify-center gap-1.5">
+                  <Gift className="w-3.5 h-3.5" />
                   {language === 'id'
-                    ? '🎁 Coba fitur AI sekarang dan rasakan bedanya!'
-                    : '🎁 Try AI features now and experience the difference!'}
+                    ? 'Coba fitur AI sekarang dan rasakan bedanya!'
+                    : 'Try AI features now and experience the difference!'}
                 </p>
               </>
             )}

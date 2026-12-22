@@ -437,7 +437,7 @@ function CheckoutContent() {
               <div className="w-16 h-16 rounded-full bg-blue-500/20 flex items-center justify-center mx-auto mb-4">
                 <Crown className="w-8 h-8 text-amber-400" />
               </div>
-              <h2 className="text-2xl font-bold text-white mb-2">Siap Upgrade! 🎉</h2>
+              <h2 className="text-2xl font-bold text-white mb-2">Siap Upgrade!</h2>
               <p className="text-white/50 text-sm mb-6">
                 Akun: <span className="text-white/80">{email}</span>
               </p>
@@ -483,7 +483,7 @@ function CheckoutContent() {
               <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-4">
                 <CheckCircle className="w-8 h-8 text-emerald-400" />
               </div>
-              <h2 className="text-2xl font-bold text-white mb-2">Pembayaran Berhasil! 🎉</h2>
+              <h2 className="text-2xl font-bold text-white mb-2">Pembayaran Berhasil!</h2>
               <p className="text-white/60 text-sm mb-2">
                 {isBacktestExtra ? (
                   <>Tes backtest tambahan sudah dibayar. <strong className="text-amber-400">Kirim rules strategimu lewat form AI</strong> — laporan lengkap sampai dalam beberapa menit.</>

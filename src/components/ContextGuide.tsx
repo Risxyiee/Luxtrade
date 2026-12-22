@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, ChevronDown, ChevronUp } from 'lucide-react'
+import { X, ChevronDown, ChevronUp, Lightbulb } from 'lucide-react'
 
 interface GuideTip {
   id: string
@@ -224,7 +224,7 @@ export function ContextGuide({
                 <div className="px-4 pb-3">
                   <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-2">
                     <div className="flex items-start gap-2">
-                      <span className="text-cyan-400 mt-0.5">💡</span>
+                      <Lightbulb className="w-4 h-4 text-cyan-400 mt-0.5 flex-shrink-0" />
                       <p className="text-[11px] text-cyan-300 leading-snug">{tips}</p>
                     </div>
                   </div>

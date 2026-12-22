@@ -140,10 +140,10 @@ function EventCountdown({ dateTime, language }: { dateTime: string; language: 'i
   const isClose = diffMs > 0 && diffMs < 60 * 60 * 1000 && !isLive // Under 1 hour
 
   return (
-    <span className={`text-[10px] font-mono whitespace-nowrap ${
+    <span className={`inline-flex items-center gap-1 text-[10px] font-mono whitespace-nowrap ${
       isLive ? 'text-red-400 font-bold' : isUrgent ? 'text-amber-400 font-bold animate-pulse' : isClose ? 'text-amber-400/80' : 'text-gray-500'
     }`}>
-      {isLive ? '🔴 LIVE' : text ? '⏱ ' + text : ''}
+      {isLive ? <><span className="w-2 h-2 rounded-full bg-red-500" /> LIVE</> : text ? <><Clock className="w-3 h-3" /> {text}</> : ''}
     </span>
   )
 }
@@ -248,7 +248,7 @@ function EconomicCalendarTab({ language }: EconomicCalendarTabProps) {
       if (evt.impact === 'high' && evt.currency === 'USD' && evt.dateTime && !scheduledRef.current.has(evt.id)) {
         scheduledRef.current.add(evt.id)
         scheduleBrowserNotification(
-          `⚠️ High-Impact USD Event in 15 min`,
+          `High-Impact USD Event in 15 min`,
           `${evt.event} at ${evt.time} UTC — Get ready!`,
           evt.dateTime
         )
@@ -343,10 +343,7 @@ function EconomicCalendarTab({ language }: EconomicCalendarTabProps) {
     low: { bg: 'bg-emerald-500/10 border-emerald-500/30', badge: 'bg-emerald-500/20 text-emerald-400', dot: 'bg-emerald-500', label: t.low, glow: '' },
   }
 
-  const getCurrencyFlag = (c: string) => {
-    const flags: Record<string, string> = { USD: '🇺🇸', EUR: '🇪🇺', GBP: '🇬🇧', JPY: '🇯🇵', AUD: '🇦🇺', NZD: '🇳🇿', CAD: '🇨🇦', CHF: '🇨🇭', CNY: '🇨🇳', IDR: '🇮🇩' }
-    return flags[c] || '🌐'
-  }
+  const getCurrencyCode = (c: string) => c || '—'
 
   const formatDate = (dateStr: string) => {
     try {
@@ -445,7 +442,7 @@ function EconomicCalendarTab({ language }: EconomicCalendarTabProps) {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-red-400 uppercase">{t.nextEvent}</span>
-              <span className="text-sm">{getCurrencyFlag(nextHighImpact.currency)}</span>
+              <span className="text-xs font-mono font-semibold text-gray-300">{getCurrencyCode(nextHighImpact.currency)}</span>
             </div>
             <p className="text-sm font-medium text-white truncate">{nextHighImpact.event}</p>
           </div>
@@ -537,8 +534,7 @@ function EconomicCalendarTab({ language }: EconomicCalendarTabProps) {
                   : 'bg-white/[0.02] text-lux-text-muted dark:text-gray-500 border border-white/[0.05] hover:bg-white/[0.05]'
               }`}
             >
-              <span>{getCurrencyFlag(c)}</span>
-              <span>{c}</span>
+              <span className="font-mono font-semibold">{getCurrencyCode(c)}</span>
             </button>
           ))}
         </div>
@@ -607,7 +603,7 @@ function EconomicCalendarTab({ language }: EconomicCalendarTabProps) {
                         {/* Time */}
                         <span className="text-xs font-mono text-lux-text-secondary dark:text-gray-400">{getDisplayTime(evt)}</span>
                         {/* Flag */}
-                        <span className="text-base">{getCurrencyFlag(evt.currency)}</span>
+                        <span className="text-xs font-mono font-semibold text-gray-300">{getCurrencyCode(evt.currency)}</span>
                         {/* Event Name */}
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
@@ -653,7 +649,7 @@ function EconomicCalendarTab({ language }: EconomicCalendarTabProps) {
                     >
                       <div className={`absolute -left-[21px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2 border-[#060810] ${cfg.dot}`} />
                       <div className="flex items-center gap-3">
-                        <div className="text-lg flex-shrink-0">{getCurrencyFlag(evt.currency)}</div>
+                        <div className="text-xs font-mono font-semibold text-gray-300 flex-shrink-0">{getCurrencyCode(evt.currency)}</div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="text-xs font-mono text-lux-text-secondary dark:text-gray-400">{getDisplayTime(evt)}</span>

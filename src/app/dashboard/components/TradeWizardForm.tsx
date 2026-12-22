@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { ArrowRight, ArrowLeft, Upload, CheckCircle, Sparkles, Loader2, X, Info, FileText, HelpCircle, CreditCard } from 'lucide-react'
+import { ArrowRight, ArrowLeft, Upload, CheckCircle, Sparkles, Loader2, X, Info, FileText, HelpCircle, CreditCard, Glasses, Smile, Meh, Frown, Angry, CloudRain, Globe, Clock, TrendingUp, TrendingDown, ArrowDownToLine, ArrowUpFromLine, Wallet, Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { calculateForexProfitLoss, getPipInfo, formatTradingInput, AccountType } from '@/lib/trading-helpers'
 import { displayNotes } from '@/lib/open-trade'
@@ -94,14 +94,14 @@ async function runFilePipeline<T>({
   }
 }
 
-// Emotion options with emoji
+// Emotion options with lucide icons (value = data tersimpan, jangan diubah)
 const emotionOptions = [
-  { value: 'confident', emoji: '😎', label: 'Confident', color: 'text-yellow-400' },
-  { value: 'happy', emoji: '😊', label: 'Happy', color: 'text-green-400' },
-  { value: 'neutral', emoji: '😐', label: 'Neutral', color: 'text-gray-400' },
-  { value: 'anxious', emoji: '😰', label: 'Anxious', color: 'text-blue-400' },
-  { value: 'frustrated', emoji: '😤', label: 'Frustrated', color: 'text-orange-400' },
-  { value: 'regretful', emoji: '😔', label: 'Regretful', color: 'text-cyan-400' },
+  { value: 'confident', icon: Glasses, label: 'Confident', color: 'text-yellow-400' },
+  { value: 'happy', icon: Smile, label: 'Happy', color: 'text-green-400' },
+  { value: 'neutral', icon: Meh, label: 'Neutral', color: 'text-gray-400' },
+  { value: 'anxious', icon: Frown, label: 'Anxious', color: 'text-blue-400' },
+  { value: 'frustrated', icon: Angry, label: 'Frustrated', color: 'text-orange-400' },
+  { value: 'regretful', icon: CloudRain, label: 'Regretful', color: 'text-cyan-400' },
 ]
 
 interface TradingAccountOption {
@@ -147,12 +147,12 @@ const quickPairs = [
 
 // Trading sessions
 const tradingSessions = [
-  { value: 'london', label: 'London', emoji: '🇬🇧', color: 'text-blue-400' },
-  { value: 'new_york', label: 'New York', emoji: '🇺🇸', color: 'text-green-400' },
-  { value: 'tokyo', label: 'Tokyo', emoji: '🇯🇵', color: 'text-red-400' },
-  { value: 'sydney', label: 'Sydney', emoji: '🇦🇺', color: 'text-yellow-400' },
-  { value: 'asian', label: 'Asian', emoji: '🌏', color: 'text-orange-400' },
-  { value: 'overlap', label: 'Overlap', emoji: '⏰', color: 'text-cyan-400' },
+  { value: 'london', label: 'London', icon: Globe, color: 'text-blue-400' },
+  { value: 'new_york', label: 'New York', icon: Globe, color: 'text-green-400' },
+  { value: 'tokyo', label: 'Tokyo', icon: Globe, color: 'text-red-400' },
+  { value: 'sydney', label: 'Sydney', icon: Globe, color: 'text-yellow-400' },
+  { value: 'asian', label: 'Asian', icon: Globe, color: 'text-orange-400' },
+  { value: 'overlap', label: 'Overlap', icon: Clock, color: 'text-cyan-400' },
 ]
 
 export default function TradeWizardForm({
@@ -613,7 +613,7 @@ export default function TradeWizardForm({
           const save = await saveRes.json().catch(() => ({} as any))
 
           if (saveRes.ok && save.success) {
-            toast.success(save.message || `✅ ${save.inserted} transaksi masuk ke jurnal!`)
+            toast.success(save.message || `${save.inserted} transaksi masuk ke jurnal!`)
             if (save.limitReached) {
               /* Freemium baru: jurnal unlimited — pesan batas 10/bulan
                  DIHAPUS (freemium lama). Import tetap lanjut normal. */
@@ -656,7 +656,7 @@ export default function TradeWizardForm({
         toast.error(data.error || data.message || 'Failed to import MT5 file')
       }
     } catch (error) {
-      console.error('❌ [TradeWizardForm] MT5 import error:', error)
+      console.error('[TradeWizardForm] MT5 import error:', error)
       toast.error('Failed to import MT5 file. Please try again.')
     } finally {
       setUploadingMT5(false)
@@ -989,8 +989,8 @@ export default function TradeWizardForm({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-lux-bg-card dark:bg-[#080b12] border-lux-input-border dark:border-blue-900/30">
-                    <SelectItem value="BUY" className="text-green-400">📈 BUY (Long)</SelectItem>
-                    <SelectItem value="SELL" className="text-red-400">📉 SELL (Short)</SelectItem>
+                    <SelectItem value="BUY" className="text-green-400"><span className="inline-flex items-center gap-1.5"><TrendingUp className="w-4 h-4" /> BUY (Long)</span></SelectItem>
+                    <SelectItem value="SELL" className="text-red-400"><span className="inline-flex items-center gap-1.5"><TrendingDown className="w-4 h-4" /> SELL (Short)</span></SelectItem>
                   </SelectContent>
                 </Select>
                 {errors.type && <p className="text-red-400 text-xs mt-1">{errors.type}</p>}
@@ -1058,7 +1058,7 @@ export default function TradeWizardForm({
                     <SelectContent className="bg-lux-bg-card dark:bg-[#080b12] border-lux-input-border dark:border-blue-900/30">
                       {tradingSessions.map((session) => (
                         <SelectItem key={session.value} value={session.value} className="flex items-center gap-2">
-                          <span>{session.emoji}</span>
+                          <session.icon className={`w-4 h-4 ${session.color}`} />
                           <span className={session.color}>{session.label}</span>
                         </SelectItem>
                       ))}
@@ -1077,7 +1077,7 @@ export default function TradeWizardForm({
               <Card className={`bg-gradient-to-br from-green-500/10 to-transparent border-green-500/30 ${errors.open_price ? 'border-red-500' : ''}`}>
                 <CardContent className="p-4">
                   <Label className="text-green-400 font-semibold flex items-center gap-2">
-                    <span className="text-lg">📥</span> {L ? 'Harga Masuk *' : 'Entry Price *'}
+                    <ArrowDownToLine className="w-5 h-5" /> {L ? 'Harga Masuk *' : 'Entry Price *'}
                   </Label>
                   <Input
                     type="number"
@@ -1094,7 +1094,7 @@ export default function TradeWizardForm({
                   <div className="flex items-center justify-between mt-1">
                     <p className="text-xs text-gray-500">{L ? 'Harga saat kamu membuka posisi' : 'Price when you opened the position'}</p>
                     {formData.open_price && (
-                      <span className="text-xs text-green-400 font-medium">{L ? '✓ Harga masuk sudah diisi' : '✓ Entry set'}</span>
+                      <span className="inline-flex items-center gap-1 text-xs text-green-400 font-medium"><Check className="w-3.5 h-3.5" /> {L ? 'Harga masuk sudah diisi' : 'Entry set'}</span>
                     )}
                   </div>
                   {errors.open_price && <p className="text-red-400 text-xs mt-1">{errors.open_price}</p>}
@@ -1104,7 +1104,7 @@ export default function TradeWizardForm({
               <Card className={`bg-gradient-to-br from-red-500/10 to-transparent border-red-500/30 ${errors.close_price ? 'border-red-500' : ''}`}>
                 <CardContent className="p-4">
                   <Label className="text-red-400 font-semibold flex items-center gap-2">
-                    <span className="text-lg">📤</span> {L ? 'Harga Keluar (Opsional)' : 'Exit Price (Optional)'}
+                    <ArrowUpFromLine className="w-5 h-5" /> {L ? 'Harga Keluar (Opsional)' : 'Exit Price (Optional)'}
                   </Label>
                   <Input
                     type="number"
@@ -1121,7 +1121,7 @@ export default function TradeWizardForm({
                   <div className="flex items-center justify-between mt-1">
                     <p className="text-xs text-gray-500">{L ? 'Kosongkan jika posisi masih terbuka' : 'Leave empty if position is still open'}</p>
                     {formData.close_price && (
-                      <span className="text-xs text-red-400 font-medium">{L ? '✓ Harga keluar sudah diisi' : '✓ Exit set'}</span>
+                      <span className="inline-flex items-center gap-1 text-xs text-red-400 font-medium"><Check className="w-3.5 h-3.5" /> {L ? 'Harga keluar sudah diisi' : 'Exit set'}</span>
                     )}
                   </div>
                   {errors.close_price && <p className="text-red-400 text-xs mt-1">{errors.close_price}</p>}
@@ -1131,7 +1131,7 @@ export default function TradeWizardForm({
               <Card className={`bg-gradient-to-br from-blue-500/10 to-transparent border-blue-500/30 ${errors.profit_loss ? 'border-red-500' : ''}`}>
                 <CardContent className="p-4">
                   <Label className="text-cyan-400 font-semibold flex items-center gap-2">
-                    <span className="text-lg">💰</span> Profit/Loss ($)
+                    <Wallet className="w-5 h-5" /> Profit/Loss ($)
                   </Label>
                   <Input
                     type="number"
@@ -1150,7 +1150,7 @@ export default function TradeWizardForm({
                       <span className={`text-xs font-medium ${
                         parseFloat(formData.profit_loss) >= 0 ? 'text-green-400' : 'text-red-400'
                       }`}>
-                        {parseFloat(formData.profit_loss) >= 0 ? '📈' : '📉'} P/L: ${formData.profit_loss}
+                        {parseFloat(formData.profit_loss) >= 0 ? <TrendingUp className="inline w-3.5 h-3.5 -mt-0.5" /> : <TrendingDown className="inline w-3.5 h-3.5 -mt-0.5" />} P/L: ${formData.profit_loss}
                       </span>
                     )}
                   </div>
@@ -1257,7 +1257,7 @@ export default function TradeWizardForm({
                         : 'border-lux-input-border dark:border-blue-900/30 bg-white/5 hover:border-blue-500/50'
                     }`}
                   >
-                    <div className={`text-3xl mb-1 ${emotion.color}`}>{emotion.emoji}</div>
+                    <div className={`flex justify-center mb-1 ${emotion.color}`}><emotion.icon className="w-8 h-8" /></div>
                     <div className={`text-xs font-medium ${selectedEmotion === emotion.value ? 'text-white' : 'text-gray-400'}`}>
                       {emotion.label}
                     </div>

@@ -206,7 +206,7 @@ export default function CaraKerjaSection({ language = 'id' }: CaraKerjaSectionPr
                       </div>
                       <div className="bg-white/5 px-3.5 py-2.5 rounded-xl border border-white/10 backdrop-blur-md animate-float-lux" style={{ animationDelay: '0.4s' }}>
                         <p className="text-[10px] uppercase tracking-wider text-gray-400 font-mono">Emosi dicatat</p>
-                        <p className="text-sm text-white font-bold font-mono mt-0.5">FOMO ⚠️ terdeteksi</p>
+                        <p className="text-sm text-white font-bold font-mono mt-0.5 flex items-center gap-1.5">FOMO <AlertTriangle className="w-4 h-4 text-amber-400" /> terdeteksi</p>
                       </div>
                       <div className="bg-white/5 px-3.5 py-2.5 rounded-xl border border-white/10 backdrop-blur-md animate-float-lux" style={{ animationDelay: '0.8s' }}>
                         <p className="text-[10px] uppercase tracking-wider text-gray-400 font-mono">Sesi & alasan entry</p>
