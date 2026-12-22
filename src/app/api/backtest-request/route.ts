@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 // kontak umum.
 import { getSupabaseAdminAsync } from '@/lib/supabase-admin-alt'
 import { rateLimitByEmail } from '@/lib/rate-limit'
-import { callGeminiOnly } from '@/lib/ai-llm'
+import { callGeminiOnly, callLLM } from '@/lib/ai-llm'
 import { sendDiscordNotification } from '@/lib/discord'
 import {
   BACKTEST_DEFAULT_SIZE,
@@ -82,12 +82,22 @@ interface AiCheck {
  *  (caller jatuh ke jalur manual, bukan memblokir user). */
 async function checkRulesWithAI(rules: string): Promise<AiCheck | null> {
   try {
-    const res = await callGeminiOnly(
+    // Gemini utama; tumbang (overload 503, 22 Des 2026) → rantai AI
+    // gratis, supaya request tidak jatuh jalur manual tanpa email.
+    let res = await callGeminiOnly(
       'Kamu asisten backtest Luxtradee. Tugasmu: (1) menilai apakah rules strategi trading berikut cukup lengkap untuk diuji di data historis, (2) menstrukturkannya. Jawab HANYA JSON valid tanpa teks lain: {"lengkap": true/false, "kurang": ["..."], "catatan": "...", "terstruktur": {"pair": "..."/null, "timeframe": "..."/null, "entry": "..."/null, "stopLoss": "..."/null, "takeProfit": "..."/null, "riskPerTrade": "..."/null, "extra": "..."/null}}. Lengkap = ada entry, stop loss, take profit, pair, timeframe, dan risk per trade. Kalau ada yang ambigu atau tidak disebut, sebutkan di "kurang" dan isi null di "terstruktur" — JANGAN menebak atau mengarang nilai. "catatan" maksimal 1 kalimat Bahasa Indonesia.',
       rules.slice(0, 4000),
       600,
       12_000,
     )
+    if (!res?.text) {
+      res = await callLLM(
+        'Kamu asisten backtest Luxtradee. Tugasmu: (1) menilai apakah rules strategi trading berikut cukup lengkap untuk diuji di data historis, (2) menstrukturkannya. Jawab HANYA JSON valid tanpa teks lain: {"lengkap": true/false, "kurang": ["..."], "catatan": "...", "terstruktur": {"pair": "..."/null, "timeframe": "..."/null, "entry": "..."/null, "stopLoss": "..."/null, "takeProfit": "..."/null, "riskPerTrade": "..."/null, "extra": "..."/null}}. Lengkap = ada entry, stop loss, take profit, pair, timeframe, dan risk per trade. Kalau ada yang ambigu atau tidak disebut, sebutkan di "kurang" dan isi null di "terstruktur" — JANGAN menebak atau mengarang nilai. "catatan" maksimal 1 kalimat Bahasa Indonesia.',
+        rules.slice(0, 4000),
+        600,
+        { skipMortera: true, timeoutMs: 20_000 },
+      )
+    }
     if (!res?.text) return null
     const cleaned = res.text.replace(/```json|```/g, '').trim()
     const parsed = JSON.parse(cleaned) as Partial<AiCheck> & { terstruktur?: Partial<StructuredRules> }
