@@ -1,24 +1,14 @@
 import { NextResponse } from 'next/server'
 
 /**
- * TEST ENDPOINT — Temporary, for verifying Sentry integration.
- * DELETE THIS FILE after confirming errors appear in Sentry dashboard.
- *
- * Usage: GET /api/sentry-test
+ * Dinonaktifkan 22 Des 2026 (audit keamanan): endpoint debug/test
+ * tidak boleh hidup di produksi. Stub 410 Gone — file dipertahankan
+ * supaya route tetap terdaftar dan pemanggil lama dapat jawaban jelas.
  */
 export async function GET() {
-  try {
-    // Sentry not installed - captureMessage skipped
-    console.info('[LUXTRADE SENTRY TEST] This is a test message from /api/sentry-test')
+  return NextResponse.json({ error: 'Gone' }, { status: 410 })
+}
 
-    // Throw an error to test exception capture
-    throw new Error('[LUXTRADE SENTRY TEST] Intentional test error — please ignore. This confirms Sentry is working.')
-  } catch (error) {
-    // Sentry not installed - captureException skipped
-    console.error('[LUXTRADE SENTRY TEST] Captured error:', error)
-    return NextResponse.json(
-      { message: 'Sentry test error sent. Check your Sentry dashboard.', error: String(error) },
-      { status: 500 }
-    )
-  }
+export async function POST() {
+  return NextResponse.json({ error: 'Gone' }, { status: 410 })
 }

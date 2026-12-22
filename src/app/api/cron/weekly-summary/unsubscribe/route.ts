@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCronAdmin, isMissingTableError } from '@/lib/cron-supabase'
+import { verifyUnsubscribeToken } from '@/lib/unsubscribe-token'
 
 /**
- * GET /api/cron/weekly-summary/unsubscribe?uid=xxx
+ * GET /api/cron/weekly-summary/unsubscribe?uid=xxx&token=yyy
  * Unsubscribe page: marks user as unsubscribed from weekly summary emails.
  * Uses Supabase REST (Prisma cannot run on CF Workers).
  * weekly_summary_emails only uses Prisma-guaranteed columns (user_id, week_start, sent_at, status);
@@ -18,6 +19,11 @@ export async function GET(request: NextRequest) {
 
   if (!uid) {
     return NextResponse.json({ error: 'Missing uid parameter' }, { status: 400 })
+  }
+
+  // Token wajib (22 Des 2026): tanpa token valid, TIDAK mengubah apa pun.
+  if (!(await verifyUnsubscribeToken(uid, 'weekly-summary', searchParams.get('token')))) {
+    return NextResponse.json({ error: 'Link unsubscribe tidak valid' }, { status: 403 })
   }
 
   const admin = await getCronAdmin()

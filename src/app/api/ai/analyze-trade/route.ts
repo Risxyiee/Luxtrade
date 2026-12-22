@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { rateLimitByUser } from '@/lib/rate-limit'
 import { createClientForApi } from '@/lib/supabase/server'
 import { isUserPro } from '@/lib/pro-check'
 import { geminiPrompt, isGeminiAvailableAsync } from '@/lib/gemini'
@@ -23,6 +24,15 @@ export async function POST(req: Request) {
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+
+    // Rate limit per user (audit 22 Des 2026, pola ai/chat 10/menit):
+    // cegah satu akun menghabiskan kuota/biaya provider AI via loop.
+    const rl = rateLimitByUser('ai-analyze-trade', user.id, {
+      maxRequests: 10,
+      windowMs: 60_000,
+      message: 'Terlalu banyak permintaan AI. Tunggu sebentar.',
+    })
+    if (rl) return rl
 
     // PRO check - AI trade analysis is a PRO feature
     const pro = await isUserPro(user.id)

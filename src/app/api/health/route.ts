@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { getLLMChainStatus, getLastLLMDiag, getLLMRecent, getMorteraWallet } from '@/lib/ai-llm'
 
 /**
@@ -32,7 +32,20 @@ import { getLLMChainStatus, getLastLLMDiag, getLLMRecent, getMorteraWallet } fro
  * true bila saldo payg < Rp 5.000 — saat itu rantai gratis memang akan
  * sering mengambil alih sampai top-up (bukan bug, ini ekonomi saldo).
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  // 22 Des 2026 (audit keamanan): diagnostik LLM/Mortera adalah info
+  // internal (provider hidup/mati, saldo) — publik cukup status sehat.
+  // Detail hanya dengan Bearer CRON_SECRET (pola rute cron, fail-closed).
+  const authHeader = request.headers.get('authorization') || ''
+  const cronSecret = process.env.CRON_SECRET || ''
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+    return NextResponse.json({
+      status: 'healthy',
+      timestamp: new Date().toISOString(),
+      version: '2.1',
+    })
+  }
+
   let llm: { provider: string; ok: boolean; reason?: string }[] | null = null
   try {
     // Fail-open: kalau pembacaan env gagal, health tetap healthy —

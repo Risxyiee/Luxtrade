@@ -8,6 +8,7 @@ import {
   getColdWinbackHtml,
 } from '@/lib/email'
 import { getCronAdmin, fetchAllRows, isMissingTableError, chunk } from '@/lib/cron-supabase'
+import { signUnsubscribeToken } from '@/lib/unsubscribe-token'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
@@ -185,7 +186,8 @@ async function getTargetUsers(admin: SupabaseClient, force: boolean, cohort?: st
 async function sendReEngagementEmail(user: TargetUser): Promise<boolean> {
   const name = user.full_name || 'Trader'
   const ctaUrl = `${SITE_URL}/dashboard`
-  const unsubUrl = `${SITE_URL}/api/cron/re-engage/unsubscribe?uid=${user.user_id}`
+  const unsubToken = await signUnsubscribeToken(user.user_id, 're-engage')
+  const unsubUrl = `${SITE_URL}/api/cron/re-engage/unsubscribe?uid=${user.user_id}&token=${unsubToken}`
 
   let html: string
   let subject: string

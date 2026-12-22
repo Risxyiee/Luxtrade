@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail, getWeeklySummaryHtml } from '@/lib/email'
 import { getEnvVar } from '@/lib/cloudflare-bindings'
 import { getCronAdmin, fetchAllRows, isMissingTableError, chunk } from '@/lib/cron-supabase'
+import { signUnsubscribeToken } from '@/lib/unsubscribe-token'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
@@ -195,7 +196,8 @@ async function sendWeeklyEmail(
   const name = stats.full_name || 'Trader'
   const weekLabel = formatWeekLabel(weekStart, weekEnd)
   const ctaUrl = `${SITE_URL}/dashboard`
-  const unsubUrl = `${SITE_URL}/api/cron/weekly-summary/unsubscribe?uid=${stats.user_id}`
+  const unsubToken = await signUnsubscribeToken(stats.user_id, 'weekly-summary')
+  const unsubUrl = `${SITE_URL}/api/cron/weekly-summary/unsubscribe?uid=${stats.user_id}&token=${unsubToken}`
 
   const winRate = stats.trade_count > 0
     ? Math.round((stats.win_count / stats.trade_count) * 100)

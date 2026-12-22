@@ -76,6 +76,13 @@ const nextConfig: NextConfig = {
   //  - CSP Report-Only  : draft policy TIDAK memblokir apa pun; pelanggaran
   //    dilaporkan ke /api/security/csp-report (log → CF Observability).
   //    Datanya dipakai untuk menyusun CSP ENFORCE tanpa merusak fitur.
+  // /pricing diketik manual → bagian harga di landing (audit 22 Des 2026).
+  async redirects() {
+    return [
+      { source: '/pricing', destination: '/#pricing', permanent: false },
+    ]
+  },
+
   async headers() {
     // 'unsafe-eval' WAJIB di SEMUA environment (dev + produksi):
     //  1) Dev: React/Next runtime (Fast Refresh) memakai eval di main-app.js.

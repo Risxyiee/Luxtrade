@@ -43,7 +43,9 @@ async function handleBacktestPoll(request: NextRequest) {
   const authHeader = request.headers.get('authorization') || ''
   const cronSecret = process.env.CRON_SECRET || ''
   const isCron = cronSecret && authHeader === `Bearer ${cronSecret}`
-  if (!isCron && !isDry) {
+  // 22 Des 2026 (audit keamanan): ?dry=true TIDAK lagi bypass auth —
+  // dry tetap boleh, tapi wajib Bearer CRON_SECRET seperti biasa.
+  if (!isCron) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

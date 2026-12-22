@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { rateLimitByUser } from '@/lib/rate-limit'
 import { generateImageWithZAI } from '@/lib/zai-image'
 import { createClientForApi } from '@/lib/supabase/server'
 import { isUserPro } from '@/lib/pro-check'
@@ -15,6 +16,15 @@ export async function POST(request: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+
+    // Rate limit per user (audit 22 Des 2026, pola ai/chat 10/menit):
+    // cegah satu akun menghabiskan kuota/biaya provider AI via loop.
+    const rl = rateLimitByUser('ai-generate-image', user.id, {
+      maxRequests: 5,
+      windowMs: 60_000,
+      message: 'Terlalu banyak permintaan AI. Tunggu sebentar.',
+    })
+    if (rl) return rl
 
     const pro = await isUserPro(user.id)
     if (!pro) {

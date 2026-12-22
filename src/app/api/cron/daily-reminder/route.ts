@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { sendEmail, getDailyReminderHtml, type DailyReminderNewsItem } from '@/lib/email'
 import { getEnvVar } from '@/lib/cloudflare-bindings'
 import { getCronAdmin, fetchAllRows, isMissingTableError, chunk } from '@/lib/cron-supabase'
+import { signUnsubscribeToken } from '@/lib/unsubscribe-token'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
@@ -279,7 +280,8 @@ async function sendDailyReminder(
   const name = user.full_name || 'Trader'
   const dayName = getDayName()
   const ctaUrl = `${SITE_URL}/dashboard`
-  const unsubUrl = `${SITE_URL}/api/cron/daily-reminder/unsubscribe?uid=${user.user_id}`
+  const unsubToken = await signUnsubscribeToken(user.user_id, 'daily-reminder')
+  const unsubUrl = `${SITE_URL}/api/cron/daily-reminder/unsubscribe?uid=${user.user_id}&token=${unsubToken}`
 
   // Get this week's stats
   const weekStats = await getWeeklyStats(admin, user.user_id)
