@@ -205,7 +205,7 @@ export default function PricingSectionNew({
             <ul className="space-y-3 mb-8 text-gray-400 text-sm flex-grow">
               <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'Unlimited Trade Journals — free forever' : '∞ Jurnal Transaksi — gratis selamanya'}</li>
               <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? '10x AI Chat Queries' : '10x Tanya AI (Chat)'}</li>
-              <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'Live Chart + 70+ Indicators' : 'Chart Live + 70+ Indikator'}</li>
+              <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'Live Chart + 74 Drawing Tools & 5 Indicators' : 'Chart Live + 74 Alat Gambar & 5 Indikator'}</li>
               <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'All Analytics: Heatmap, Psychology, Score, Targets' : 'Semua Analitik: Heatmap, Psikologi, Score, Target'}</li>
               <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'Import CSV / MT4 / Screenshot + Export CSV/PDF' : 'Impor CSV / MT4 / Screenshot + Ekspor CSV/PDF'}</li>
               <li className="flex items-center gap-2"><Check className="w-4 h-4 text-blue-400" /> {language === 'en' ? 'Risk Calculator, Economic Calendar, Streaks & Achievements' : 'Kalkulator Risiko, Kalender Ekonomi, Streak & Pencapaian'}</li>

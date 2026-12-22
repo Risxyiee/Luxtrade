@@ -45,7 +45,7 @@ const plans: Plan[] = [
       'UNLIMITED Jurnal Transaksi — gratis selamanya',
       'Semua Analitik: Heatmap, Psychology, Trading Score, Targets',
       '10x Tanya AI (Chat)',
-      'Chart Live 70+ Indikator + Impor CSV/MT4/Screenshot',
+      'Chart Live + 74 Alat Gambar & 5 Indikator + Impor CSV/MT4/Screenshot',
       'Ekspor Data CSV & PDF',
       'Kalender Ekonomi & Kalkulator Risiko'
     ]

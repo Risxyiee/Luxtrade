@@ -24,7 +24,7 @@ interface FeatureRow {
 // FREEMIUM BARU (9 Nov, sinkron FeatureComparison dengan realita dashboard):
 // - Jurnal & SEMUA analitik data-sendiri (heatmap/psikologi/score/target/ekspor) = GRATIS
 // - Tembok PRO = lapisan AI + otomasi pasar (AI chat/insight/report, price alert & TradingView alerts, watchlist, news, prop firm)
-// - Chart live gratis 70+ indikator (tanpa sebut brand pihak ketiga)
+// - Chart live gratis 74 alat gambar & 5 indikator (tanpa sebut brand pihak ketiga)
 const features: FeatureRow[] = [
   {
     name: { id: 'Jurnal Transaksi', en: 'Trade Journals' },
@@ -72,7 +72,7 @@ const features: FeatureRow[] = [
     pro: { type: 'check' },
   },
   {
-    name: { id: 'Chart Live (70+ indikator)', en: 'Live Chart (70+ indicators)' },
+    name: { id: 'Chart Live (74 alat gambar & 5 indikator)', en: 'Live Chart (74 drawing tools & 5 indicators)' },
     free: { type: 'check' },
     pro: { type: 'check' },
   },
