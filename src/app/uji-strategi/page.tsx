@@ -206,7 +206,7 @@ export default function UjiStrategiPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || !data.reply) {
-        setChatMsgs((prev) => [...prev, { role: 'assistant', text: data.error || 'Gemini lagi tidak tersedia. Coba lagi sebentar.' }])
+        setChatMsgs((prev) => [...prev, { role: 'assistant', text: data.error || 'AI lagi tidak tersedia. Coba lagi sebentar.' }])
         return
       }
       setChatMsgs((prev) => [...prev, { role: 'assistant', text: data.reply }])
@@ -498,7 +498,7 @@ export default function UjiStrategiPage() {
                     <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/[0.04] p-5 sm:p-6 mb-6">
                       <h3 className="text-lg font-extrabold text-white flex items-center gap-2 mb-1">
                         <Sparkles className="w-5 h-5 text-cyan-400" />
-                        {isEnglish ? 'Chat with Gemini — build your strategy together' : 'Ngobrol sama Gemini — susun strategimu bareng'}
+                        {isEnglish ? 'Chat with AI — build your strategy together' : 'Ngobrol sama AI — susun strategimu bareng'}
                       </h3>
                       <p className="text-sm text-white/50 leading-relaxed mb-4">
                         {isEnglish
@@ -529,7 +529,7 @@ export default function UjiStrategiPage() {
                           </div>
                         ))}
                         {chatSending && (
-                          <div className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white/50 mr-8">Gemini lagi ngetik…</div>
+                          <div className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-sm text-white/50 mr-8">AI lagi ngetik…</div>
                         )}
                         <div ref={chatEndRef} />
                       </div>

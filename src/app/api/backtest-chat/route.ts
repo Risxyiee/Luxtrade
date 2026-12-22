@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { rateLimitByEmail } from '@/lib/rate-limit'
-import { callGeminiOnly, type ConversationTurn } from '@/lib/ai-llm'
+import { callGeminiOnly, callLLM, type ConversationTurn } from '@/lib/ai-llm'
 
 /**
  * POST /api/backtest-chat — chat penyusun strategi Uji Strategi.
@@ -91,10 +91,17 @@ export async function POST(request: NextRequest) {
       content: m.text,
     }))
 
-    const res = await callGeminiOnly(SYSTEM_PROMPT, turns, 600, 15_000)
+    // Gemini utama; kalau Google overload/kuota (503/429, kejadian
+    // 22 Des 2026 chat mati total), jatuh ke rantai AI gratis
+    // (Groq/OpenRouter, Mortera berbayar dilewati) supaya fitur
+    // tidak pernah mati hanya karena satu provider tumbang.
+    let res = await callGeminiOnly(SYSTEM_PROMPT, turns, 600, 15_000)
+    if (!res?.text) {
+      res = await callLLM(SYSTEM_PROMPT, turns, 600, { skipMortera: true, timeoutMs: 20_000 })
+    }
     if (!res?.text) {
       return NextResponse.json(
-        { error: 'Gemini lagi tidak tersedia. Coba lagi sebentar, atau isi form langsung di bawah.' },
+        { error: 'AI lagi tidak tersedia. Coba lagi sebentar, atau isi form langsung di bawah.' },
         { status: 503 },
       )
     }
@@ -110,14 +117,14 @@ export async function POST(request: NextRequest) {
       parsed = JSON.parse(cleaned)
     } catch {
       return NextResponse.json(
-        { error: 'Gemini menjawab di luar format. Coba kirim ulang pesannya.' },
+        { error: 'AI menjawab di luar format. Coba kirim ulang pesannya.' },
         { status: 502 },
       )
     }
     const reply = typeof parsed.reply === 'string' && parsed.reply.trim() ? parsed.reply.trim().slice(0, 1000) : null
     if (!reply || typeof parsed.lengkap !== 'boolean') {
       return NextResponse.json(
-        { error: 'Gemini menjawab di luar format. Coba kirim ulang pesannya.' },
+        { error: 'AI menjawab di luar format. Coba kirim ulang pesannya.' },
         { status: 502 },
       )
     }

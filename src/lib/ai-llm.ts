@@ -406,6 +406,10 @@ export interface LLMCallOpts {
    *  (4 provider hang berurutan = user nunggu 2+ menit). Chat CS pass
    *  12_000. */
   timeoutMs?: number
+  /** Lewati Mortera (berbayar) — untuk fitur publik gratis yang cukup
+   *  dilayani rantai free (Groq/Gemini/OpenRouter), mis. chat uji
+   *  strategi (22 Des 2026: Gemini overload 503, chat mati total). */
+  skipMortera?: boolean
 }
 
 /** Ambang batas: kalau sisa anggaran waktu panggilan ini TIDAK cukup untuk
@@ -430,7 +434,7 @@ export async function callLLM(systemPrompt: string, userPrompt: LLMUserInput, ma
   await hydrateCooldowns()
 
   /* PRIORITAS 1 — Mortera Cloud (deposit Rupiah, model kelas Claude/GPT). */
-  const morteraKey = await getMorteraKey()
+  const morteraKey = opts?.skipMortera ? '' : await getMorteraKey()
   if (morteraKey && !isCool('mortera')) {
     const t0 = Date.now()
     const res = await callMortera(morteraKey, systemPrompt, userPrompt, maxTokens, notes, opts?.morteraModel, opts?.timeoutMs)
