@@ -27,10 +27,10 @@ export const PINE_LAB_CONFIG = {
   /** Deadline mesin Lux per run MANUAL (ms) — sandbox dalam engine.
    *  Dinaiikkan 2000→5000 (Bos 23 Nov: script berat kena STEP_BUDGET;
    *  deadline lama juga terlalu ketat utk backtest loop lookback). */
-  ENGINE_DEADLINE_MS: 5000,
+  ENGINE_DEADLINE_MS: 8000, // 5000→8000 (23 Des 2026: monitor v11 timeout 2 run saat data lambat)
   /** Deadline versi CRON (ms) — cron jalan berurutan dalam 1 invocation,
    *  tetap lebih ketat supaya batch banyak script tidak menumpuk. */
-  ENGINE_DEADLINE_MS_CRON: 2500,
+  ENGINE_DEADLINE_MS_CRON: 4000, // 2500→4000 sejalan deadline manual (23 Des 2026)
   /** Batas event per run yang disimpan/dipush. */
   MAX_EVENTS_PER_RUN: 50,
   /** Retensi log pine_runs (hari) — dibersihkan cron. */
