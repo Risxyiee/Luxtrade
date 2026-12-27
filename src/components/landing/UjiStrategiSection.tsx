@@ -65,7 +65,7 @@ export default function UjiStrategiSection({ language = 'id' }: UjiStrategiSecti
             },
             {
               icon: BarChart3,
-              title: isEn ? '3. Results in minutes' : '3. Hasil dalam beberapa menit',
+              title: isEn ? '3. Report by email' : '3. Laporan via email',
               desc: isEn
                 ? 'You get win rate, profit factor, net P/L, max drawdown and a verdict: worth trading or not.'
                 : 'Kamu dapat win rate, profit factor, net P/L, max drawdown, dan verdict: layak dipakai atau tidak.',

@@ -264,7 +264,7 @@ export default function UjiStrategiPage() {
     {
       n: '3',
       icon: FileText,
-      title: isEnglish ? 'Full report in minutes' : 'Terima laporan lengkap dalam beberapa menit',
+      title: isEnglish ? 'Full report by email' : 'Terima laporan lengkap via email',
       body: isEnglish
         ? 'Win rate, profit factor, net result, max drawdown, equity curve — and an honest verdict: worth testing live, or a myth.'
         : 'Win rate, profit factor, net, max drawdown, equity curve — plus verdict jujur: layak diuji live, atau cuma mitos.',
@@ -360,8 +360,8 @@ export default function UjiStrategiPage() {
     {
       q: isEnglish ? 'How long does it take?' : 'Berapa lama?',
       a: isEnglish
-        ? 'A few minutes after your rules are confirmed. The test runs automatically — the engine runs and your report is emailed right away.'
-        : 'Beberapa menit setelah rules kamu dikonfirmasi. Tesnya otomatis — engine jalan dan laporan langsung dikirim via email.',
+        ? 'Requests are processed in queue order. Once your test is done, the full report is emailed to you — usually within 1-3 business days.'
+        : 'Request diproses sesuai antrean. Setelah tes selesai, laporan lengkap dikirim via email — biasanya 1-3 hari kerja.',
     },
     {
       q: isEnglish ? 'What data do you test on?' : 'Data apa yang dipakai?',
@@ -468,8 +468,8 @@ export default function UjiStrategiPage() {
                 </h2>
                 <p className="text-white/60 leading-relaxed mb-8">
                   {isEnglish
-                    ? 'The AI reads your rules first — if anything is unclear, it tells you right away. Then the test runs automatically and your full report arrives by email within minutes.'
-                    : 'AI membaca rules kamu dulu — kalau ada yang kurang jelas, langsung dikasih tahu. Lalu tes dijalankan otomatis dan laporan lengkap dikirim via email dalam beberapa menit.'}
+                    ? 'The AI reads your rules first — if anything is unclear, it tells you right away. Your request then joins the queue and the full report is emailed once the test is done.'
+                    : 'AI membaca rules kamu dulu — kalau ada yang kurang jelas, langsung dikasih tahu. Request kamu lalu masuk antrean dan laporan lengkap dikirim via email setelah tes selesai.'}
                 </p>
                 {formStatus === 'done' ? (
                   <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-6 text-center">
@@ -686,7 +686,7 @@ export default function UjiStrategiPage() {
               </div>
               <p className="mt-6 text-sm text-white/40 flex items-center justify-center gap-2">
                 <Clock className="w-4 h-4" />
-                {isEnglish ? '2 backtests/month for PRO members · Report in minutes · 1× Lite test free, no subscription' : '2 backtest/bulan untuk member PRO · Laporan dalam beberapa menit · 1× tes Lite gratis, tanpa langganan'}
+                {isEnglish ? '2 backtests/month for PRO members · Report by email, queue order · 1× Lite test free, no subscription' : '2 backtest/bulan untuk member PRO · Laporan via email sesuai antrean · 1× tes Lite gratis, tanpa langganan'}
               </p>
             </motion.div>
           </motion.div>
