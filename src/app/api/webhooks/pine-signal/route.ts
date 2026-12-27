@@ -180,6 +180,31 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, duplicate: true, event_id: eventId }, { status: 409 })
   }
 
+  // Riwayat /sinyal membaca trade_signals (selama ini hanya webhook
+  // cBot v11 yang menulisnya) — catat event baru sebagai ENTRY supaya
+  // sinyal Pine Lab muncul di riwayat (27 Des 2026). Best-effort.
+  try {
+    await admin.from('trade_signals').upsert(
+      [{
+        user_id: userId,
+        script_id: scriptId,
+        event_id: eventId,
+        event: 'ENTRY',
+        direction: null,
+        symbol,
+        timeframe: 'H1',
+        signal_time: new Date(time < 1e12 ? time * 1000 : time).toISOString(),
+        entry: price !== undefined ? price : null,
+        sl: null,
+        tp: null,
+        title,
+        message,
+        source: 'pine-lab',
+      }],
+      { onConflict: 'user_id,script_id,event_id', ignoreDuplicates: true },
+    )
+  } catch { /* riwayat saja, push tetap jalan */ }
+
   // Script nonaktif: event dicatat (supaya tidak diproses lagi) tapi
   // tidak dipush — pemilik sengaja mematikannya.
   if (!script.active) {

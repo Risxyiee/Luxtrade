@@ -1,6 +1,6 @@
 'use client'
 
-import { X } from 'lucide-react'
+import { X, MousePointer2, TrendingUp, Percent, Shapes, Trash2 } from 'lucide-react'
 
 /**
  * ============================================================
@@ -615,7 +615,7 @@ class TrendlineRenderer implements IPrimitivePaneRenderer {
             context.strokeStyle = '#ffffff'
             context.lineWidth = 1.5 * horizontalPixelRatio
             context.beginPath()
-            context.arc(x, y, 6 * horizontalPixelRatio, 0, Math.PI * 2)
+            context.arc(x, y, 12 * horizontalPixelRatio, 0, Math.PI * 2)
             context.stroke()
           }
         }
@@ -626,7 +626,7 @@ class TrendlineRenderer implements IPrimitivePaneRenderer {
         if (x !== null && y !== null) {
           context.fillStyle = '#ffffff'
           context.beginPath()
-          context.arc(x, y, 4 * horizontalPixelRatio, 0, Math.PI * 2)
+          context.arc(x, y, 9 * horizontalPixelRatio, 0, Math.PI * 2)
           context.fill()
           context.strokeStyle = 'rgba(255,255,255,0.7)'
           context.lineWidth = 1 * horizontalPixelRatio
@@ -647,7 +647,7 @@ class TrendlineRenderer implements IPrimitivePaneRenderer {
             context.stroke()
             context.fillStyle = color
             context.beginPath()
-            context.arc(x2, y2, 4 * horizontalPixelRatio, 0, Math.PI * 2)
+            context.arc(x2, y2, 9 * horizontalPixelRatio, 0, Math.PI * 2)
             context.fill()
           }
         }
@@ -775,7 +775,7 @@ class FiboRenderer implements IPrimitivePaneRenderer {
             context.strokeStyle = '#ffffff'
             context.lineWidth = 1.5 * horizontalPixelRatio
             context.beginPath()
-            context.arc(x, y, 6 * horizontalPixelRatio, 0, Math.PI * 2)
+            context.arc(x, y, 12 * horizontalPixelRatio, 0, Math.PI * 2)
             context.stroke()
           }
         }
@@ -792,7 +792,7 @@ class FiboRenderer implements IPrimitivePaneRenderer {
         if (x !== null && y !== null) {
           context.fillStyle = '#ffffff'
           context.beginPath()
-          context.arc(x, y, 4 * horizontalPixelRatio, 0, Math.PI * 2)
+          context.arc(x, y, 9 * horizontalPixelRatio, 0, Math.PI * 2)
           context.fill()
           context.strokeStyle = 'rgba(255,255,255,0.7)'
           context.lineWidth = 1 * horizontalPixelRatio
@@ -895,7 +895,7 @@ function dLine(
   context.setLineDash([])
 }
 
-function dDot(H: DrawHelpers, x: number | null, y: number | null, color: string, r = 4): void {
+function dDot(H: DrawHelpers, x: number | null, y: number | null, color: string, r = 5): void {
   if (x === null || y === null) return
   const { context, hr } = H
   context.fillStyle = color
@@ -2375,7 +2375,7 @@ class DrawingsRenderer implements IPrimitivePaneRenderer {
           if (px !== null && py !== null) {
             context.fillStyle = '#ffffff'
             context.beginPath()
-            context.arc(px, py, 4 * horizontalPixelRatio, 0, Math.PI * 2)
+            context.arc(px, py, 9 * horizontalPixelRatio, 0, Math.PI * 2)
             context.fill()
           }
           if (i > 0) {
@@ -2401,7 +2401,7 @@ class DrawingsRenderer implements IPrimitivePaneRenderer {
               dLine(H, qx, qy, px, py, 'rgba(255,255,255,0.7)', 1, [4, 4])
               context.fillStyle = '#ffffff'
               context.beginPath()
-              context.arc(px, py, 4 * horizontalPixelRatio, 0, Math.PI * 2)
+              context.arc(px, py, 9 * horizontalPixelRatio, 0, Math.PI * 2)
               context.fill()
             }
           }
@@ -2918,6 +2918,9 @@ export default function LuxChart({
   const draggingRef = useRef(false) /* tombol pointer sedang ditekan saat menggambar */
   const dragStartRef = useRef<{ x: number; y: number } | null>(null)
   const pendingAnchorsRef = useRef<Anchor[]>([])
+  /* Seret titik ujung garis yang sudah jadi (27 Des 2026, ala TV):
+     ketuk-tahan dekat anchor (<=26px) lalu seret. */
+  const anchorDragRef = useRef<{ kind: 'line' | 'fibo' | 'drawing'; id: string; index: number } | null>(null)
   useEffect(() => {
     drawModeRef.current = drawMode
   }, [drawMode])
@@ -3333,7 +3336,7 @@ export default function LuxChart({
         t = Math.max(0, Math.min(1, t))
         return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
       }
-      const TH = 14
+      const TH = 22 /* ambang sentuh HP (27 Des 2026) */
       let best: SelectedDrawing = null
       let bestD = Infinity
       const consider = (d: number, s: SelectedDrawing) => {
@@ -3391,7 +3394,34 @@ export default function LuxChart({
     const onPointerDown = (e: PointerEvent) => {
       dragStartRef.current = { x: e.clientX, y: e.clientY }
       const mode = drawModeRef.current
-      if (mode === 'off') return
+      if (mode === 'off') {
+        /* Seret anchor: cari titik ujung terdekat dalam 26px. */
+        const rect = container.getBoundingClientRect()
+        const px = e.clientX - rect.left
+        const py = e.clientY - rect.top
+        const ts = chart.timeScale()
+        let best: { kind: 'line' | 'fibo' | 'drawing'; id: string; index: number } | null = null
+        let bestD = 26
+        const check = (kind: 'line' | 'fibo' | 'drawing', id: string, index: number, t: number, pr: number) => {
+          const x = ts.timeToCoordinate(t as UTCTimestamp)
+          const y = candleRef.current?.priceToCoordinate(pr)
+          if (x === null || y === null || y === undefined) return
+          const d = Math.hypot(px - x, py - y)
+          if (d < bestD) { bestD = d; best = { kind, id, index } }
+        }
+        for (const l of linesRef.current) { check('line', l.id, 0, l.t1, l.p1); check('line', l.id, 1, l.t2, l.p2) }
+        for (const f of fibosRef.current) { check('fibo', f.id, 0, f.t1, f.p1); check('fibo', f.id, 1, f.t2, f.p2) }
+        for (const d of drawingsRef.current) d.anchors.forEach((a, i) => check('drawing', d.id, i, a.t, a.p))
+        if (best) {
+          anchorDragRef.current = best
+          const b = best as { kind: 'line' | 'fibo' | 'drawing'; id: string; index: number }
+          selectDrawing({ kind: b.kind, id: b.id })
+          chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false } })
+          try { container.setPointerCapture(e.pointerId) } catch { /* abaikan */ }
+          e.preventDefault()
+        }
+        return
+      }
       const anchor = toAnchor(e)
       if (!anchor) return
       const spec = (TOOL_SPECS as Record<string, ToolSpec | undefined>)[mode]
@@ -3420,6 +3450,23 @@ export default function LuxChart({
       requestPrimitiveRedraw()
     }
     const onPointerMove = (e: PointerEvent) => {
+      if (anchorDragRef.current) {
+        const a = toAnchor(e)
+        if (!a) return
+        const { kind, id, index } = anchorDragRef.current
+        if (kind === 'line') {
+          const next = linesRef.current.map((l) => l.id === id ? (index === 0 ? { ...l, t1: a.t, p1: a.p } : { ...l, t2: a.t, p2: a.p }) : l)
+          linesRef.current = next; setLines(next)
+        } else if (kind === 'fibo') {
+          const next = fibosRef.current.map((f) => f.id === id ? (index === 0 ? { ...f, t1: a.t, p1: a.p } : { ...f, t2: a.t, p2: a.p }) : f)
+          fibosRef.current = next; setFibos(next)
+        } else {
+          const next = drawingsRef.current.map((d) => d.id === id ? { ...d, anchors: d.anchors.map((an, i) => i === index ? a : an) } : d)
+          drawingsRef.current = next; setDrawings(next)
+        }
+        requestPrimitiveRedraw()
+        return
+      }
       if (drawModeRef.current === 'off') return
       const hasPending = pendingRef.current !== null || pendingAnchorsRef.current.length > 0
       if (!draggingRef.current && !hasPending) return
@@ -3432,6 +3479,12 @@ export default function LuxChart({
     const onPointerUp = (e: PointerEvent) => {
       const start = dragStartRef.current
       dragStartRef.current = null
+      if (anchorDragRef.current) {
+        anchorDragRef.current = null
+        chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true } })
+        requestPrimitiveRedraw()
+        return
+      }
       /* Mode mati + ketuk (bukan geser) = pilih garis di bawah jari. */
       if (drawModeRef.current === 'off') {
         const moved = start ? Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6 : false
@@ -3455,6 +3508,10 @@ export default function LuxChart({
       if (pending) completeLine(pending, anchor)
     }
     const onPointerCancel = () => {
+      if (anchorDragRef.current) {
+        anchorDragRef.current = null
+        chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true } })
+      }
       if (!draggingRef.current) return
       draggingRef.current = false
       dragStartRef.current = null
@@ -3963,19 +4020,60 @@ export default function LuxChart({
 
   const genericSpec = (TOOL_SPECS as Record<string, ToolSpec | undefined>)[drawMode]
 
+  const toolBtn = (active: boolean) =>
+    `w-10 h-10 shrink-0 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+      active
+        ? 'bg-blue-500/25 border-blue-400/50 text-blue-200'
+        : 'bg-transparent border-transparent text-white/60 hover:text-white hover:bg-white/10'
+    }`
+  const hasDrawings = lines.length + fibos.length + drawings.length > 0
+  const clearAllDrawings = () => { clearLines(); clearFibos(); clearDrawings() }
+
   return (
-    <div className={`relative w-full h-full ${className}`} aria-label={`Chart Luxtradee ${symbol}`}>
+    <div className={`relative flex w-full h-full ${className}`} aria-label={`Chart Luxtradee ${symbol}`}>
       {/* Safety net: sembunyikan logo attribution TradingView apa pun yang terjadi. */}
       <style>{'#tv-attr-logo{display:none!important}'}</style>
+      {/* Toolbar alat gambar vertikal kiri ala TradingView (27 Des 2026):
+          ramping 48px, ikon lucide + label tooltip, bisa digeser vertikal
+          di layar kecil. Chart memenuhi sisa ruang. */}
+      {!clean && (
+        <div className="z-20 flex w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-white/10 bg-[#0d0d16] py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button type="button" title="Kursor (geser chart / pilih garis)" aria-label="Kursor" aria-pressed={drawMode === 'off' && !toolsOpen}
+            onClick={() => { setToolsOpen(false); cancelDraw() }} className={toolBtn(drawMode === 'off' && !toolsOpen)}>
+            <MousePointer2 className="w-5 h-5" />
+          </button>
+          <button type="button" title="Trendline" aria-label="Trendline" aria-pressed={drawMode === 'trendline'}
+            onClick={() => pickDrawMode('trendline')} className={toolBtn(drawMode === 'trendline')}>
+            <TrendingUp className="w-5 h-5" />
+          </button>
+          <button type="button" title="Fibonacci" aria-label="Fibonacci" aria-pressed={drawMode === 'fibo'}
+            onClick={() => pickDrawMode('fibo')} className={toolBtn(drawMode === 'fibo')}>
+            <Percent className="w-5 h-5" />
+          </button>
+          <button type="button" title="Semua alat gambar" aria-label="Semua alat gambar" aria-pressed={toolsOpen || !!genericSpec}
+            onClick={() => setToolsOpen((v) => !v)} className={toolBtn(toolsOpen || !!genericSpec)}>
+            <Shapes className="w-5 h-5" />
+          </button>
+          <div className="my-1 h-px w-6 shrink-0 bg-white/10" />
+          {hasDrawings && (
+            <button type="button" title="Hapus semua gambar" aria-label="Hapus semua gambar"
+              onClick={clearAllDrawings}
+              className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg border border-transparent text-red-300/80 hover:text-red-200 hover:bg-red-500/15 transition-colors cursor-pointer">
+              <Trash2 className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+      )}
+      <div className="relative min-w-0 flex-1 h-full">
       <div
         ref={containerRef}
-        className="relative z-0 w-full h-full"
+        className="absolute inset-0 z-0"
         /* Saat alat gambar aktif, matikan gesture sentuh bawaan browser
            (scroll halaman) supaya drag jari sampai ke pointer handler —
            tanpa ini Safari iPhone membatalkan drag (pointercancel) dan
            garis tidak pernah jadi (drag desktop lolos karena mouse tidak
            kena aturan ini). Saat alat mati, gesture normal kembali. */
-        style={drawMode !== 'off' ? { touchAction: 'none' } : undefined}
+        style={!clean ? { touchAction: 'none' } : undefined}
       />
 
       {/* Legenda OHLC + toolbar indikator/gambar — right-16 supaya toolbar
@@ -3998,46 +4096,6 @@ export default function LuxChart({
               </span>
             )}
           </div>
-          {!clean && (
-          <div className="flex gap-1.5 shrink-0 pointer-events-auto">
-          <button
-            type="button"
-            onClick={() => pickDrawMode('trendline')}
-            aria-pressed={drawMode === 'trendline'}
-            className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
-              drawMode === 'trendline'
-                ? 'bg-blue-500/25 border-blue-400/50 text-blue-200'
-                : 'bg-black/50 border-white/15 text-white/70 hover:text-white'
-            }`}
-          >
-            Trendline
-          </button>
-          <button
-            type="button"
-            onClick={() => pickDrawMode('fibo')}
-            aria-pressed={drawMode === 'fibo'}
-            className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
-              drawMode === 'fibo'
-                ? 'bg-blue-500/25 border-blue-400/50 text-blue-200'
-                : 'bg-black/50 border-white/15 text-white/70 hover:text-white'
-            }`}
-          >
-            Fibo
-          </button>
-          <button
-            type="button"
-            onClick={() => setToolsOpen((v) => !v)}
-            aria-pressed={toolsOpen}
-            className={`rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 pointer-events-auto ${
-              toolsOpen || genericSpec
-                ? 'bg-blue-500/25 border-blue-400/50 text-blue-200'
-                : 'bg-black/50 border-white/15 text-white/70 hover:text-white'
-            }`}
-          >
-            Gambar ▾
-          </button>
-          </div>
-          )}
         </div>
         <div className="flex gap-1.5 overflow-x-auto pointer-events-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {!clean && (
@@ -4059,47 +4117,12 @@ export default function LuxChart({
           </button>
             </>
           )}
-          {lines.length > 0 && (
-            <button
-              type="button"
-              onClick={clearLines}
-              className="rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 bg-red-500/20 border-red-400/40 text-red-200"
-            >
-              Hapus garis ({lines.length})
-            </button>
-          )}
-          {fibos.length > 0 && (
-            <button
-              type="button"
-              onClick={clearFibos}
-              className="rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 bg-red-500/20 border-red-400/40 text-red-200"
-            >
-              Hapus fibo ({fibos.length})
-            </button>
-          )}
-          {genericSpec && (
-            <button
-              type="button"
-              onClick={cancelDraw}
-              className="rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 bg-blue-500/25 border-blue-400/50 text-blue-200"
-            >
-              {genericSpec.label} ×
-            </button>
-          )}
-          {drawings.length > 0 && (
-            <button
-              type="button"
-              onClick={clearDrawings}
-              className="rounded-md px-2 py-1 text-[11px] font-semibold border transition-colors cursor-pointer shrink-0 bg-red-500/20 border-red-400/40 text-red-200"
-            >
-              Hapus gambar ({drawings.length})
-            </button>
-          )}
-        </div>
+                                                </div>
       </div>
 
       {drawMode !== 'off' && !toolsOpen && (
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 bg-blue-500/25 border border-blue-400/50 backdrop-blur-sm rounded-lg px-3 py-1.5 text-[11px] font-medium text-blue-100 whitespace-nowrap pointer-events-none">
+        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-blue-500/25 border border-blue-400/50 backdrop-blur-sm rounded-lg pl-3 pr-1.5 py-1.5 text-[11px] font-medium text-blue-100 whitespace-nowrap max-w-[96%]">
+          <span className="truncate">
           {genericSpec
             ? pendingAnchors.length > 0
               ? `Titik ${pendingAnchors.length}/${genericSpec.taps} dipasang — ketuk titik ke-${pendingAnchors.length + 1}`
@@ -4111,11 +4134,15 @@ export default function LuxChart({
               : drawMode === 'fibo'
                 ? 'Tarik dari swing high ke swing low — atau ketuk 2 titik untuk Fibonacci'
                 : 'Tarik garis dari titik awal ke titik akhir — atau ketuk 2 titik'}
+          </span>
+          <button type="button" onClick={cancelDraw} className="shrink-0 rounded-md bg-black/40 border border-white/25 px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer">
+            Batal
+          </button>
         </div>
       )}
 
       {toolsOpen && (
-        <div className="absolute bottom-0 left-0 right-0 z-30 bg-[#12121c]/97 backdrop-blur border-t border-white/10 rounded-t-xl max-h-[55%] overflow-y-auto">
+        <div className="absolute top-0 bottom-0 left-0 z-30 w-[min(320px,86%)] bg-[#12121c]/97 backdrop-blur border-r border-white/10 overflow-y-auto">
           <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
             <span className="text-[11px] font-bold text-white/80">Alat gambar</span>
             <button
@@ -4205,6 +4232,7 @@ export default function LuxChart({
           onClose={() => selectDrawing(null)}
         />
       )}
+      </div>
     </div>
   )
 }

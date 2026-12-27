@@ -305,6 +305,35 @@ async function runCycle(): Promise<NextResponse> {
         const fresh = events.filter((ev) => newIds.has(makeEventId(script.id, ev)))
         summary.eventsNew = ((summary.eventsNew as number) ?? 0) + fresh.length
 
+        // Riwayat /sinyal membaca trade_signals, yang selama ini hanya
+        // ditulis webhook cBot VPS — sinyal Pine Lab web tidak pernah
+        // muncul di riwayat (laporan user 27 Des 2026). Catat event
+        // baru sebagai ENTRY (dedupe sama: user+script+event_id).
+        // Best-effort: gagal catat tidak boleh mengganggu push.
+        if (fresh.length) {
+          try {
+            await admin.from('trade_signals').upsert(
+              fresh.map((ev) => ({
+                user_id: script.user_id,
+                script_id: script.id,
+                event_id: makeEventId(script.id, ev),
+                event: 'ENTRY',
+                direction: null,
+                symbol: sym,
+                timeframe: 'H1',
+                signal_time: new Date(ev.time < 1e12 ? ev.time * 1000 : ev.time).toISOString(),
+                entry: null,
+                sl: null,
+                tp: null,
+                title: ev.title,
+                message: ev.message,
+                source: 'pine-lab',
+              })),
+              { onConflict: 'user_id,script_id,event_id', ignoreDuplicates: true },
+            )
+          } catch { /* riwayat saja, push tetap jalan */ }
+        }
+
         // ══ FIX "sinyal BUY baru kok ga ada notif?" (laporan Bos 26-11,
         //    Sprint v11 Univ @ 3656) ══════════════════════════════════════
         // DULU: fresh chronological → fresh.slice(0, 3) mempush 3 event

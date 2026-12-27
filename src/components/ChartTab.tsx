@@ -307,10 +307,9 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
             </button>
           </div>
         )}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-3 space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] uppercase tracking-wider text-white/40 font-semibold w-12 shrink-0">Simbol</span>
-            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-1 [scrollbar-width:thin]">
+        {/* Toolbar atas ramping ala TradingView: simbol + timeframe satu baris geser */}
+        <div className="rounded-xl border border-white/10 bg-white/[0.02] px-2 py-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {SYMBOL_CHIPS.map((c) => (
                 <button
                   key={c.id}
@@ -326,11 +325,7 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
                   {c.label}
                 </button>
               ))}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] uppercase tracking-wider text-white/40 font-semibold w-12 shrink-0">TF</span>
-            <div className="flex gap-1.5 overflow-x-auto pb-1 flex-1 [scrollbar-width:thin]">
+            <div className="mx-1 h-6 w-px shrink-0 bg-white/10" />
               {TF_CHIPS.map((c) => (
                 <button
                   key={c.id}
@@ -346,7 +341,6 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
                   {c.label}
                 </button>
               ))}
-            </div>
           </div>
         </div>
 
