@@ -307,16 +307,18 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
             </button>
           </div>
         )}
-        {/* Toolbar atas ramping ala TradingView: simbol + timeframe satu baris geser */}
+        {/* Toolbar atas ala TradingView: HP dua baris (simbol geser,
+            timeframe selalu terlihat penuh tanpa geser); desktop satu baris */}
         <div className="min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] px-2 py-1.5">
-          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-1.5">
+            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:min-w-0">
               {SYMBOL_CHIPS.map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   onClick={() => setSymbol(c.id)}
                   aria-pressed={symbol === c.id}
-                  className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors border min-h-[36px] ${
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors border min-h-[40px] ${
                     symbol === c.id
                       ? 'bg-blue-500/20 text-blue-200 border-blue-400/40'
                       : 'bg-white/[0.03] text-white/60 border-white/10 hover:bg-white/10 hover:text-white/90'
@@ -325,22 +327,25 @@ export default function ChartTab({ isPro: _isPro }: { isPro?: boolean } = {}) {
                   {c.label}
                 </button>
               ))}
-            <div className="mx-1 h-6 w-px shrink-0 bg-white/10" />
+            </div>
+            <div className="hidden sm:block mx-1 h-6 w-px shrink-0 bg-white/10" />
+            <div className="flex w-full flex-nowrap items-center gap-1.5 sm:w-auto sm:shrink-0" role="group" aria-label="Timeframe">
               {TF_CHIPS.map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   onClick={() => setTf(c.id)}
                   aria-pressed={tf === c.id}
-                  className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors border min-h-[36px] ${
+                  className={`flex-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold transition-colors border min-h-[40px] sm:flex-none sm:px-2.5 ${
                     tf === c.id
-                      ? 'bg-blue-500/20 text-blue-200 border-blue-400/40'
+                      ? 'bg-blue-500 text-white border-blue-400'
                       : 'bg-white/[0.03] text-white/60 border-white/10 hover:bg-white/10 hover:text-white/90'
                   }`}
                 >
                   {c.label}
                 </button>
               ))}
+            </div>
           </div>
         </div>
 
