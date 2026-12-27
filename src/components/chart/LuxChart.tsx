@@ -598,7 +598,7 @@ class TrendlineRenderer implements IPrimitivePaneRenderer {
         context.setLineDash([])
         /* Label teks kustom di tengah garis. */
         if (st.showText && st.text.trim()) {
-          drawLabelPill(context, st.text, (x1 + x2) / 2, (yL + yR) / 2, st.textColor || st.color, st.textSize, st.bold, st.italic, st.alignH, st.alignV, horizontalPixelRatio, verticalPixelRatio)
+          drawLabelPill(context, st.text, st.alignH === 'left' ? x1 + (x2 - x1) * 0.15 : st.alignH === 'right' ? x1 + (x2 - x1) * 0.85 : (x1 + x2) / 2, st.alignH === 'left' ? yL + (yR - yL) * 0.15 : st.alignH === 'right' ? yL + (yR - yL) * 0.85 : (yL + yR) / 2, st.textColor || st.color, st.textSize, st.bold, st.italic, st.alignH, st.alignV, horizontalPixelRatio, verticalPixelRatio)
         }
         for (const [t, p] of [
           [line.t1, line.p1],
@@ -668,15 +668,17 @@ class TrendlineView implements IPanePrimitivePaneView {
 
 class TrendlinePrimitive implements IPanePrimitive {
   private _views: IPanePrimitivePaneView[]
+  private _requestUpdate: (() => void) | null = null
   constructor(getter: TrendlineGetter) {
     this._views = [new TrendlineView(getter)]
   }
+  attached(param: { requestUpdate: () => void }): void { this._requestUpdate = param.requestUpdate }
+  detached(): void { this._requestUpdate = null }
+  update(): void { this._requestUpdate?.() }
   paneViews(): readonly IPanePrimitivePaneView[] {
     return this._views
   }
-  updateAllViews(): void {
-    /* Renderer membaca data segar tiap draw — tidak ada yang perlu dihitung di sini. */
-  }
+  updateAllViews(): void {}
 }
 
 /* ── Primitive Fibonacci (level horizontal 0–100%, memanjang ke kanan) ── */
@@ -826,9 +828,13 @@ class FiboView implements IPanePrimitivePaneView {
 
 class FiboPrimitive implements IPanePrimitive {
   private _views: IPanePrimitivePaneView[]
+  private _requestUpdate: (() => void) | null = null
   constructor(getter: FiboGetter) {
     this._views = [new FiboView(getter)]
   }
+  attached(param: { requestUpdate: () => void }): void { this._requestUpdate = param.requestUpdate }
+  detached(): void { this._requestUpdate = null }
+  update(): void { this._requestUpdate?.() }
   paneViews(): readonly IPanePrimitivePaneView[] {
     return this._views
   }
@@ -2294,7 +2300,7 @@ function drawGeneric(H: DrawHelpers, d: Drawing): void {
     const lx = H.X(last.t)
     const ly = H.Y(last.p)
     if (st.showText && st.text.trim() && fx !== null && fy !== null && lx !== null && ly !== null) {
-      drawLabelPill(H.context, st.text, (fx + lx) / 2, (fy + ly) / 2, st.textColor || st.color, st.textSize, st.bold, st.italic, st.alignH, st.alignV, H.hr, H.vr)
+      drawLabelPill(H.context, st.text, st.alignH === 'left' ? fx + (lx - fx) * 0.15 : st.alignH === 'right' ? fx + (lx - fx) * 0.85 : (fx + lx) / 2, st.alignH === 'left' ? fy + (ly - fy) * 0.15 : st.alignH === 'right' ? fy + (ly - fy) * 0.85 : (fy + ly) / 2, st.textColor || st.color, st.textSize, st.bold, st.italic, st.alignH, st.alignV, H.hr, H.vr)
     }
     if (H.selectedId === d.id) {
       for (const an of a) {
@@ -2425,9 +2431,13 @@ class DrawingsView implements IPanePrimitivePaneView {
 
 class DrawingsPrimitive implements IPanePrimitive {
   private _views: IPanePrimitivePaneView[]
+  private _requestUpdate: (() => void) | null = null
   constructor(getter: DrawingsGetter) {
     this._views = [new DrawingsView(getter)]
   }
+  attached(param: { requestUpdate: () => void }): void { this._requestUpdate = param.requestUpdate }
+  detached(): void { this._requestUpdate = null }
+  update(): void { this._requestUpdate?.() }
   paneViews(): readonly IPanePrimitivePaneView[] {
     return this._views
   }
@@ -2496,8 +2506,8 @@ function DrawingSettingsPanel(props: {
   )
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center" role="dialog" aria-label={`Setelan ${title}`}>
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="relative w-full md:max-w-lg max-h-[85vh] overflow-y-auto rounded-t-2xl md:rounded-2xl bg-[#0b0b12] border border-white/10 shadow-2xl">
+      <div className="absolute inset-0 bg-black/30 md:bg-black/60" onClick={onClose} />
+      <div className="relative w-full md:max-w-lg max-h-[58vh] md:max-h-[85vh] overflow-y-auto rounded-t-2xl md:rounded-2xl bg-[#0b0b12] border border-white/10 shadow-2xl">
         <div className="flex items-center justify-between px-4 pt-4">
           <h3 className="text-lg font-bold text-white">{title}</h3>
           <button
@@ -2894,6 +2904,14 @@ export default function LuxChart({
   /* Garis yang dipilih (ketuk garis di chart) → panel setingan dibuka.
      selectedRef dibaca primitive (highlight) tanpa re-render tiap draw. */
   const [selected, setSelectedState] = useState<SelectedDrawing>(null)
+  /* Panel setelan hanya terbuka saat user MENGETUK garis untuk mengedit —
+     bukan otomatis setelah garis jadi / seret ujung dilepas (27 Des 2026). */
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const settingsOpenRef = useRef(false)
+  const openSettings = useCallback((v: boolean) => { settingsOpenRef.current = v; setSettingsOpen(v) }, [])
+  /* Label harga/waktu besar di atas jari saat menggambar sentuh (HP). */
+  const [touchLabel, setTouchLabel] = useState<{ x: number; y: number; text: string } | null>(null)
+  const completedAtRef = useRef(0)
   const selectedRef = useRef<SelectedDrawing>(null)
   const selectDrawing = useCallback((s: SelectedDrawing) => {
     selectedRef.current = s
@@ -2942,7 +2960,7 @@ export default function LuxChart({
   }, [drawMode])
   /* Saat alat gambar diaktifkan, tutup panel setingan. */
   useEffect(() => {
-    if (drawMode !== 'off') selectDrawing(null)
+    if (drawMode !== 'off') { selectDrawing(null); openSettings(false) }
   }, [drawMode])
   useEffect(() => {
     linesRef.current = lines
@@ -2998,7 +3016,12 @@ export default function LuxChart({
   }, [drawings, symbol, clean])
 
   const requestPrimitiveRedraw = useCallback(() => {
-    /* applyOptions kosong = paksa chart render ulang (termasuk primitive). */
+    /* requestUpdate primitive = paksa redraw canvas gambar. applyOptions({})
+       saja TIDAK cukup: pratinjau ketuk-dua-titik tidak mengikuti penunjuk
+       (temuan uji live 27 Des 2026). */
+    primitiveRef.current?.update()
+    fiboPrimitiveRef.current?.update()
+    drawingsPrimitiveRef.current?.update()
     chartRef.current?.applyOptions({})
   }, [])
 
@@ -3237,13 +3260,40 @@ export default function LuxChart({
     const toAnchor = (e: PointerEvent): Anchor | null => {
       const rect = container.getBoundingClientRect()
       const x = e.clientX - rect.left
-      const y = e.clientY - rect.top
+      let y = e.clientY - rect.top
+      /* HP (<640px) + sentuh: titik digeser 48px ke atas jari supaya tidak
+         tertutup jari, seperti TradingView mobile (27 Des 2026). */
+      const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen'
+      if (isTouch && rect.width < 640) y -= 48
       const mainPane = chart.panes()[0]
       if (mainPane && y > mainPane.getHeight()) return null /* di pane volume/RSI/MACD — abaikan */
+      if (y < 0) y = 0
       const time = chart.timeScale().coordinateToTime(x as Coordinate)
       if (time === null) return null /* di luar area plot (sumbu harga) — abaikan */
-      const price = candleRef.current?.coordinateToPrice(y)
+      let price = candleRef.current?.coordinateToPrice(y)
       if (price === null || price === undefined || !Number.isFinite(price)) return null
+      /* Magnet OHLC: dekat (<=18px) ke open/high/low/close bar itu = nempel. */
+      const bars = barsRef.current
+      if (bars.length && candleRef.current) {
+        const bar = bars[nearestBarIndex(bars, time as number)]
+        if (bar) {
+          let bestP: number | null = null
+          let bestD = 18
+          for (const v of [bar.open, bar.high, bar.low, bar.close]) {
+            const cy = candleRef.current.priceToCoordinate(v)
+            if (cy === null) continue
+            const d = Math.abs(cy - y)
+            if (d < bestD) { bestD = d; bestP = v }
+          }
+          if (bestP !== null) price = bestP
+        }
+      }
+      if (isTouch && rect.width < 640) {
+        const d = new Date((time as number) * 1000)
+        const hh = String(d.getHours()).padStart(2, '0')
+        const mm = String(d.getMinutes()).padStart(2, '0')
+        setTouchLabel({ x, y, text: `${fmt(price)} · ${hh}:${mm}` })
+      }
       return { t: time as number, p: price }
     }
     const clearDragState = () => {
@@ -3277,6 +3327,9 @@ export default function LuxChart({
          alat langsung nonaktif supaya ketuk berikutnya memilih garis
          (buka panel setingan), bukan mulai gambar garis baru. */
       setDrawMode('off')
+      completedAtRef.current = Date.now()
+      openSettings(false)
+      setTouchLabel(null)
       requestPrimitiveRedraw()
     }
     /* Alat generik: tambahkan anchor, selesaikan kalau jumlah ketukan terpenuhi. */
@@ -3307,6 +3360,9 @@ export default function LuxChart({
       /* Otomatis mati (2 Des, permintaan user): sama seperti completeLine
          di atas — ketuk berikutnya memilih gambar, bukan menggambar lagi. */
       setDrawMode('off')
+      completedAtRef.current = Date.now()
+      openSettings(false)
+      setTouchLabel(null)
       requestPrimitiveRedraw()
     }
     /* Ketuk garis yang sudah ada → pilih (buka panel setingan).
@@ -3401,7 +3457,7 @@ export default function LuxChart({
         const py = e.clientY - rect.top
         const ts = chart.timeScale()
         let best: { kind: 'line' | 'fibo' | 'drawing'; id: string; index: number } | null = null
-        let bestD = 26
+        let bestD = rect.width < 640 ? 34 : 26 /* HP: area tangkap ujung lebih besar */
         const check = (kind: 'line' | 'fibo' | 'drawing', id: string, index: number, t: number, pr: number) => {
           const x = ts.timeToCoordinate(t as UTCTimestamp)
           const y = candleRef.current?.priceToCoordinate(pr)
@@ -3416,6 +3472,7 @@ export default function LuxChart({
           anchorDragRef.current = best
           const b = best as { kind: 'line' | 'fibo' | 'drawing'; id: string; index: number }
           selectDrawing({ kind: b.kind, id: b.id })
+          openSettings(false) /* panel jangan menutupi chart selama seret */
           chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false } })
           try { container.setPointerCapture(e.pointerId) } catch { /* abaikan */ }
           e.preventDefault()
@@ -3481,16 +3538,21 @@ export default function LuxChart({
       dragStartRef.current = null
       if (anchorDragRef.current) {
         anchorDragRef.current = null
+        setTouchLabel(null)
         chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true } })
         requestPrimitiveRedraw()
-        return
+        return /* panel TIDAK dibuka otomatis setelah seret ujung */
       }
-      /* Mode mati + ketuk (bukan geser) = pilih garis di bawah jari. */
+      /* Mode mati + ketuk (bukan geser) = pilih garis di bawah jari.
+         Ketukan yang baru saja menyelesaikan garis diabaikan, supaya dialog
+         setelan tidak terbuka otomatis setelah garis jadi. */
       if (drawModeRef.current === 'off') {
+        if (Date.now() - completedAtRef.current < 500) return
         const moved = start ? Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6 : false
         if (!moved) {
           const hit = hitTest(e)
           selectDrawing(hit)
+          openSettings(!!hit)
           if (hit) requestPrimitiveRedraw()
         }
         return
@@ -3508,6 +3570,7 @@ export default function LuxChart({
       if (pending) completeLine(pending, anchor)
     }
     const onPointerCancel = () => {
+      setTouchLabel(null)
       if (anchorDragRef.current) {
         anchorDragRef.current = null
         chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true } })
@@ -3954,9 +4017,10 @@ export default function LuxChart({
         setDrawings(next)
       }
       selectDrawing(null)
+      openSettings(false)
       requestPrimitiveRedraw()
     },
-    [selected, lines, fibos, drawings, requestPrimitiveRedraw],
+    [selected, lines, fibos, drawings, requestPrimitiveRedraw, openSettings],
   )
 
   /* Hapus garis yang dipilih saja (bukan semua — itu tombol Hapus garis). */
@@ -3976,8 +4040,9 @@ export default function LuxChart({
       setDrawings(next)
     }
     selectDrawing(null)
+    openSettings(false)
     requestPrimitiveRedraw()
-  }, [selected, lines, fibos, drawings, requestPrimitiveRedraw])
+  }, [selected, lines, fibos, drawings, requestPrimitiveRedraw, openSettings])
 
   /** Batalkan mode gambar apa pun + bersihkan anchor yang sudah diketuk. */
   const cancelDraw = useCallback(() => {
@@ -4021,7 +4086,7 @@ export default function LuxChart({
   const genericSpec = (TOOL_SPECS as Record<string, ToolSpec | undefined>)[drawMode]
 
   const toolBtn = (active: boolean) =>
-    `w-10 h-10 shrink-0 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+    `w-11 h-11 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
       active
         ? 'bg-blue-500/25 border-blue-400/50 text-blue-200'
         : 'bg-transparent border-transparent text-white/60 hover:text-white hover:bg-white/10'
@@ -4037,7 +4102,7 @@ export default function LuxChart({
           ramping 48px, ikon lucide + label tooltip, bisa digeser vertikal
           di layar kecil. Chart memenuhi sisa ruang. */}
       {!clean && (
-        <div className="z-20 flex w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-white/10 bg-[#0d0d16] py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="z-20 flex w-[52px] sm:w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-white/10 bg-[#0d0d16] py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button type="button" title="Kursor (geser chart / pilih garis)" aria-label="Kursor" aria-pressed={drawMode === 'off' && !toolsOpen}
             onClick={() => { setToolsOpen(false); cancelDraw() }} className={toolBtn(drawMode === 'off' && !toolsOpen)}>
             <MousePointer2 className="w-5 h-5" />
@@ -4054,11 +4119,16 @@ export default function LuxChart({
             onClick={() => setToolsOpen((v) => !v)} className={toolBtn(toolsOpen || !!genericSpec)}>
             <Shapes className="w-5 h-5" />
           </button>
+          {drawMode !== 'off' && (
+            <span className="max-w-full px-0.5 text-center text-[9px] font-bold leading-tight text-blue-200">
+              {drawMode === 'trendline' ? 'Trendline' : drawMode === 'fibo' ? 'Fibonacci' : genericSpec?.label ?? ''}
+            </span>
+          )}
           <div className="my-1 h-px w-6 shrink-0 bg-white/10" />
           {hasDrawings && (
             <button type="button" title="Hapus semua gambar" aria-label="Hapus semua gambar"
               onClick={clearAllDrawings}
-              className="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg border border-transparent text-red-300/80 hover:text-red-200 hover:bg-red-500/15 transition-colors cursor-pointer">
+              className="w-11 h-11 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-lg border border-transparent text-red-300/80 hover:text-red-200 hover:bg-red-500/15 transition-colors cursor-pointer">
               <Trash2 className="w-5 h-5" />
             </button>
           )}
@@ -4121,7 +4191,7 @@ export default function LuxChart({
       </div>
 
       {drawMode !== 'off' && !toolsOpen && (
-        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-blue-500/25 border border-blue-400/50 backdrop-blur-sm rounded-lg pl-3 pr-1.5 py-1.5 text-[11px] font-medium text-blue-100 whitespace-nowrap max-w-[96%]">
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-blue-600/90 border border-blue-300/60 shadow-2xl backdrop-blur-sm rounded-full pl-4 pr-1.5 py-1.5 text-[12px] font-semibold text-white whitespace-nowrap max-w-[96vw]">
           <span className="truncate">
           {genericSpec
             ? pendingAnchors.length > 0
@@ -4135,9 +4205,18 @@ export default function LuxChart({
                 ? 'Tarik dari swing high ke swing low — atau ketuk 2 titik untuk Fibonacci'
                 : 'Tarik garis dari titik awal ke titik akhir — atau ketuk 2 titik'}
           </span>
-          <button type="button" onClick={cancelDraw} className="shrink-0 rounded-md bg-black/40 border border-white/25 px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer">
+          <button type="button" onClick={cancelDraw} className="shrink-0 rounded-full bg-black/50 border border-white/40 px-4 min-h-[44px] text-[12px] font-bold text-white cursor-pointer">
             Batal
           </button>
+        </div>
+      )}
+
+      {touchLabel && drawMode !== 'off' && (
+        <div
+          className="pointer-events-none absolute z-30 -translate-x-1/2 rounded-lg bg-black/85 border border-blue-400/60 px-2.5 py-1 text-[13px] font-bold text-white whitespace-nowrap"
+          style={{ left: touchLabel.x, top: Math.max(4, touchLabel.y - 44) }}
+        >
+          {touchLabel.text}
         </div>
       )}
 
@@ -4219,7 +4298,7 @@ export default function LuxChart({
       )}
 
       {/* Panel setingan garis yang dipilih (ketuk garis di chart). */}
-      {!clean && selected && selectedItem && (
+      {!clean && settingsOpen && selected && selectedItem && (
         <DrawingSettingsPanel
           key={selected.id}
           title={selectedItem.title}
@@ -4229,7 +4308,7 @@ export default function LuxChart({
           showExtend={selectedItem.showExtend}
           onApply={applySettings}
           onDelete={deleteSelected}
-          onClose={() => selectDrawing(null)}
+          onClose={() => { selectDrawing(null); openSettings(false) }}
         />
       )}
       </div>
