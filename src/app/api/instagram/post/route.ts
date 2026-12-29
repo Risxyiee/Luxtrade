@@ -43,9 +43,17 @@ async function isCronAuthorized(request: NextRequest): Promise<boolean> {
   return !!expected && provided === expected
 }
 
-export async function GET(request: NextRequest) {
+/* Admin session ATAU Bearer CRON_SECRET — pola sama dengan POST. */
+async function authorize(request: NextRequest): Promise<NextResponse | null> {
   const auth = await requireAdmin(request)
-  if (auth.error) return auth.error
+  if (!auth.error) return null
+  if (await isCronAuthorized(request)) return null
+  return auth.error
+}
+
+export async function GET(request: NextRequest) {
+  const denied = await authorize(request)
+  if (denied) return denied
 
   const admin = await getCronAdmin()
   if (!admin) return NextResponse.json({ error: 'Database not available' }, { status: 503 })
@@ -193,4 +201,101 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ ok: true, post: inserted })
+}
+
+/**
+ * DELETE (admin ATAU Bearer CRON_SECRET): body { id }
+ *   → hapus baris antrean HANYA bila masih 'pending'.
+ *   404 bila id tidak ditemukan, 409 bila status bukan pending.
+ */
+export async function DELETE(request: NextRequest) {
+  const denied = await authorize(request)
+  if (denied) return denied
+
+  const admin = await getCronAdmin()
+  if (!admin) return NextResponse.json({ error: 'Database not available' }, { status: 503 })
+
+  const body = await request.json().catch(() => null) as { id?: string | number } | null
+  const id = body?.id
+  if (id === undefined || id === null || String(id).trim() === '') {
+    return NextResponse.json({ error: 'id wajib diisi' }, { status: 400 })
+  }
+
+  const { data: row, error: findErr } = await admin
+    .from('instagram_posts')
+    .select('id, status')
+    .eq('id', id)
+    .maybeSingle()
+  if (findErr) return NextResponse.json({ error: findErr.message }, { status: 500 })
+  if (!row) return NextResponse.json({ error: 'Postingan tidak ditemukan' }, { status: 404 })
+  if ((row as any).status !== 'pending') {
+    return NextResponse.json(
+      { error: `Hanya postingan pending yang bisa dihapus (status sekarang: ${(row as any).status})` },
+      { status: 409 },
+    )
+  }
+
+  const { error: delErr } = await admin
+    .from('instagram_posts')
+    .delete()
+    .eq('id', id)
+    .eq('status', 'pending')
+  if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 })
+
+  return NextResponse.json({ ok: true, deleted: id })
+}
+
+/**
+ * PATCH (admin ATAU Bearer CRON_SECRET): body { id, scheduledFor (ISO) }
+ *   → geser jadwal baris antrean HANYA bila masih 'pending'.
+ *   404 bila id tidak ditemukan, 409 bila status bukan pending.
+ */
+export async function PATCH(request: NextRequest) {
+  const denied = await authorize(request)
+  if (denied) return denied
+
+  const admin = await getCronAdmin()
+  if (!admin) return NextResponse.json({ error: 'Database not available' }, { status: 503 })
+
+  const body = await request.json().catch(() => null) as {
+    id?: string | number
+    scheduledFor?: string
+  } | null
+  const id = body?.id
+  if (id === undefined || id === null || String(id).trim() === '') {
+    return NextResponse.json({ error: 'id wajib diisi' }, { status: 400 })
+  }
+  const t = body?.scheduledFor ? Date.parse(body.scheduledFor) : NaN
+  if (!Number.isFinite(t)) {
+    return NextResponse.json({ error: 'scheduledFor bukan tanggal ISO yang valid' }, { status: 400 })
+  }
+  const scheduledFor = new Date(t).toISOString()
+
+  const { data: row, error: findErr } = await admin
+    .from('instagram_posts')
+    .select('id, status')
+    .eq('id', id)
+    .maybeSingle()
+  if (findErr) return NextResponse.json({ error: findErr.message }, { status: 500 })
+  if (!row) return NextResponse.json({ error: 'Postingan tidak ditemukan' }, { status: 404 })
+  if ((row as any).status !== 'pending') {
+    return NextResponse.json(
+      { error: `Hanya postingan pending yang bisa dijadwal ulang (status sekarang: ${(row as any).status})` },
+      { status: 409 },
+    )
+  }
+
+  const { data: updated, error: updErr } = await admin
+    .from('instagram_posts')
+    .update({ scheduled_for: scheduledFor })
+    .eq('id', id)
+    .eq('status', 'pending')
+    .select('id, media_type, caption, status, scheduled_for, created_at')
+    .maybeSingle()
+  if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 })
+  if (!updated) {
+    return NextResponse.json({ error: 'Postingan berubah status saat dijadwal ulang' }, { status: 409 })
+  }
+
+  return NextResponse.json({ ok: true, post: updated })
 }
